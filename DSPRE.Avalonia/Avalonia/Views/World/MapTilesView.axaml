@@ -22,7 +22,7 @@
       <Button Content="From map" Click="TakeApart_Click"
               ToolTip.Tip="Use this map's own tiles"/>
       <Button Content="Import…" controls:Icon.Key="import" Click="BringIn_Click" Margin="4,0,0,0"
-              ToolTip.Tip=".pdsts, .pdsmap, .obj, .nsbmd or a map .bin"/>
+              ToolTip.Tip=".pdsts, .pdsmap, .obj, .nsbmd or .bin"/>
       <Button Content="Export set…" controls:Icon.Key="export" Click="SaveSet_Click" Margin="4,0,0,0" IsEnabled="{Binding Ready}"/>
       <Button Content="Add textures to ROM" controls:Icon.Key="addIcon" Click="PutPictures_Click" Margin="4,0,0,0"
               IsEnabled="{Binding HasOwnPictures}"
@@ -33,10 +33,10 @@
                 VerticalAlignment="Center" Margin="6,0,0,0"/>
       <CheckBox Content="Walls" IsChecked="{Binding AlsoWalls}"
                 VerticalAlignment="Center" Margin="6,0,0,0"
-                ToolTip.Tip="Where you changed a height"/>
+                ToolTip.Tip="Where a height changed"/>
       <CheckBox Content="{Binding SavedNote}" IsChecked="{Binding AlsoSaved}"
                 VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding HasSaved}"
-                ToolTip.Tip="Use the files PDSMS saved for this map"/>
+                ToolTip.Tip="PDSMS's saved files for this map"/>
       <CheckBox Content="Auto collision" IsChecked="{Binding AlsoMovement}"
                 VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding SetHasMovement}"
                 ToolTip.Tip="Collision defaults from the tileset"/>
@@ -68,7 +68,7 @@
       <Button Classes="small" Content="Delete" controls:Icon.Key="deleteIcon" Click="Delete_Click" IsEnabled="{Binding HasSelection}" ToolTip.Tip="Delete" Margin="2,0,0,0"/>
       <Button Classes="small" Content="Fill" Click="FillSel_Click" IsEnabled="{Binding HasSelection}" ToolTip.Tip="Ctrl+F" Margin="2,0,0,0"/>
       <Button x:Name="RampButton" Classes="small" Content="Ramp" controls:Icon.Key="dropdown" controls:Icon.After="True" IsEnabled="{Binding HasSelection}" Margin="2,0,0,0"
-              ToolTip.Tip="Slope or stairs up to the higher side, built on Apply">
+              ToolTip.Tip="Slope or stairs, built on Apply">
         <Button.Flyout>
           <Flyout Placement="BottomEdgeAlignedLeft">
             <StackPanel Spacing="6" Width="250">
@@ -92,7 +92,7 @@
       <NumericUpDown Value="{Binding Turn}" Minimum="-1" Maximum="4" Increment="1" Width="90"
                      ToolTip.Tip="Brush rotation (R)"/>
       <CheckBox Content="Smart tools" IsChecked="{Binding SmartTools}" Margin="10,0,0,0" VerticalAlignment="Center"
-                ToolTip.Tip="Join edges with the Smart tab's drawing"/>
+                ToolTip.Tip="Joins edges like the Smart tab"/>
       <ToggleButton Content="Heights" IsChecked="{Binding ShowHeights}" Margin="10,0,0,0"
                     ToolTip.Tip="Show and paint heights (H)"/>
       <CheckBox Content="All layers" IsChecked="{Binding HeightsAllLayers}" Margin="6,0,0,0"
@@ -112,7 +112,7 @@
           <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
             <TextBox Text="{Binding TileSearch}" PlaceholderText="Search tiles or textures" IsEnabled="{Binding Ready}"/>
             <ComboBox Grid.Column="1" ItemsSource="{Binding TileViews}" SelectedIndex="{Binding TileViewIndex}" Margin="4,0,0,0"
-                      ToolTip.Tip="Automatic shows flat ground from above and taller tiles angled."/>
+                      ToolTip.Tip="Automatic: flat from above, tall angled"/>
           </Grid>
           <ListBox Classes="strip" ItemsSource="{Binding ShownTiles}" SelectedItem="{Binding ShownTile}"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">

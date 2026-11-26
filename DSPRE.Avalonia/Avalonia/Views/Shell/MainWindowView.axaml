@@ -36,7 +36,7 @@
         <Separator/>
         <MenuItem Header="Save ROM…" Click="SaveRom_Click" IsEnabled="{Binding IsRomLoaded}"/>
         <MenuItem Header="Build and run" Click="BuildAndRun_Click" IsEnabled="{Binding IsRomLoaded}" InputGesture="F5"
-                  ToolTip.Tip="Builds the ROM and opens it in your emulator."/>
+                  ToolTip.Tip="Builds, then opens the emulator"/>
         <MenuItem Header="Convert to ds-rom format" Click="ConvertDsRom_Click" IsEnabled="{Binding IsRomLoaded}"/>
         <MenuItem Header="Track changes…" Click="TrackChanges_Click" IsEnabled="{Binding Changes.CanTrack}"/>
         <MenuItem Header="Apply a DSPRE patch…" Click="ApplyPatch_Click" IsEnabled="{Binding Changes.IsRomLoaded}"/>
@@ -50,7 +50,7 @@
           <MenuItem Header="hg-engine settings" Click="HgEngineSettings_Click" IsEnabled="{Binding IsHgEngineLinked}"
                     ToolTip.Tip="hg-engine build options"/>
           <MenuItem Header="hg-engine hooks and byte replacements" Click="HgEngineHooks_Click" IsEnabled="{Binding IsHgEngineLinked}"
-                    ToolTip.Tip="Every hook, byte replacement and repoint the checkout applies to the game's code"/>
+                    ToolTip.Tip="What the checkout changes in code"/>
           <MenuItem Header="hg-engine ROM review" Click="HgeRomReview_Click" IsVisible="{Binding Shown[HgeRomReviewView]}" IsEnabled="{Binding CanUseHgeRomReview}"
                     ToolTip.Tip="Check a built hg-engine ROM"/>
           <MenuItem Header="Battle tests" Click="BattleTests_Click" IsVisible="{Binding HgeDevOn}" IsEnabled="{Binding IsHgEngineLinked}"
@@ -65,7 +65,7 @@
         <MenuItem Header="Form editor (hg-engine)" Click="HgEngineFormEditor_Click" IsVisible="{Binding Shown[HgEngineFormEditorView]}" IsEnabled="{Binding CanUseHgEngineFormEditor}"
                   ToolTip.Tip="Which forms each Pokémon has"/>
         <MenuItem Header="Ability flags (hg-engine)" Click="AbilityFlags_Click" IsVisible="{Binding Shown[AbilityFlagsEditorView]}" IsEnabled="{Binding CanUseAbilityFlagsEditor}"
-                  ToolTip.Tip="Mold Breaker, Neutralizing Gas, Trace and Skill Swap rules"/>
+                  ToolTip.Tip="Mold Breaker, Trace and similar rules"/>
         <MenuItem Header="Battle tables (hg-engine)" Click="HgEngineTables_Click" IsVisible="{Binding Shown[HgEngineTablesView]}" IsEnabled="{Binding Usable[HgEngineTablesView]}"
                   ToolTip.Tip="{Binding BlockedNote[HgEngineTablesView], TargetNullValue='Moon Ball, Camouflage, Secret Power, mints'}"/>
         <MenuItem Header="Growth curves" Click="GrowthCurves_Click" IsVisible="{Binding Shown[GrowthCurveEditorView]}" IsEnabled="{Binding CanUseGrowthCurves}"
@@ -109,7 +109,7 @@
         <MenuItem Header="Shiny odds" Click="ShinyOdds_Click" IsVisible="{Binding Shown[ShinyOddsView]}" IsEnabled="{Binding Usable[ShinyOddsView]}"
                   ToolTip.Tip="{Binding BlockedNote[ShinyOddsView], TargetNullValue='How often Pokémon are shiny'}"/>
         <MenuItem Header="Special encounters editor" Click="SpecialEncountersEditor_Click" IsEnabled="{Binding CanUseSpecialEncountersEditor}"
-                  ToolTip.Tip="Headbutt, Bug Contest, Safari, honey trees, Great Marsh, Trophy Garden, swarms"/>
+                  ToolTip.Tip="Headbutt, Safari, swarms and more"/>
         <MenuItem Header="Bug Contest editor" Click="BugContestEditor_Click" IsVisible="{Binding Shown[BugContestEditorView]}" IsEnabled="{Binding Usable[BugContestEditorView]}"
                   ToolTip.Tip="{Binding BlockedNote[BugContestEditorView], TargetNullValue='Opponents and prizes'}"/>
         <MenuItem Header="Wild Pokémon intro editor" Click="WildIntroEditor_Click" IsVisible="{Binding Shown[WildIntroEditorView]}" IsEnabled="{Binding CanUseWildIntroEditor}"
@@ -122,9 +122,9 @@
         <MenuItem Header="Trainer back sprite editor" Click="TrainerBackSpriteEditor_Click" IsVisible="{Binding Shown[TrainerSpriteEditorView]}" IsEnabled="{Binding CanUseTrainerSpriteEditor}" ToolTip.Tip="{Binding BlockedNote[TrainerSpriteEditorView]}"/>
         <Separator/>
         <MenuItem Header="Vs. Seeker rematch editor" Click="VsSeekerRematchEditor_Click" IsEnabled="{Binding CanUseVsSeekerRematchEditor}" IsVisible="{Binding IsDpOrPlatinum}"
-                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Diamond, Pearl and Platinum: which trainer rematches via the Vs. Seeker for each encounter trainer'}"/>
+                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Rematch trainer for each trainer'}"/>
         <MenuItem Header="Pokégear rematch editor" Click="PokegearRematchEditor_Click" IsEnabled="{Binding CanUsePokegearRematchEditor}" IsVisible="{Binding !IsDpOrPlatinum}"
-                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='HeartGold/SoulSilver: which trainer you rematch when a Pokégear caller wants a battle'}"/>
+                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Rematch trainer for each caller'}"/>
         <MenuItem Header="Pokégear phone book" Click="PokegearPhoneBook_Click" IsVisible="{Binding Shown[PokegearPhoneBookView]}" IsEnabled="{Binding CanUsePokegearPhoneBook}"
                   ToolTip.Tip="{Binding BlockedNote[PokegearPhoneBookView]}"/>
         <MenuItem Header="VS intro editor" Click="VsIntroEditor_Click" IsVisible="{Binding Shown[VsIntroEditorView]}" IsEnabled="{Binding CanUseVsIntroEditor}"
@@ -141,7 +141,7 @@
 
       <MenuItem Header="_Items" x:Name="ItemsMenu" IsEnabled="{Binding IsRomLoaded}">
         <MenuItem Header="Item editor" Click="ItemEditor_Click" IsEnabled="{Binding CanUseItemEditor}"
-                  ToolTip.Tip="Each item's data: price, effect parameters, description and icon"/>
+                  ToolTip.Tip="Price, effects, description and icon"/>
         <MenuItem Header="Mart editor" Click="MartEditor_Click" IsVisible="{Binding Shown[MartEditorView]}" IsEnabled="{Binding CanUseMartEditor}"
                   ToolTip.Tip="{Binding MartEditorNote}"/>
         <MenuItem Header="Berry data" Click="BerryData_Click" IsVisible="{Binding Shown[BerryDataEditorView]}" IsEnabled="{Binding CanUseBerryData}"
@@ -164,8 +164,7 @@
             </MultiBinding>
           </MenuItem.IsVisible>
         </MenuItem>
-        <MenuItem Header="Item tables (pickup, hidden, Rock Smash)" Click="ItemTableEditor_Click" IsEnabled="{Binding Usable[ItemTableEditorView]}"
-                  ToolTip.Tip="Pickup, hidden items and Rock Smash drops"/>
+        <MenuItem Header="Item tables (pickup, hidden, Rock Smash)" Click="ItemTableEditor_Click" IsEnabled="{Binding Usable[ItemTableEditorView]}"/>
       </MenuItem>
 
       <MenuItem Header="Te_xt" x:Name="TextMenu" IsEnabled="{Binding IsRomLoaded}">
@@ -173,7 +172,7 @@
         <MenuItem Header="Script editor" Click="ScriptEditor_Click"/>
         <MenuItem Header="Level script editor" Click="LevelScriptEditor_Click"/>
         <MenuItem Header="Script command database" Click="ScriptCommandDatabase_Click"
-                  ToolTip.Tip="Every script command, movement and comparison operator, with parameters and descriptions"/>
+                  ToolTip.Tip="Commands, movements and operators"/>
         <MenuItem Header="Custom script command manager" Click="CustomCommandManager_Click"
                   ToolTip.Tip="Manage custom script-command databases (.scrcmd)"/>
         <Separator/>
@@ -250,7 +249,7 @@
 
       <MenuItem Header="_Tools" x:Name="ToolsMenu">
         <MenuItem Header="Go to… (Ctrl+P)" Click="CommandPalette_Click" InputGesture="Ctrl+P" IsEnabled="{Binding IsRomLoaded}"
-                  ToolTip.Tip="Quick-open: jump to any editor by name"/>
+                  ToolTip.Tip="Jump to any editor by name"/>
         <Separator/>
         <MenuItem Header="Validation and where used" Click="ProjectChecks_Click" IsVisible="{Binding Shown[ProjectChecksView]}" IsEnabled="{Binding CanUseProjectChecks}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Scan headers for broken references, and look up which headers use a matrix/event/script/…'}"/>
@@ -275,9 +274,9 @@
           <MenuItem Header="Name list from C enum…" Click="ListFromEnum_Click"/>
           <Separator/>
           <MenuItem Header="Unpack building archives" Click="UnpackBuildingArchives_Click" IsEnabled="{Binding IsRomLoaded}"
-                    ToolTip.Tip="Read building models, textures and area data again from the ROM's archives"/>
+                    ToolTip.Tip="Unpacks models, textures and areas again"/>
           <MenuItem Header="Unpack all archives" Click="UnpackAllArchives_Click" IsEnabled="{Binding IsRomLoaded}"
-                    ToolTip.Tip="Read every archive again from the ROM"/>
+                    ToolTip.Tip="Unpacks every archive again"/>
         </MenuItem>
         <MenuItem Header="Model texture tools">
           <MenuItem Header="Add or replace model textures…" Click="NsbmdAddTex_Click"/>
@@ -286,22 +285,22 @@
         </MenuItem>
         <Separator/>
         <MenuItem Header="Edit dropdown labels" Click="LabelEditor_Click" IsEnabled="{Binding IsRomLoaded}"
-                  ToolTip.Tip="Rename entries in fixed dropdowns such as evolution methods"/>
+                  ToolTip.Tip="Like evolution methods"/>
         <MenuItem Header="Toggle theme (light / dark)" Click="ToggleTheme_Click"
                   ToolTip.Tip="Also in Settings"/>
         <MenuItem Header="Welcome &amp; tutorial" Click="Welcome_Click"/>
         <MenuItem Header="Guided tour" Click="GuidedTour_Click"
-                  ToolTip.Tip="Replay the walkthrough of the main window and editor menus"/>
+                  ToolTip.Tip="Replays the walkthrough"/>
         <MenuItem Header="Settings" Click="Settings_Click"/>
         <MenuItem Header="About" Click="About_Click"/>
       </MenuItem>
       </Menu>
       <DockPanel VerticalAlignment="Center" Margin="12,0,0,0">
         <Image x:Name="FavouritesStar" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,6,0"
-               ToolTip.Tip="Right-click a menu item to pin it here"/>
+               ToolTip.Tip="Right-click a menu item to pin"/>
         <TextBlock Foreground="{DynamicResource Editor.Subtle}" x:Name="NoFavouritesText" DockPanel.Dock="Left" VerticalAlignment="Center" FontSize="12"
                    TextTrimming="CharacterEllipsis"
-                   Text="No favourites" ToolTip.Tip="Right-click an editor in the menus to add it"/>
+                   Text="No favourites" ToolTip.Tip="Right-click an editor to add"/>
         <controls:PinRow x:Name="FavouritesBar"/>
       </DockPanel>
     </DockPanel>
@@ -339,7 +338,7 @@
           <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Open a game to start editing."
                      TextWrapping="Wrap" TextAlignment="Center"/>
           <shell:StartPanel DataContext="{Binding Recents}" Width="320" MaxHeight="420"/>
-          <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Hint: with a ROM loaded, press Ctrl+P to jump to any editor by name."
+          <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Ctrl+P jumps to any editor."
                      FontSize="12" FontStyle="Italic" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>

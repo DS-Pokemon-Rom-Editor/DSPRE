@@ -67,7 +67,7 @@
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" x:Name="SaveResetPanel">
                 <Button Content="Save ROM…" controls:Icon.Key="save_rom" Click="SaveRom_Click"
-                        ToolTip.Tip="Build a playable .nds from everything saved so far in this project."/>
+                        ToolTip.Tip="Playable .nds from saved changes"/>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <controls:IconImage Key="pin"/>
@@ -76,12 +76,12 @@
               </StackPanel>
             </DockPanel>
             <WrapPanel>
-              <Button Classes="chip" Tag="Events" Click="Chip_Click" ToolTip.Tip="NPCs, warps, triggers and hidden items placed on this map."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Events"/><TextBlock Text="{Binding EventFileId, StringFormat={}{0:0}}"/></StackPanel></Button>
-              <Button Classes="chip" Tag="Matrix" Click="Chip_Click" ToolTip.Tip="The grid that joins this header's maps into the world."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Matrix"/><TextBlock Text="{Binding MatrixId, StringFormat={}{0:0}}"/></StackPanel></Button>
-              <Button Classes="chip" Tag="Area Data" Click="Chip_Click" ToolTip.Tip="The texture packs, lighting and global texture animation this area uses."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Area data"/><TextBlock Text="{Binding AreaDataId, StringFormat={}{0:0}}"/></StackPanel></Button>
+              <Button Classes="chip" Tag="Events" Click="Chip_Click" ToolTip.Tip="People, warps, triggers, hidden items"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Events"/><TextBlock Text="{Binding EventFileId, StringFormat={}{0:0}}"/></StackPanel></Button>
+              <Button Classes="chip" Tag="Matrix" Click="Chip_Click" ToolTip.Tip="Grid joining the header's maps"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Matrix"/><TextBlock Text="{Binding MatrixId, StringFormat={}{0:0}}"/></StackPanel></Button>
+              <Button Classes="chip" Tag="Area Data" Click="Chip_Click" ToolTip.Tip="Textures, lighting and texture animation"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Area data"/><TextBlock Text="{Binding AreaDataId, StringFormat={}{0:0}}"/></StackPanel></Button>
               <Button Classes="chip" Tag="Encounters" Click="Chip_Click" ToolTip.Tip="The wild Pokémon that appear here."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Encounters"/><TextBlock Text="{Binding WildPokemon, StringFormat={}{0:0}}"/></StackPanel></Button>
-              <Button Classes="chip" Tag="Scripts" Click="Chip_Click" ToolTip.Tip="What happens when you talk to people or step on triggers here."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Scripts"/><TextBlock Text="{Binding ScriptFileId, StringFormat={}{0:0}}"/></StackPanel></Button>
-              <Button Classes="chip" Tag="Level Scripts" Click="Chip_Click" ToolTip.Tip="Scripts that run by themselves when the map loads."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Level scripts"/><TextBlock Text="{Binding LevelScriptId, StringFormat={}{0:0}}"/></StackPanel></Button>
+              <Button Classes="chip" Tag="Scripts" Click="Chip_Click" ToolTip.Tip="Talk and trigger scripts"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Scripts"/><TextBlock Text="{Binding ScriptFileId, StringFormat={}{0:0}}"/></StackPanel></Button>
+              <Button Classes="chip" Tag="Level Scripts" Click="Chip_Click" ToolTip.Tip="Run when the map loads"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Level scripts"/><TextBlock Text="{Binding LevelScriptId, StringFormat={}{0:0}}"/></StackPanel></Button>
               <Button Classes="chip" Tag="Text" Click="Chip_Click" ToolTip.Tip="The dialogue and signs shown here."><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="k" Text="Text"/><TextBlock Text="{Binding TextArchiveId, StringFormat={}{0:0}}"/></StackPanel></Button>
             </WrapPanel>
           </StackPanel>
@@ -89,7 +89,7 @@
 
         <Panel>
         <TabControl x:Name="MapTabs">
-          <TabItem ToolTip.Tip="This location's music, weather, camera, flags and files." AutomationProperties.Name="Header">
+          <TabItem ToolTip.Tip="Music, weather, camera, flags and files" AutomationProperties.Name="Header">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.Header}" Width="16" Height="16"
@@ -102,7 +102,7 @@
               <views:HeaderFieldsView x:Name="HeaderEmbed"/>
             </DockPanel>
           </TabItem>
-          <TabItem ToolTip.Tip="The 3D terrain and buildings of the selected map." AutomationProperties.Name="Map">
+          <TabItem ToolTip.Tip="3D terrain and buildings" AutomationProperties.Name="Map">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.Map}" Width="16" Height="16"
@@ -113,7 +113,7 @@
             <views:MapEditorView x:Name="MapEmbed" DataContext="{Binding #MapsRoot.MapVM}"/>
           </TabItem>
           <!-- Embedded Event editor; follows the selected header's event file (see code-behind). -->
-          <TabItem ToolTip.Tip="NPCs, warps, triggers and hidden items placed on this map." AutomationProperties.Name="Events">
+          <TabItem ToolTip.Tip="People, warps, triggers, hidden items" AutomationProperties.Name="Events">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.Events}" Width="16" Height="16"
@@ -123,7 +123,7 @@
             </TabItem.Header>
             <views:EventEditorView x:Name="EventsEmbed" DataContext="{Binding #MapsRoot.EventVM}"/>
           </TabItem>
-          <TabItem ToolTip.Tip="The grid that joins this header's maps into the world." AutomationProperties.Name="Matrix">
+          <TabItem ToolTip.Tip="Grid joining the header's maps" AutomationProperties.Name="Matrix">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.Matrix}" Width="16" Height="16"
@@ -133,7 +133,7 @@
             </TabItem.Header>
             <views:MatrixEditorView x:Name="MatrixEmbed" DataContext="{Binding #MapsRoot.MatrixVM}"/>
           </TabItem>
-          <TabItem ToolTip.Tip="The texture packs, lighting and global texture animation this area uses." AutomationProperties.Name="Area Data">
+          <TabItem ToolTip.Tip="Textures, lighting and texture animation" AutomationProperties.Name="Area Data">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.AreaData}" Width="16" Height="16"
@@ -152,7 +152,7 @@
               </StackPanel>
             </TabItem.Header>
           </TabItem>
-          <TabItem ToolTip.Tip="What happens when you talk to people or step on triggers here." AutomationProperties.Name="Scripts">
+          <TabItem ToolTip.Tip="Talk and trigger scripts" AutomationProperties.Name="Scripts">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.Scripts}" Width="16" Height="16"
@@ -162,7 +162,7 @@
             </TabItem.Header>
             <viewstext:ScriptEditorView x:Name="ScriptsEmbed" DataContext="{Binding #MapsRoot.ScriptsVM}"/>
           </TabItem>
-          <TabItem ToolTip.Tip="Scripts that run by themselves when the map loads." AutomationProperties.Name="Level Scripts">
+          <TabItem ToolTip.Tip="Run when the map loads" AutomationProperties.Name="Level Scripts">
             <TabItem.Header>
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <Image Source="{x:Static ava:EditorIcons.LevelScripts}" Width="16" Height="16"

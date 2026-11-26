@@ -53,7 +53,7 @@ namespace DSPRE.Avalonia.Views.Battle
             RawImage raw = VM.FullPaletteExport ? null : VM.ExportIconGraphic();
             if (indexedPng == null && raw == null)
             {
-                string reason = VM.FullPaletteExport ? "save the icon first; the full-palette export reads the saved file" : "nothing to export";
+                string reason = VM.FullPaletteExport ? "save the icon first" : "nothing to export";
                 await DialogHelper.ShowErrorAsync($"Couldn't export: {reason}.", "Pokémon editor");
                 return;
             }

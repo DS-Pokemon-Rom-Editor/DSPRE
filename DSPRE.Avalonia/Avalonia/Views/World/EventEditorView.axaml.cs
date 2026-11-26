@@ -179,7 +179,7 @@ namespace DSPRE.Avalonia.Views.World
         {
             if (VM?.Model3D == null)
             {
-                await DialogHelper.ShowErrorAsync("Load an event file with a map first, so there is something to animate.", "Animated preview");
+                await DialogHelper.ShowErrorAsync("Load an event file with a map first.", "Animated preview");
                 return;
             }
             OpenPreview();
@@ -311,7 +311,7 @@ namespace DSPRE.Avalonia.Views.World
         {
             if (VM?.Model3D == null)
             {
-                await DialogHelper.ShowErrorAsync("Load an event file with a map first, so there is something to animate.", "Step in here");
+                await DialogHelper.ShowErrorAsync("Load an event file with a map first.", "Step in here");
                 return;
             }
             (int x, int z)? tile = VM.SelectedEventTile;
@@ -345,7 +345,7 @@ namespace DSPRE.Avalonia.Views.World
             // Saving the list renumbers item events on disk; an unsaved copy here would put the old numbers back.
             if (VM.HasUnsavedChanges)
             {
-                if (!await DialogHelper.AskYesNoAsync("Save this event file first? The ground item list can renumber item events.", "Event editor")) return;
+                if (!await DialogHelper.AskYesNoAsync("Save first? Ground items can renumber item events.", "Event editor")) return;
                 VM.SaveChanges();
                 if (VM.HasUnsavedChanges) return;
             }

@@ -71,7 +71,7 @@
 
               <TextBlock Text="Banner name" Classes="section" IsVisible="{Binding ShowTrainer}"/>
               <controls:FusionAutoCompleteBox ItemsSource="{Binding TrainerChoices}" SelectedIndex="{Binding TrainerIndex}" HorizontalAlignment="Stretch"
-                        IsVisible="{Binding ShowTrainer}" ToolTip.Tip="The trainer whose name the banner shows"/>
+                        IsVisible="{Binding ShowTrainer}" ToolTip.Tip="Trainer named on the banner"/>
               <CheckBox Content="Show the rival's name" IsChecked="{Binding RivalName}" IsVisible="{Binding ShowRivalName}"/>
 
               <TextBlock Text="{Binding ClassLabel}" Classes="section" IsVisible="{Binding ShowClass}"/>
@@ -79,7 +79,7 @@
                 <controls:FusionAutoCompleteBox ItemsSource="{Binding ClassChoices}" SelectedIndex="{Binding ClassIndex}" HorizontalAlignment="Stretch"
                           ToolTip.Tip="{Binding ClassTip}"/>
                 <Button Grid.Column="1" Content="Edit colours" controls:Icon.Key="pencil" Click="ClassColours_Click" IsVisible="{Binding CanEditClassColours}"
-                        ToolTip.Tip="The class's battle sprite uses the same colours, so it changes too"/>
+                        ToolTip.Tip="Changes the class's battle sprite too"/>
               </Grid>
 
               <TextBlock Text="Face" Classes="section" IsVisible="{Binding ShowFace}"/>
@@ -89,7 +89,7 @@
                 <Button Content="Paint" controls:Icon.Key="brush" Click="PaintFace_Click"/>
                 <Button Content="Animation" Click="AnimateFace_Click"/>
                 <Button Content="New copy" Click="NewFaceCopy_Click" IsVisible="{Binding CanCopyArt}"
-                        ToolTip.Tip="Copy this art so painting it changes only this intro"/>
+                        ToolTip.Tip="Painting then changes only this intro"/>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowEndX}">
                 <TextBlock Text="Stops at X" VerticalAlignment="Center"/>
@@ -98,7 +98,7 @@
               <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowFaceColumn}">
                 <TextBlock Text="Cut from column" VerticalAlignment="Center"/>
                 <NumericUpDown Value="{Binding FaceColumn}" Minimum="0" Maximum="8" Increment="1" FormatString="0" Width="110"
-                               ToolTip.Tip="Where the face starts in the battle sprite, in 8-pixel columns"/>
+                               ToolTip.Tip="Face start, in 8-pixel columns"/>
               </StackPanel>
 
               <TextBlock Text="Banner" Classes="section" IsVisible="{Binding ShowBanner}"/>
@@ -108,7 +108,7 @@
                 <Button Content="Paint" controls:Icon.Key="brush" Click="PaintBanner_Click"/>
                 <Button Content="Open in All graphics" Click="BannerGraphics_Click"/>
                 <Button Content="New copy" Click="NewBannerCopy_Click" IsVisible="{Binding CanCopyArt}"
-                        ToolTip.Tip="Copy this art so painting it changes only this intro"/>
+                        ToolTip.Tip="Painting then changes only this intro"/>
               </StackPanel>
 
               <TextBlock Text="{Binding FramePaletteLabel}" Classes="section" IsVisible="{Binding ShowFramePalette}"/>
@@ -197,7 +197,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:IntroRow">
                     <Button Classes="link" Content="{Binding Title}" Tag="{Binding}" Click="IntroClass_Click"
-                            ToolTip.Tip="Open this class on the Classes tab"/>
+                            ToolTip.Tip="Open on the Classes tab"/>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -242,7 +242,7 @@
                                Foreground="{DynamicResource Editor.Subtle}"/>
                     <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsItem}">
                       <CheckBox IsChecked="{Binding Tick}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,6,0"
-                                ToolTip.Tip="Tick classes to set their intro together"/>
+                                ToolTip.Tip="Ticked classes change together"/>
                       <StackPanel Grid.Column="1">
                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Editor.Subtle}"/>
@@ -293,7 +293,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasClassPreview}">
               <Button Content="{Binding ClassAnimateLabel}" Click="AnimateClass_Click"/>
               <ComboBox ItemsSource="{Binding TerrainChoices}" SelectedIndex="{Binding ClassTerrainIndex}" IsVisible="{Binding ShowClassTerrain}" Width="160"
-                        ToolTip.Tip="The game picks the Poké Balls by the terrain and the trainer's level"/>
+                        ToolTip.Tip="Balls follow terrain and trainer level"/>
               <CheckBox Content="Girl player" IsChecked="{Binding PlayerGirl}" IsVisible="{Binding ShowClassPlayerChoice}"/>
             </StackPanel>
             <TextBlock Text="{Binding ClassPreviewNote}" Classes="subtle" MaxWidth="512" HorizontalAlignment="Left"/>
@@ -328,7 +328,7 @@
                         <Button Content="Paint" controls:Icon.Key="pencil" Tag="{Binding}" Click="PaintSlot_Click"/>
                         <Button Content="Animation" Tag="{Binding}" Click="AnimateSlot_Click" IsVisible="{Binding CanAnimate}"/>
                         <Button Content="New copy" Tag="{Binding}" Click="NewSlotCopy_Click"
-                                ToolTip.Tip="Copy this art so painting it changes only this intro"/>
+                                ToolTip.Tip="Painting then changes only this intro"/>
                       </StackPanel>
                       <ItemsControl ItemsSource="{Binding Parts}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -365,7 +365,7 @@
               <StackPanel Spacing="2" IsVisible="{Binding ShowMotion}">
                 <TextBlock Text="Portrait stops at X"/>
                 <NumericUpDown Value="{Binding Motion}" Minimum="0" Maximum="255" Increment="1" FormatString="0" Width="110" HorizontalAlignment="Left"
-                               ToolTip.Tip="Where the portrait stops sliding, in pixels from the left"/>
+                               ToolTip.Tip="Stop point, pixels from left"/>
               </StackPanel>
               <StackPanel Spacing="2" IsVisible="{Binding ShowTiming}">
                 <TextBlock Text="Clash shake"/>
@@ -430,7 +430,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="Paint" controls:Icon.Key="brush" Click="CiPaintPortrait_Click"/>
                   <Button Content="New copy" Click="CiNewPortraitCopy_Click" IsVisible="{Binding CanCopyArt}"
-                          ToolTip.Tip="Copy this art so painting it changes only this intro"/>
+                          ToolTip.Tip="Painting then changes only this intro"/>
                 </StackPanel>
                 <StackPanel Spacing="6" IsVisible="{Binding CiIsGym}">
                   <TextBlock Text="Banner" Classes="section"/>
@@ -438,11 +438,11 @@
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button Content="Paint" controls:Icon.Key="brush" Click="CiPaintBanner_Click"/>
                     <Button Content="New copy" Click="CiNewBannerCopy_Click" IsVisible="{Binding CanCopyArt}"
-                            ToolTip.Tip="Copy this art so painting it changes only this intro"/>
+                            ToolTip.Tip="Painting then changes only this intro"/>
                   </StackPanel>
                   <TextBlock Text="Portrait stops at X" Classes="section"/>
                   <NumericUpDown Value="{Binding CiEndX}" Minimum="0" Maximum="255" Increment="1" FormatString="0" Width="110" HorizontalAlignment="Left"
-                                 ToolTip.Tip="Where the portrait stops sliding, in pixels from the left"/>
+                                 ToolTip.Tip="Stop point, pixels from left"/>
                 </StackPanel>
                 <StackPanel Spacing="6" IsVisible="{Binding CiIsLeague}">
                   <TextBlock Text="Frame colours" Classes="section"/>
@@ -461,12 +461,12 @@
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Cut from column" VerticalAlignment="Center"/>
                   <NumericUpDown Value="{Binding CiFaceColumn}" Minimum="0" Maximum="8" Increment="1" FormatString="0" Width="110"
-                                 ToolTip.Tip="Where the face starts in the battle sprite, in 8-pixel columns"/>
+                                 ToolTip.Tip="Face start, in 8-pixel columns"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="Stops at X" VerticalAlignment="Center"/>
                   <NumericUpDown Value="{Binding CiEndX}" Minimum="0" Maximum="255" Increment="1" FormatString="0" Width="110"
-                                 ToolTip.Tip="Where the face stops sliding, in pixels from the left"/>
+                                 ToolTip.Tip="Stop point, pixels from left"/>
                 </StackPanel>
               </StackPanel>
               <StackPanel Spacing="6" IsVisible="{Binding CiDpLeague}">

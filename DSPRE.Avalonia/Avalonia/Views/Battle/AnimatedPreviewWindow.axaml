@@ -22,37 +22,38 @@
         <Button Content="{Binding PlayPauseText}" Click="PlayPause_Click" Width="70"/>
         <Button Content="Restart" Click="Restart_Click"/>
         <ComboBox Width="80" ItemsSource="{Binding SpeedNames}" SelectedIndex="{Binding SpeedIndex}"
-                  ToolTip.Tip="Slow the preview down to see what a fast animation is doing."/>
+                  ToolTip.Tip="Slows the preview down"/>
         <CheckBox Content="Scenery" IsChecked="{Binding AnimateTerrain}"
-                  ToolTip.Tip="Play the water and the buildings that animate."/>
+                  ToolTip.Tip="Water and animated buildings"/>
         <CheckBox Content="People" IsChecked="{Binding ShowPeople}"
-                  ToolTip.Tip="Move the people the way their events say."/>
+                  ToolTip.Tip="People move as their events say"/>
         <CheckBox Content="Step in" IsChecked="{Binding StepInto}" IsEnabled="{Binding CanStepInto}"
-                  ToolTip.Tip="Walk the map yourself with the arrow keys."/>
+                  ToolTip.Tip="Walk with the arrow keys"/>
         <CheckBox Content="Sound" IsChecked="{Binding PlaySounds}"
-                  ToolTip.Tip="Play the sounds and fanfares a script asks for."/>
+                  ToolTip.Tip="Script sounds and fanfares"/>
         <CheckBox Content="Map music" IsChecked="{Binding PlayMapMusic}" IsEnabled="{Binding PlaySounds}"
-                  ToolTip.Tip="Play this header's music. The time of day picks which of its two tracks."/>
+                  ToolTip.Tip="Header music, by time of day"/>
         <ComboBox Width="110" ItemsSource="{Binding TextSpeedNames}" SelectedIndex="{Binding TextSpeedIndex}"
-                  ToolTip.Tip="The text speed from the game's Options menu."/>
+                  ToolTip.Tip="The game's Options text speed"/>
         <ComboBox Width="110" ItemsSource="{Binding BorderNames}" SelectedIndex="{Binding BorderIndex}"
-                  ToolTip.Tip="Which message box border to draw with."/>
+                  ToolTip.Tip="Message box border"/>
         <StackPanel Orientation="Horizontal" Spacing="6">
           <TextBlock Text="Start" VerticalAlignment="Center"/>
           <ComboBox Width="200" ItemsSource="{Binding StartBesideNames}" SelectedIndex="{Binding StartBesideIndex}"
-                    ToolTip.Tip="Where the walk begins. Picking an event puts you beside it, facing it."/>
+                    ToolTip.Tip="Events start beside, facing them"/>
+          <controls:HelpTip Text="Where the walk begins. Picking an event starts beside it, facing it." VerticalAlignment="Center"/>
           <ToggleButton Content="Place" IsChecked="{Binding PlacingStart}"
-                        ToolTip.Tip="Drag anywhere on the map to say where the walk starts."/>
+                        ToolTip.Tip="Drag onto the map to start"/>
         </StackPanel>
         <CheckBox Content="Pokétch" IsChecked="{Binding HasPoketch}" IsVisible="{Binding IsPlatinum}"/>
         <CheckBox Content="Flags" IsChecked="{Binding ShowFlags}" IsEnabled="{Binding HasEventFlags}"
                   ToolTip.Tip="Hide people by setting their flag."/>
         <CheckBox Content="Level scripts" IsChecked="{Binding ShowLevelScripts}" IsEnabled="{Binding HasLevelScripts}"
-                  ToolTip.Tip="Scripts the map runs on arrival and on every step."/>
+                  ToolTip.Tip="Run on arrival and every step"/>
         <CheckBox Content="Words" IsChecked="{Binding ShowStringVars}" IsEnabled="{Binding HasStringVars}"
-                  ToolTip.Tip="Set what goes in the gaps a message leaves, like the player's name."/>
+                  ToolTip.Tip="Message gaps, like the player's name"/>
         <ComboBox Width="180" ItemsSource="{Binding TimesOfDay}" SelectedIndex="{Binding TimeOfDayIndex}"
-                  ToolTip.Tip="Buildings that change through the day use this time. Starts at your clock."/>
+                  ToolTip.Tip="Starts at the PC clock"/>
         <TextBlock Text="{Binding TimeText}" VerticalAlignment="Center" MinWidth="50"
                    Foreground="{DynamicResource Editor.Subtle}"/>
       </WrapPanel>
@@ -185,7 +186,7 @@
                      FontWeight="SemiBold" Margin="0,0,0,4"/>
           <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,8"
                      Foreground="{DynamicResource Editor.Subtle}" FontSize="12"
-                     Text="Top ones run on arrival; others wait"/>
+                     Text="Top ones run on arrival. Others wait."/>
           <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" FontSize="12"
                      Foreground="{DynamicResource Editor.Subtle}"
                      Text="{Binding LevelScriptSummary}"/>
@@ -205,7 +206,7 @@
                       <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontSize="12"/>
                       <NumericUpDown Value="{Binding Value}" Minimum="0" Maximum="65535"
                                      FormatString="0" Margin="0,2,0,0"
-                                     ToolTip.Tip="Set it to the value this one waits for and its script starts."/>
+                                     ToolTip.Tip="The value its script waits for"/>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -220,11 +221,13 @@
               Background="{DynamicResource Editor.ToolbarBg}" BorderBrush="{DynamicResource Editor.Border}"
               BorderThickness="1" Padding="8">
         <DockPanel>
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
             <TextBlock Text="{Binding ScriptStatusText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
-                       ToolTip.Tip="Esc stops a running script. Space and Z also act as A, Backspace as B."/>
+                       ToolTip.Tip="Esc stops it"/>
             <Button Grid.Column="1" Content="Stop" controls:Icon.Key="stop" Click="StopScript_Click" IsVisible="{Binding ScriptRunning}"
-                    ToolTip.Tip="Stop the script where it is. Esc does the same."/>
+                    ToolTip.Tip="Stop the script (Esc)"/>
+            <controls:HelpTip Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center"
+                              Text="Esc stops a running script. Space and Z also act as A, Backspace as B."/>
           </Grid>
           <TextBlock DockPanel.Dock="Top" Text="{Binding MessageWaitText}" FontSize="12" TextWrapping="Wrap"
                      Margin="0,0,0,4" Foreground="{DynamicResource Editor.Subtle}"/>
@@ -244,7 +247,7 @@
               <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
                 <TextBlock Text="Remembered answers" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Content="Forget all" Click="ForgetAll_Click" FontSize="11" Padding="6,1"
-                        ToolTip.Tip="Forget every answer, so the next script asks again."/>
+                        ToolTip.Tip="Scripts ask again"/>
               </Grid>
               <ScrollViewer MaxHeight="220">
                 <ItemsControl ItemsSource="{Binding GameStateEntries}">
@@ -257,7 +260,7 @@
                         <TextBox Grid.Column="1" Width="80" Text="{Binding Value}" IsVisible="{Binding IsVariable}"
                                  Margin="6,0,0,0"/>
                         <Button Grid.Column="2" controls:Icon.Key="Cross" Padding="6,0" Margin="6,0,0,0" FontSize="11"
-                                Click="ForgetState_Click" ToolTip.Tip="Forget this, so a script asks again."/>
+                                Click="ForgetState_Click" ToolTip.Tip="A script asks again"/>
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

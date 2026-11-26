@@ -201,9 +201,9 @@ namespace DSPRE.Avalonia.ViewModels.World
         private async Task OfferReloadAsync(int id)
         {
             bool reload = await DialogHelper.AskYesNoAsync(
-                $"Event file {id} was saved in another window.\n\nLoad it and drop the changes made here?", "Event file changed", _owner);
+                $"Event file {id} was saved elsewhere.\n\nLoad it and drop these changes?", "Event file changed", _owner);
             if (id != _selectedIndex) return;
-            if (!reload) { StatusText = $"Event file {id} was saved in another window. Saving here will overwrite it."; return; }
+            if (!reload) { StatusText = "Saving overwrites the other window's save"; return; }
             LoadFile(id);
             StatusText = "";
         }

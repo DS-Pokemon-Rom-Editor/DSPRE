@@ -18,21 +18,21 @@
         <Button Content="Save" controls:Icon.Key="saveButton"   Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
-        <Button Content="Add" controls:Icon.Key="addIcon" Click="AddMatrix_Click" ToolTip.Tip="Add an empty matrix at the end"/>
+        <Button Content="Add" controls:Icon.Key="addIcon" Click="AddMatrix_Click" ToolTip.Tip="Empty matrix at the end"/>
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemoveMatrix_Click"
-                ToolTip.Tip="Deletes the highest-numbered matrix, unless a header still uses it"/>
+                ToolTip.Tip="Unless a header still uses it"/>
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click"/>
         <TextBlock Text="Name" VerticalAlignment="Center" Margin="6,0,0,0"/>
         <TextBox Width="160" Text="{Binding MatrixName}" IsEnabled="{Binding HasMatrix}" MaxLength="127"/>
         <TextBlock Text="Size" VerticalAlignment="Center" Margin="6,0,0,0"/>
         <NumericUpDown controls:EditorToolbar.Slot="Extra" Width="110" Minimum="1" Maximum="255" Increment="1" FormatString="0" Value="{Binding SizeWidth}"
-                       IsEnabled="{Binding HasMatrix}" ToolTip.Tip="Width in maps. New cells are empty."/>
+                       IsEnabled="{Binding HasMatrix}" ToolTip.Tip="Width in maps, new cells empty"/>
         <TextBlock Text="×" VerticalAlignment="Center"/>
         <NumericUpDown controls:EditorToolbar.Slot="Extra" Width="110" Minimum="1" Maximum="255" Increment="1" FormatString="0" Value="{Binding SizeHeight}"
-                       IsEnabled="{Binding HasMatrix}" ToolTip.Tip="Height in maps. New cells are empty."/>
+                       IsEnabled="{Binding HasMatrix}" ToolTip.Tip="Height in maps, new cells empty"/>
         <Button x:Name="SpawnButton" Content="Set spawn to selection" controls:Icon.Key="pin" Click="SetSpawn_Click"
-                ToolTip.Tip="Set the game's start position to the selected matrix cell"/>
+                ToolTip.Tip="Game start at the selected cell"/>
     </controls:EditorToolbar>
 
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,3">
@@ -51,7 +51,7 @@
         <DockPanel Margin="4">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
             <ToggleButton x:Name="PaintToggle" Content="Paint" controls:Icon.Key="brush" IsChecked="{Binding PaintMode}"
-                          ToolTip.Tip="Click or drag to fill cells with the value beside it"/>
+                          ToolTip.Tip="Fills cells with that value"/>
             <NumericUpDown Width="130" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding MapPaint}"
                            ToolTip.Tip="The value Paint fills cells with"/>
           </StackPanel>
@@ -79,11 +79,11 @@
           <DockPanel IsVisible="{Binding HasHeaders}">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
             <ToggleButton Content="Paint" controls:Icon.Key="brush" IsChecked="{Binding PaintMode}"
-                          ToolTip.Tip="Click or drag to fill cells with the value beside it"/>
+                          ToolTip.Tip="Fills cells with that value"/>
             <NumericUpDown Width="130" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding HeaderPaint}"
                            ToolTip.Tip="The value Paint fills cells with"/>
             <Button Content="Remove section" controls:Icon.Key="deleteIcon" Click="RemoveHeaders_Click"
-                    ToolTip.Tip="Every cell then uses the header that loads the matrix"/>
+                    ToolTip.Tip="Cells use the loading header"/>
           </StackPanel>
           <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Legend}" Margin="0,0,0,6">
             <ItemsControl.ItemsPanel>
@@ -104,7 +104,7 @@
           </DockPanel>
           <StackPanel IsVisible="{Binding CanAddHeaders}" Spacing="8" Margin="6">
             <Button Content="Add header section" controls:Icon.Key="addIcon" Click="AddHeaders_Click" HorizontalAlignment="Left"
-                    ToolTip.Tip="Without one, every cell uses the header that loads the matrix"/>
+                    ToolTip.Tip="Off: cells use the loading header"/>
           </StackPanel>
         </Panel>
       </TabItem>
@@ -114,11 +114,11 @@
           <DockPanel IsVisible="{Binding HasHeights}">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
             <ToggleButton Content="Paint" controls:Icon.Key="brush" IsChecked="{Binding PaintMode}"
-                          ToolTip.Tip="Click or drag to fill cells with the value beside it"/>
+                          ToolTip.Tip="Fills cells with that value"/>
             <NumericUpDown Width="110" Minimum="0" Maximum="255" Increment="1" FormatString="0" Value="{Binding HeightPaint}"
                            ToolTip.Tip="The value Paint fills cells with"/>
             <Button Content="Remove section" controls:Icon.Key="deleteIcon" Click="RemoveHeights_Click"
-                    ToolTip.Tip="Every map then sits at height 0"/>
+                    ToolTip.Tip="Every map then at height 0"/>
           </StackPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
               <TextBlock Text="0" FontSize="12" VerticalAlignment="Center"/>
@@ -138,7 +138,7 @@
           </DockPanel>
           <StackPanel IsVisible="{Binding CanAddHeights}" Spacing="8" Margin="6">
             <Button Content="Add height section" controls:Icon.Key="addIcon" Click="AddHeights_Click" HorizontalAlignment="Left"
-                    ToolTip.Tip="Without one, every map sits at height 0"/>
+                    ToolTip.Tip="Off: every map at height 0"/>
           </StackPanel>
         </Panel>
       </TabItem>

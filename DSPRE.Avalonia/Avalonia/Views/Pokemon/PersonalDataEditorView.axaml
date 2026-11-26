@@ -24,8 +24,8 @@
   </UserControl.Styles>
   <DockPanel LastChildFill="True" Margin="10">
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-      <Button Content="Import CSV…" controls:Icon.Key="import" Click="Import_Click" ToolTip.Tip="Import personal data from a CSV file"/>
-      <Button Content="Export CSV…" controls:Icon.Key="export" Click="Export_Click" ToolTip.Tip="Export every Pokémon's personal data"/>
+      <Button Content="Import CSV…" controls:Icon.Key="import" Click="Import_Click" ToolTip.Tip="Personal data from a CSV"/>
+      <Button Content="Export CSV…" controls:Icon.Key="export" Click="Export_Click" ToolTip.Tip="Every Pokémon's personal data"/>
       <TextBlock Text="{Binding ImportNote}" IsVisible="{Binding HasImportNote}" Foreground="{DynamicResource Editor.Warn}" VerticalAlignment="Center" Margin="12,0,0,0"/>
     </StackPanel>
     <TextBlock DockPanel.Dock="Top" Text="{Binding HgLoadError}" IsVisible="{Binding HasHgLoadError}"
@@ -97,7 +97,7 @@
                   <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Item2Odds}" Classes="subtle" IsVisible="{Binding HasHeldItemOdds}"/>
                   <Button Grid.Row="8" Grid.Column="1" Content="Wild held items" controls:Icon.Key="OpenLink" HorizontalAlignment="Left"
                           Click="WildHeldItems_Click" IsVisible="{Binding CanOpenWildHeldItems}"
-                          ToolTip.Tip="How often wild Pokémon hold their items"/>
+                          ToolTip.Tip="How often wild ones hold them"/>
                 </Grid>
               </GroupBox>
             </Grid>
@@ -116,13 +116,15 @@
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Base friendship" Classes="label"/>
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding BaseFriendship}" Minimum="0" Maximum="255"/>
                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Escape rate"     Classes="label" Margin="12,0,6,0"
-                           ToolTip.Tip="How likely it is to run away each turn in the Great Marsh or Safari Zone, out of 255"/>
+                           ToolTip.Tip="Safari flee chance, out of 255"/>
                 <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding EscapeRate}"     Minimum="0" Maximum="255"
-                               ToolTip.Tip="How likely it is to run away each turn in the Great Marsh or Safari Zone, out of 255"/>
+                               ToolTip.Tip="Safari flee chance, out of 255"/>
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Flip"            Classes="label"
-                           ToolTip.Tip="Unticked, some screens such as Platinum's summary show it mirrored. HeartGold and SoulSilver never mirror the summary sprite."/>
-                <CheckBox  Grid.Row="4" Grid.Column="1" IsChecked="{Binding FlipFlag}"
-                           ToolTip.Tip="Unticked, some screens such as Platinum's summary show it mirrored. HeartGold and SoulSilver never mirror the summary sprite."/>
+                           ToolTip.Tip="Unticked, some screens mirror it"/>
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                  <CheckBox IsChecked="{Binding FlipFlag}" ToolTip.Tip="Unticked, some screens mirror it"/>
+                  <controls:HelpTip VerticalAlignment="Center" Text="Unticked, some screens such as Platinum's summary show it mirrored. HeartGold and SoulSilver never mirror the summary sprite."/>
+                </StackPanel>
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Gender ratio"    Classes="label"/>
                 <StackPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10">
                   <NumericUpDown Value="{Binding GenderVec}" Minimum="0" Maximum="255" MinWidth="120"/>
@@ -141,7 +143,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Egg group 2" Classes="label" Margin="12,0,6,0"/>
                 <ComboBox  Grid.Row="0" Grid.Column="3" ItemsSource="{Binding EggGroupNames}" SelectedIndex="{Binding EggGroup2Index}"/>
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Hatch result" Classes="label" IsVisible="{Binding !ShowHgEngineExtras}"
-                           ToolTip.Tip="Babies that need an incense are set in Pokémon > Breeding items"/>
+                           ToolTip.Tip="Incense babies: Breeding items"/>
                 <controls:FusionAutoCompleteBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding HatchResultIndex}" AllowsNone="False" IsVisible="{Binding !ShowHgEngineExtras}"/>
                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Egg steps"    Classes="label" Margin="12,0,6,0"/>
                 <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding EggSteps}" Minimum="0" Maximum="255"/>
@@ -198,7 +200,7 @@
                         <Grid ColumnDefinitions="80,124,*,*,*" Margin="0,2">
                           <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="label"/>
                           <controls:StarRange Grid.Column="1" Min="{Binding MinIndex}" Base="{Binding BaseIndex}" Max="{Binding MaxIndex}"
-                                              VerticalAlignment="Center" ToolTip.Tip="Deep gold: minimum · gold: base · faint: up to maximum"/>
+                                              VerticalAlignment="Center" ToolTip.Tip="Darkest minimum, gold base, faint maximum"/>
                           <ComboBox Grid.Column="2" MinWidth="0" MaxWidth="150" Margin="4,0" HorizontalAlignment="Stretch" ItemsSource="{Binding StarOptions}" SelectedIndex="{Binding MinIndex}">
                             <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><controls:StarRange Min="-1" Base="{Binding}" Max="{Binding}"/></DataTemplate></ComboBox.ItemTemplate>
                           </ComboBox>
@@ -219,15 +221,15 @@
                   <CheckBox Grid.Row="0" Grid.ColumnSpan="2" Content="Sprite above sits higher" IsChecked="{Binding AthlonRaised}"
                             ToolTip.Tip="24 px up instead of 16"/>
                   <TextBlock Grid.Row="2" Grid.Column="0" Text="Hitbox" Classes="label" Margin="0,0,12,0"
-                             ToolTip.Tip="One of three collision circles, sized per event"/>
+                             ToolTip.Tip="One of three collision circles"/>
                   <ComboBox Grid.Row="2" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"
                             ItemsSource="{Binding AthlonSizeOptions}" SelectedIndex="{Binding AthlonHitboxIndex}"/>
                   <TextBlock Grid.Row="4" Grid.Column="0" Text="Lift" Classes="label" Margin="0,0,12,0"
-                             ToolTip.Tip="How far a sprite above it is raised"/>
+                             ToolTip.Tip="Raises a sprite above it"/>
                   <ComboBox Grid.Row="4" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"
                             ItemsSource="{Binding AthlonLiftOptions}" SelectedIndex="{Binding AthlonLiftIndex}"/>
                   <TextBlock Grid.Row="6" Grid.Column="0" Text="Offset" Classes="label" Margin="0,0,12,0"
-                             ToolTip.Tip="Where its bottom edge sits against the sprites drawn with it"/>
+                             ToolTip.Tip="Bottom edge against nearby sprites"/>
                   <ComboBox Grid.Row="6" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch"
                             ItemsSource="{Binding AthlonOffsetOptions}" SelectedIndex="{Binding AthlonOffsetIndex}"/>
                 </Grid></controls:CappedWidth>
@@ -242,7 +244,7 @@
       <TabItem Header="TM/HM">
         <DockPanel Margin="8">
           <Button DockPanel.Dock="Bottom" Content="Bulk editor" Click="TmHmBulkEditor_Click" HorizontalAlignment="Left" Margin="0,8,0,0"
-                   ToolTip.Tip="Edit TM/HM compatibility for many Pokémon at once"/>
+                   ToolTip.Tip="TM/HM for many Pokémon"/>
           <Grid ColumnDefinitions="*,8,Auto,8,*">
             <DockPanel Grid.Column="0">
               <TextBlock DockPanel.Dock="Top" Text="Can't learn" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -321,7 +323,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Bounce speed" Classes="label" Margin="12,0,6,0"/>
                 <ComboBox  Grid.Row="0" Grid.Column="3" ItemsSource="{Binding FollowerBounceOptions}" SelectedIndex="{Binding HgFollowerBounceIndex}"/>
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Female overworld" Classes="label"
-                           ToolTip.Tip="The female overworld, or FALSE for none."/>
+                           ToolTip.Tip="FALSE for none"/>
                 <TextBox   Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding HgOwFemaleFormExpression}"/>
                 <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding HgOwFemaleFormError}" IsVisible="{Binding HasHgOwFemaleFormError}"
                            Foreground="{DynamicResource Editor.Bad}" TextWrapping="Wrap"/>
@@ -350,7 +352,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding OwNeedsTemplate}">
                       <TextBlock Text="Template species" Classes="label"
-                                 ToolTip.Tip="Copy another species' sprite layout, then replace the art."/>
+                                 ToolTip.Tip="Copies another species' sprite layout"/>
                       <controls:FusionAutoCompleteBox ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding OwTemplateSpeciesIndex}" MinWidth="200"/>
                     </StackPanel>
                     <Button Content="Import sprite sheet…" controls:Icon.Key="import" Click="ImportOwSprite_Click"/>

@@ -25,7 +25,7 @@
                 PointerPressed="Pegman_PointerPressed"
                 PointerMoved="Pegman_PointerMoved"
                 PointerReleased="Pegman_PointerReleased"
-                ToolTip.Tip="Drag onto the map to set where the walk starts.">
+                ToolTip.Tip="Drag onto the map to start">
           <StackPanel Orientation="Horizontal" Spacing="5">
             <Image x:Name="PegmanIcon" Width="26" Height="26"
                    RenderOptions.BitmapInterpolationMode="None"/>
@@ -33,13 +33,13 @@
           </StackPanel>
         </Border>
         <Button Content="Step in here" controls:Icon.Key="play" Click="StepInHere_Click" IsVisible="{Binding ShowBetaFeatures}"
-                ToolTip.Tip="Walk the map from beside the selected event."/>
+                ToolTip.Tip="Walk from beside the selected event"/>
         <Button Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" IsVisible="{Binding ShowBetaFeatures}"
-                ToolTip.Tip="Plays the map on its own: water, buildings and people moving. Scripts don't run."/>
+                ToolTip.Tip="Plays the map without scripts"/>
         <Button Content="Screenshot" controls:Icon.Key="cameraIcon" Click="Screenshot_Click"
-                ToolTip.Tip="Saves what the map view is currently showing as a PNG."/>
+                ToolTip.Tip="Saves the map view as PNG"/>
         <Button Content="Report…" controls:Icon.Key="bug" Click="ExportDebug_Click"
-                ToolTip.Tip="Save the layout and a picture for a bug report."/>
+                ToolTip.Tip="Layout and picture for bug reports"/>
     </controls:EditorToolbar>
 
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,3">
@@ -64,7 +64,7 @@
           <StackPanel Spacing="3">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{Binding MapInfo}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
-              <TextBlock Text="left-drag pan · right-drag orbit · wheel zoom" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+              <controls:HelpTip Text="Left-drag pans, right-drag orbits, the wheel zooms." VerticalAlignment="Center"/>
             </StackPanel>
             <WrapPanel Classes="toolbar" IsVisible="{Binding NeedsViewChoice}">
               <TextBlock Text="Matrix" VerticalAlignment="Center" FontSize="12"/>
@@ -83,23 +83,23 @@
                         ToolTip.Tip="Only on 4 maps or fewer"/>
               <CheckBox Content="Gizmos" IsChecked="False" FontSize="12" IsVisible="{Binding ShowBetaFeatures}"
                         IsCheckedChanged="Gizmos_Toggled"
-                        ToolTip.Tip="Cyan marks the 32×32 tile cell, yellow the map model's real extent."/>
+                        ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
               <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" FontSize="12"
-                        ToolTip.Tip="Stitch on a fixed 32-tile grid like the DS. Off lays maps out by their geometry."/>
+                        ToolTip.Tip="Off lays maps out by geometry"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <ToggleButton Content="Move" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}" FontSize="12" Padding="6,2"
-                            ToolTip.Tip="Click an event, then drag its handles or use the arrow keys."/>
+                            ToolTip.Tip="Drag handles or use arrow keys"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <TextBlock Text="View" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ToggleButton x:Name="Mode2DToggle" Content="2D" IsChecked="{Binding Flat2D}" FontSize="12" Padding="6,2"
-                            ToolTip.Tip="Flat top-down view, showing every map in the header at once."/>
+                            ToolTip.Tip="Top-down, every map in the header"/>
               <Button Content="Top" Click="CamTop_Click" FontSize="12" Padding="6,2" ToolTip.Tip="Top-down camera"
                       IsEnabled="{Binding !Flat2D}"/>
               <Button Content="Iso" Click="CamIso_Click" FontSize="12" Padding="6,2" ToolTip.Tip="Isometric camera"
                       IsEnabled="{Binding !Flat2D}"/>
               <Button controls:Icon.Key="resetIcon" Click="CamReset_Click" FontSize="12" Padding="6,2" ToolTip.Tip="Reset camera"/>
               <Button Content="Centre" controls:Icon.Key="target" Click="CenterOnEvent_Click" FontSize="12" Padding="6,2"
-                      ToolTip.Tip="Moves the camera onto the selected event."/>
+                      ToolTip.Tip="Camera to the selected event"/>
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -135,11 +135,11 @@
               <controls:IconImage Key="overworld" VerticalAlignment="Center"/>
               <Button Content="Add" controls:Icon.Key="addIcon" Click="AddOw_Click"/>
               <Button Content="Remove" controls:Icon.Key="deleteIcon" Click="RemoveOw_Click" IsEnabled="{Binding HasOw}"
-                      ToolTip.Tip="Remove the selected overworld (Del while the list is focused)"/>
+                      ToolTip.Tip="Remove selected overworld (Del)"/>
               <Button Content="Duplicate" controls:Icon.Key="copy" Click="DupOw_Click" IsEnabled="{Binding HasOw}"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
-              <Button controls:Icon.Key="sortAscending" Click="SortAsc_Click" ToolTip.Tip="Sort by overworld ID, low to high"/>
-              <Button controls:Icon.Key="sortDescending" Click="SortDesc_Click" ToolTip.Tip="Sort by overworld ID, high to low"/>
+              <Button controls:Icon.Key="sortAscending" Click="SortAsc_Click" ToolTip.Tip="Sort by overworld ID, ascending"/>
+              <Button controls:Icon.Key="sortDescending" Click="SortDesc_Click" ToolTip.Tip="Sort by overworld ID, descending"/>
             </StackPanel>
             <Grid ColumnDefinitions="180,*">
               <ListBox Grid.Column="0" ItemsSource="{Binding Overworlds}"
@@ -167,7 +167,7 @@
                     <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding YMatrix}"/>
                   </Grid>
                   <TextBlock Text="Object ID" FontWeight="Bold" Margin="0,4,0,0"
-                             ToolTip.Tip="The number scripts use to move, show or hide this overworld."/>
+                             ToolTip.Tip="Number scripts use for this overworld"/>
                   <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwId}"/>
 
                   <TextBlock Text="Sprite" FontWeight="Bold" Margin="0,4,0,0"/>
@@ -211,7 +211,7 @@
                     <TextBlock Text="Item" FontWeight="Bold"/>
                     <Grid ColumnDefinitions="*,Auto">
                       <controls:FusionAutoCompleteBox Grid.Column="0" ItemsSource="{Binding OwItemEntries}" SelectedIndex="{Binding OwItemIndex}" HorizontalAlignment="Stretch"/>
-                      <Button Grid.Column="1" Content="Edit item list…" controls:Icon.Key="pencil" Click="ManageGroundItems_Click" Margin="4,0,0,0" ToolTip.Tip="Add or remove the item and quantity pairs item events can give"/>
+                      <Button Grid.Column="1" Content="Edit item list…" controls:Icon.Key="pencil" Click="ManageGroundItems_Click" Margin="4,0,0,0" ToolTip.Tip="Item and quantity pairs"/>
                     </Grid>
                     <!-- No warning here: the dropdown itself shows whether the item resolved, and the
                          raw Script field appears below when it didn't. -->
@@ -219,7 +219,7 @@
 
                   <StackPanel Spacing="3" IsVisible="{Binding OwItemFieldsVisibleHGE}" Margin="0,4,0,0">
                     <TextBlock Text="Item ID" FontWeight="Bold"
-                               ToolTip.Tip="hg-engine reads the item from this event's data, with the script locked to 7000."/>
+                               ToolTip.Tip="hg-engine reads it, script 7000"/>
                     <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwItemIdHGE}"/>
                   </StackPanel>
 
@@ -234,13 +234,13 @@
                                FontSize="10" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" IsVisible="{Binding OwTrainerHasNoScript}"/>
                     <CheckBox Content="Partner (double battle)" IsChecked="{Binding OwPartnerTrainer}"/>
                     <TextBlock Text="Sight range" FontWeight="Bold" Margin="0,4,0,0"
-                               ToolTip.Tip="How many tiles ahead the trainer sees."/>
+                               ToolTip.Tip="Tiles ahead the trainer sees"/>
                     <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwSight}"/>
                   </StackPanel>
 
                   <StackPanel Spacing="3" IsVisible="{Binding OwIsApricornTree}" Margin="0,4,0,0">
                     <TextBlock Text="Apricorn bed" FontWeight="Bold"
-                               ToolTip.Tip="Which apricorn bed this tree belongs to."/>
+                               ToolTip.Tip="Bed this tree belongs to"/>
                     <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwSight}"/>
                     <TextBlock Text="{Binding OwApricornNote}" FontSize="10" TextWrapping="Wrap"
                                Foreground="{DynamicResource Editor.Subtle}"/>
@@ -248,7 +248,7 @@
 
                   <StackPanel Spacing="3" IsVisible="{Binding OwParam0Visible}" Margin="0,4,0,0">
                     <TextBlock Text="{Binding OwParam0Label}" FontWeight="Bold"
-                               ToolTip.Tip="Tiles ahead. Stored in the first general parameter."/>
+                               ToolTip.Tip="Tiles ahead, first general parameter"/>
                     <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwSight}"/>
                   </StackPanel>
 
@@ -259,7 +259,7 @@
                   </StackPanel>
 
                   <StackPanel Spacing="3" IsVisible="{Binding OwScriptSectionVisible}">
-                    <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0" ToolTip.Tip="Set by the item or trainer above unless Type is Standard"/>
+                    <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0" ToolTip.Tip="From item or trainer unless Standard"/>
                     <controls:FusionAutoCompleteBox ItemsSource="{Binding AvailableScripts}" SelectedIndex="{Binding OwScriptIndex}" IsVisible="{Binding !OwScriptHasCommonInfo}" IsEnabled="{Binding OwScriptEnabled}" HorizontalAlignment="Stretch"/>
                     <TextBlock Text="No such script"
                                FontSize="10" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" IsVisible="{Binding OwScriptGenericWarningVisible}"/>
@@ -271,18 +271,18 @@
                           <TextBlock Text="{Binding OwScriptCommonInfo}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="Rename" Tag="0" Click="RenameCommonScript_Click" VerticalAlignment="Center" Margin="6,0,0,0"
-                                ToolTip.Tip="Name this shared script for this project."/>
+                                ToolTip.Tip="Name this shared script"/>
                       </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,Auto">
                       <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding OwScript}" IsEnabled="{Binding OwScriptEnabled}"/>
                       <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToOwScript_Click"
-                              ToolTip.Tip="Open this script, following a common script to its own file."/>
+                              ToolTip.Tip="Follows common scripts to their file"/>
                     </Grid>
                   </StackPanel>
 
                   <TextBlock Text="Hide flag" FontWeight="Bold" Margin="0,4,0,0"
-                             ToolTip.Tip="While this flag is set, the overworld isn't placed on the map."/>
+                             ToolTip.Tip="While set, the overworld isn't placed"/>
                   <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding OwFlag}"/>
                   <TextBlock Text="Parameter 3" FontWeight="Bold" Margin="0,4,0,0"
                              ToolTip.Tip="HeartGold reads this for walking Pokémon."/>
@@ -303,7 +303,7 @@
               <Button Content="Duplicate" controls:Icon.Key="copy" Click="DupWarp_Click" IsEnabled="{Binding HasWarp}"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <Button Content="Go to destination" controls:Icon.Key="goto" Click="TestWarp_Click" IsEnabled="{Binding HasWarp}"
-                      ToolTip.Tip="Show the destination header's event file here"/>
+                      ToolTip.Tip="Destination header's event file"/>
             </StackPanel>
             <Grid ColumnDefinitions="180,*">
               <ListBox Grid.Column="0" ItemsSource="{Binding Warps}" SelectedIndex="{Binding SelectedWarpIndex}" Tag="warp" KeyDown="EventList_KeyDown"/>
@@ -325,7 +325,7 @@
                   <NumericUpDown controls:EditorLink.To="Header" Minimum="0" Maximum="65535" Value="{Binding WarpHeader}"/>
                   <TextBlock Text="{Binding WarpHeaderName}" Foreground="{DynamicResource Editor.Subtle}" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="Destination warp" FontWeight="Bold" Margin="0,4,0,0"
-                             ToolTip.Tip="Which warp of the destination header the player comes out at."/>
+                             ToolTip.Tip="Warp the player comes out at"/>
                   <NumericUpDown Minimum="0" Maximum="65535" Value="{Binding WarpAnchor}"/>
                   <TextBlock Text="Height" FontWeight="Bold" Margin="0,4,0,0"/>
                   <NumericUpDown Minimum="0" Maximum="4294967295" Value="{Binding WarpHeight}"/>
@@ -378,13 +378,13 @@
                         <TextBlock Text="{Binding TrScriptCommonInfo}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
                       </StackPanel>
                       <Button Grid.Column="1" Content="Rename" Tag="1" Click="RenameCommonScript_Click" VerticalAlignment="Center" Margin="6,0,0,0"
-                              ToolTip.Tip="Name this shared script for this project."/>
+                              ToolTip.Tip="Name this shared script"/>
                     </Grid>
                   </Border>
                   <Grid ColumnDefinitions="*,Auto">
                     <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding TrScript}"/>
                     <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToTrScript_Click"
-                            ToolTip.Tip="Open this script, following a common script to its own file."/>
+                            ToolTip.Tip="Follows common scripts to their file"/>
                   </Grid>
                   <TextBlock Text="Width / height" FontWeight="Bold" Margin="0,4,0,0"/>
                   <Grid ColumnDefinitions="72,*,72,*">
@@ -412,7 +412,7 @@
                   </Grid>
                   <ToggleButton Content="Hex" IsChecked="{Binding TrHex}" HorizontalAlignment="Left"
                                 FontSize="12" Padding="8,2"
-                                ToolTip.Tip="Type the variable and expected value in hex instead of decimal."/>
+                                ToolTip.Tip="Variable and value in hex"/>
                 </StackPanel>
               </ScrollViewer>
             </Grid>
@@ -458,7 +458,7 @@
                       <controls:FusionAutoCompleteBox ItemsSource="{Binding HiddenItemEntries}" SelectedIndex="{Binding SpHiddenIndex}" HorizontalAlignment="Stretch"/>
                     </DockPanel>
                     <Button Content="Edit hidden items" controls:Icon.Key="pencil" Click="OpenHiddenItems_Click" HorizontalAlignment="Left"
-                            ToolTip.Tip="Change the item, amount and range in the hidden item table"/>
+                            ToolTip.Tip="Item, amount and range"/>
                   </StackPanel>
                   <StackPanel Spacing="3" IsVisible="{Binding SpScriptFieldsVisible}">
                     <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0"/>
@@ -473,13 +473,13 @@
                           <TextBlock Text="{Binding SpScriptCommonInfo}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="Rename" Tag="2" Click="RenameCommonScript_Click" VerticalAlignment="Center" Margin="6,0,0,0"
-                                ToolTip.Tip="Name this shared script for this project."/>
+                                ToolTip.Tip="Name this shared script"/>
                       </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,Auto">
                       <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding SpScript}"/>
                       <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToSpScript_Click"
-                              ToolTip.Tip="Open this script, following a common script to its own file."/>
+                              ToolTip.Tip="Follows common scripts to their file"/>
                     </Grid>
                   </StackPanel>
                   <TextBlock Text="Type / direction" FontWeight="Bold" Margin="0,4,0,0"/>

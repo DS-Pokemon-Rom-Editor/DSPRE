@@ -29,16 +29,16 @@
         <ComboBox Width="150" ItemsSource="{Binding ScreenChoices}" SelectedIndex="{Binding ScreensIndex}"/>
       </StackPanel>
       <CheckBox Content="Move all Pokémon" IsChecked="{Binding MoveAllPokemon}" IsVisible="{Binding HasParty}" Margin="0,0,16,4"
-                ToolTip.Tip="Moves the same part of every Pokémon"/>
+                ToolTip.Tip="Same part on every Pokémon"/>
       <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,4" IsVisible="{Binding PanelsResizable}">
         <TextBlock Text="Panel size" VerticalAlignment="Center"/>
         <NumericUpDown Value="{Binding PanelWidth}" Minimum="{Binding MinPanelWidth}" Maximum="{Binding MaxPanelWidth}" Increment="1" FormatString="0"
-                       Width="64" ToolTip.Tip="Width in tiles. Width times height can be at most 96."/>
+                       Width="64" ToolTip.Tip="In tiles, area at most 96"/>
         <NumericUpDown Value="{Binding PanelHeight}" Minimum="{Binding MinPanelHeight}" Maximum="{Binding MaxPanelHeight}" Increment="1" FormatString="0"
-                       Width="64" ToolTip.Tip="Height in tiles. Width times height can be at most 96."/>
+                       Width="64" ToolTip.Tip="In tiles, area at most 96"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,4" IsVisible="{Binding PanelsResizable}">
-        <TextBlock Text="HP bar strip" VerticalAlignment="Center" ToolTip.Tip="The row of the panel the HP bar sits in. Eggs hide it."/>
+        <TextBlock Text="HP bar strip" VerticalAlignment="Center" ToolTip.Tip="Panel row with the HP bar"/>
         <NumericUpDown Value="{Binding StripColumn}" Minimum="0" Maximum="{Binding MaxStripColumn}" Increment="1" FormatString="0" Width="64" ToolTip.Tip="Across"/>
         <NumericUpDown Value="{Binding StripRow}" Minimum="0" Maximum="{Binding MaxStripRow}" Increment="1" FormatString="0" Width="64" ToolTip.Tip="Down"/>
         <NumericUpDown Value="{Binding StripLength}" Minimum="1" Maximum="{Binding MaxStripLength}" Increment="1" FormatString="0" Width="64" ToolTip.Tip="Length"/>
@@ -46,14 +46,14 @@
       <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,4" IsVisible="{Binding HpBarLengthEditable}">
         <TextBlock Text="HP bar length" VerticalAlignment="Center"/>
         <NumericUpDown Value="{Binding HpBarLength}" Minimum="1" Maximum="{Binding MaxHpBarLength}" Increment="1" FormatString="0" Width="64"
-                       ToolTip.Tip="The HP bar's length in pixels at full HP"/>
+                       ToolTip.Tip="Pixels at full HP"/>
       </StackPanel>
       <Button Content="Rebuild panel art" Margin="0,0,8,4" Click="RebuildPanelArt_Click" IsVisible="{Binding CanRebuildGraphics}"
-              ToolTip.Tip="Redraws the panels at this size and moves each Pokémon's text inside"/>
+              ToolTip.Tip="Redraws panels, moves text inside"/>
       <Button Content="Clear background" Margin="0,0,8,4" Click="RebuildBackground_Click" IsVisible="{Binding CanRebuildGraphics}"
-              ToolTip.Tip="Removes the old panel outlines from the background"/>
+              ToolTip.Tip="Removes old panel outlines"/>
       <Button Content="Rebuild cursor frame" Margin="0,0,16,4" Click="RebuildCursor_Click" IsVisible="{Binding CanRebuildGraphics}"
-              ToolTip.Tip="Stretches the cursor frame to the panel size, keeping its corners"/>
+              ToolTip.Tip="Stretches it, keeping its corners"/>
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,4" IsVisible="{Binding CanOfferSizePatch}">
         <TextBlock Text="Panel size" VerticalAlignment="Center" Foreground="{DynamicResource Editor.Subtle}"/>
         <controls:EnableInToolbox Patch="partyPanelSize" Need="Changing the panel size"/>

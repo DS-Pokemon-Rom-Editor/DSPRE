@@ -26,17 +26,17 @@
                                           ToolTip.Tip="Which header's maps to show."/>
           <TextBlock Text="Map" VerticalAlignment="Center" IsVisible="{Binding IsHeaderView}"/>
           <controls:FusionAutoCompleteBox x:Name="MapPicker" Width="110" ItemsSource="{Binding HeaderMapNames}" SelectedIndex="{Binding SelectedHeaderMapIndex}" IsVisible="{Binding IsHeaderView}"
-                    ToolTip.Tip="The map to edit. Picking a building or painting a square picks its map."/>
+                    ToolTip.Tip="Follows the building or square picked"/>
           <Button controls:EditorToolbar.Slot="Extra" Content="Screenshot" controls:Icon.Key="cameraIcon" Click="Screenshot_Click"/>
           <Button controls:EditorToolbar.Slot="Extra" Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" IsVisible="{Binding ShowBetaFeatures}"
-                  ToolTip.Tip="Plays the map, with its water moving as it does in game."/>
+                  ToolTip.Tip="Plays the map with moving water"/>
           <Button x:Name="EditModelButton" Content="Modify map model" controls:Icon.Key="pencil" Click="EditModel_Click" IsEnabled="{Binding CanEditModel}"
-                  ToolTip.Tip="Build, edit or import this map's model"/>
+                  ToolTip.Tip="Build, edit or import the model"/>
           <Button x:Name="SaveButton" Content="Save" controls:Icon.Key="saveButton"     Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
           <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
           <controls:UndoRedoButtons/>
           <Button Content="Import…" controls:Icon.Key="import"   Click="Import_Click" IsVisible="{Binding IsSingleMap}"
-                  ToolTip.Tip="A map .bin replaces the whole map; an .nsbmd replaces the model only"/>
+                  ToolTip.Tip=".bin replaces map, .nsbmd the model"/>
           <Button Content="Export…" controls:Icon.Key="export"   Click="Export_Click" IsVisible="{Binding IsSingleMap}"/>
           <Button Content="Add" controls:Icon.Key="addIcon"  Click="AddMap_Click" IsVisible="{Binding IsSingleMap}"/>
           <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemMap_Click" IsVisible="{Binding IsSingleMap}"/>
@@ -64,7 +64,7 @@
             <ComboBox Width="110" ItemsSource="{Binding OverlayModes}" SelectedIndex="{Binding OverlayModeIndex}"/>
           </StackPanel>
           <CheckBox Content="Mesh" IsChecked="{Binding OverlayAsMesh}" IsEnabled="{Binding MeshToggleEnabled}" VerticalAlignment="Center"
-                    ToolTip.Tip="Paint on the map surface instead of a flat plane."/>
+                    ToolTip.Tip="Paint on the surface itself"/>
           <TextBlock Text="Opacity" VerticalAlignment="Center" IsVisible="{Binding ShowOverlayOpacity}"/>
           <Slider Width="100" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding OverlayOpacity}"
                   VerticalAlignment="Center" IsVisible="{Binding ShowOverlayOpacity}"
@@ -72,28 +72,28 @@
           <TextBlock Text="Height" VerticalAlignment="Center" IsVisible="{Binding ShowOverlayHeight}"/>
           <Slider Width="120" Minimum="-5" Maximum="20" SmallChange="0.25" LargeChange="1"
                   Value="{Binding OverlayHeight}" VerticalAlignment="Center" IsVisible="{Binding ShowOverlayHeight}"
-                  ToolTip.Tip="Lift the flat permission plane off the map surface (in tiles)"/>
+                  ToolTip.Tip="Lifts the permission plane, in tiles"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <CheckBox Content="Textured" IsChecked="{Binding ShowTextures}" VerticalAlignment="Center"
-                    ToolTip.Tip="Show real textures. Off shows a flat colour per material."/>
+                    ToolTip.Tip="Off: one flat colour per material"/>
           <CheckBox Content="Tile grid" IsChecked="{Binding ShowTileGrid}" VerticalAlignment="Center"/>
           <CheckBox Content="Gizmos" IsChecked="False" VerticalAlignment="Center" IsVisible="{Binding ShowBetaFeatures}"
                     IsCheckedChanged="Gizmos_Toggled"
-                    ToolTip.Tip="Cyan marks the 32×32 tile cell, yellow the map model's real extent."/>
+                    ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
           <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" IsEnabled="{Binding IsStitchedView}" VerticalAlignment="Center"
-                    ToolTip.Tip="Place maps on the game's 32-tile grid."/>
+                    ToolTip.Tip="The game's 32-tile grid"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <ToggleButton Content="Move buildings" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
-                        ToolTip.Tip="Click a building, then drag its handles or use the arrow keys."/>
+                        ToolTip.Tip="Drag handles or use arrow keys"/>
           <ToggleButton Content="Paint" controls:Icon.Key="brush" IsChecked="{Binding PaintMode}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
-                        ToolTip.Tip="Click or drag on the map to paint tiles."/>
+                        ToolTip.Tip="Click or drag to paint tiles"/>
           <CheckBox Content="Snap to tile" IsChecked="{Binding SnapToTile}" VerticalAlignment="Center"
                     ToolTip.Tip="Snap dragged buildings to whole tiles"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="View" VerticalAlignment="Center"/>
             <ToggleButton Content="2D" IsChecked="{Binding Flat2D}" VerticalAlignment="Center" Padding="6,2"
-                          ToolTip.Tip="Flat top-down view, easier to paint accurately."/>
+                          ToolTip.Tip="Top-down, easier to paint accurately"/>
             <Button Content="Top" Click="CamTop_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Top-down camera" IsEnabled="{Binding !Flat2D}"/>
             <Button Content="Iso" Click="CamIso_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Isometric (3/4) camera" IsEnabled="{Binding !Flat2D}"/>
             <Button Content="Front" Click="CamFront_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Front camera" IsEnabled="{Binding !Flat2D}"/>
@@ -130,15 +130,15 @@
                 <controls:HelpTip Text="Click or drag to paint, middle-click to fill, right-click to pick."/>
               </StackPanel>
               <controls:IdNameSelector Maximum="255" Value="{Binding CollisionValue}" Names="{Binding CollisionNames}" Keys="{Binding CollisionKeys}"
-                                       ToolTip.Tip="A number with no name is painted as it is"/>
+                                       ToolTip.Tip="Unnamed numbers paint as they are"/>
               <TextBlock Text="Type painter" FontWeight="Bold" Margin="0,4,0,0"/>
               <controls:IdNameSelector Maximum="255" Value="{Binding TypeValue}" Names="{Binding TypeNames}" Keys="{Binding TypeKeys}"
-                                       ToolTip.Tip="A number with no name is painted as it is"/>
+                                       ToolTip.Tip="Unnamed numbers paint as they are"/>
               <StackPanel Spacing="4" Margin="0,4,0,4">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <Button Content="Scan used types" controls:Icon.Key="lens" Click="ScanTypes_Click"/>
                   <Button Content="Clear layer" controls:Icon.Key="deleteIcon" Click="ClearLayer_Click" IsVisible="{Binding IsSingleMap}"
-                          ToolTip.Tip="Sets every square of the layer shown below to 0"/>
+                          ToolTip.Tip="Sets the shown layer to 0"/>
                 </StackPanel>
               </StackPanel>
             </StackPanel>
@@ -176,7 +176,7 @@
               <Button Content="Export…" controls:Icon.Key="export" Click="ExportBuildings_Click" IsEnabled="{Binding IsSingleMap}"/>
               <TextBlock Text="{Binding BuildingLimitWarning}" IsVisible="{Binding HasBuildingLimitWarning}"
                          Foreground="{DynamicResource Editor.Warn}" VerticalAlignment="Center" Margin="6,0,0,0"
-                         ToolTip.Tip="The game loads only 32 per map"/>
+                         ToolTip.Tip="The game loads 32 per map"/>
             </StackPanel>
             <Grid ColumnDefinitions="*,200">
               <ListBox Grid.Column="0" ItemsSource="{Binding Buildings}" SelectedIndex="{Binding SelectedBuildingIndex}"/>
@@ -186,7 +186,7 @@
                   <Grid ColumnDefinitions="*,Auto">
                     <NumericUpDown HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" Value="{Binding BModelId}"/>
                     <Button Grid.Column="1" Content="Choose…" Margin="4,0,0,0" Click="ChooseModel_Click"
-                            ToolTip.Tip="Pick the model from a list with a preview"/>
+                            ToolTip.Tip="Pick from a list with preview"/>
                   </Grid>
                 </StackPanel>
                 <StackPanel Spacing="2">
@@ -207,17 +207,17 @@
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="X" VerticalAlignment="Center"/>
                     <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,4,*" Margin="0,0,0,2">
                       <NumericUpDown HorizontalAlignment="Stretch" Minimum="0" Maximum="359.99" Increment="1" FormatString="0.##" Value="{Binding BRotX}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Degrees"/>
-                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawX}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Stored value (65536 is a full turn)"/>
+                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawX}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="65536 is a full turn"/>
                     </Grid>
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" VerticalAlignment="Center"/>
                     <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,4,*" Margin="0,0,0,2">
                       <NumericUpDown HorizontalAlignment="Stretch" Minimum="0" Maximum="359.99" Increment="1" FormatString="0.##" Value="{Binding BRotY}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Degrees"/>
-                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawY}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Stored value (65536 is a full turn)"/>
+                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawY}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="65536 is a full turn"/>
                     </Grid>
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="Z" VerticalAlignment="Center"/>
                     <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,4,*">
                       <NumericUpDown HorizontalAlignment="Stretch" Minimum="0" Maximum="359.99" Increment="1" FormatString="0.##" Value="{Binding BRotZ}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Degrees"/>
-                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawZ}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="Stored value (65536 is a full turn)"/>
+                      <NumericUpDown Grid.Column="2" HorizontalAlignment="Stretch" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding BRawZ}" IsEnabled="{Binding BuildingRotationEnabled}" ToolTip.Tip="65536 is a full turn"/>
                     </Grid>
                   </Grid>
                 </StackPanel>
@@ -251,7 +251,7 @@
                 <TextBlock Grid.Row="0" Text="Terrain animation" ToolTip.Tip="Global NSBTA" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding IsHgssGame}"/>
                 <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding AreaGroundAnimation}" Minimum="0" Maximum="65535" FormatString="0"
                                Width="120" HorizontalAlignment="Left" IsVisible="{Binding IsHgssGame}"
-                               ToolTip.Tip="Area-wide texture animation, like moving water. 65535 is none."/>
+                               ToolTip.Tip="Area texture animation, 65535 is none"/>
                 <TextBlock Grid.Row="2" Text="Light type" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <controls:IdNameSelector Grid.Row="2" Grid.Column="1" Value="{Binding AreaLightType}" Names="{Binding AreaLightNames}" Width="260"
                                          HorizontalAlignment="Left" ToolTip.Tip="{Binding AreaLightNote}"/>
@@ -269,7 +269,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <Button Content="Export model…" controls:Icon.Key="export" Click="ExportNsbmd_Click"/>
                   <Button Content="Export textured…" controls:Icon.Key="export" Click="ExportTexturedNsbmd_Click"
-                          ToolTip.Tip="With the map's textures inside the model"/>
+                          ToolTip.Tip="Model with the map's textures"/>
                   <Button Content="Export DAE…" controls:Icon.Key="export"   Click="ExportDae_Click"/>
                   <Button Content="Export GLB…" controls:Icon.Key="export"   Click="ExportGlb_Click"/>
                 </StackPanel>
