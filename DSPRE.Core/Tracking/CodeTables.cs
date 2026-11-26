@@ -144,7 +144,7 @@ namespace DSPRE.Tracking
             {
                 if (RomLocator.Where(RomLocator.Thing.CameraTablePointers) != null) cameras = GameCameraTable.Locate();
             }
-            catch (IOException) { }
+            catch (IOException ex) { AppLogger.WarnOnce("CodeTables.Cameras", ex); }
             if (cameras is { PointersAgree: true })
             {
                 List<ArrayField> camera = new List<ArrayField>
@@ -188,7 +188,7 @@ namespace DSPRE.Tracking
 
             BattleMusicTables music = null;
             try { music = BattleMusicTables.IsSupported ? BattleMusicTables.LoadRom() : null; }
-            catch (IOException) { }
+            catch (IOException ex) { AppLogger.WarnOnce("CodeTables.BattleMusic", ex); }
             if (music != null && ProjectPaths.Same(music.Combos.Path, Arm9Path))
                 yield return (-1, music.Combos.Start, "battle-intros", "Battle intros and music", 4, music.Combos.Rows.Count,
                     new[] { new ArrayField("transition", 0, 2), new ArrayField("sequence", 2, 2) }, null);

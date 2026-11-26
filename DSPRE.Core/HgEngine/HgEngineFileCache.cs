@@ -168,7 +168,7 @@ namespace DSPRE.HgEngine
 
         private static void DeleteTemp(string temp)
         {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }   // Cleanup only. The original failure is still reported.
+            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { /* Cleanup only. The original failure is still reported. */ }
         }
 
         public static string GetText(string path)

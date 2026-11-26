@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using static DSPRE.RomInfo;
 
 namespace DSPRE.ROMFiles
@@ -64,5 +65,14 @@ namespace DSPRE.ROMFiles
 
         /// <summary>A copy of <paramref name="curve"/>'s totals.</summary>
         public uint[] Copy(int curve) => (uint[])Totals[curve].Clone();
+
+        public byte[] ToBytes() => Totals.SelectMany(c => c).SelectMany(BitConverter.GetBytes).ToArray();
+
+        public void CopyValues(byte[] b)
+        {
+            int k = 0;
+            for (int c = 0; c < Curves; c++)
+                for (int l = 0; l < Totals[c].Length; l++, k += 4) Totals[c][l] = BitConverter.ToUInt32(b, k);
+        }
     }
 }

@@ -381,7 +381,7 @@ namespace DSPRE.Avalonia.Views.World
             }
             try
             {
-                DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.Encounters, DirNames.MonIcons });
+                IWildEditor.UnpackArchives();
                 string[] names = GetPokemonNames();
                 int headerCount = GetHeaderCount();
                 int initial = VM != null && VM.CanOpenEncounters ? (int)VM.WildPokemon : -1;

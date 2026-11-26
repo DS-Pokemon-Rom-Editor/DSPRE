@@ -77,24 +77,8 @@ namespace DSPRE.ROMFiles
 
         public TradeData(int id) : this(id, GetStream(id)) { }
 
-        private static Stream GetStream(int id)
-        {
-
-            if (!File.Exists(Path.Combine(RomInfo.GameDirs[DirNames.TradeData].unpackedDir, id.ToString("D4"))))
-            {
-                FileStream fileStream = new FileStream(Path.Combine(RomInfo.GameDirs[DirNames.TradeData].unpackedDir, id.ToString("D4")), FileMode.Create);
-                fileStream.Write(new byte[0x50], 0, 0x50); // create an empty file
-                if (RomInfo.GameFamily == GameFamilies.HGSS)
-                {
-                    fileStream.Write(new byte[0x04], 0, 0x04); // HGSS only
-                }
-                fileStream.Seek(0, SeekOrigin.Begin); // Reset the position to the start of the file
-                return fileStream;
-            }
-            
-            return new FileStream(Path.Combine(RomInfo.GameDirs[DirNames.TradeData].unpackedDir, id.ToString("D4")), FileMode.Open, FileAccess.Read);
-            
-        }
+        private static Stream GetStream(int id) => new MemoryStream(ArchiveMembers.ReadOrNull(DirNames.TradeData, id)
+                                                                     ?? new byte[RomInfo.GameFamily == GameFamilies.HGSS ? 0x54 : 0x50]);
 
         public override byte[] ToByteArray()
         {

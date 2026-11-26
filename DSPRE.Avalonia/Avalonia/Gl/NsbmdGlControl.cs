@@ -914,7 +914,7 @@ namespace DSPRE.Avalonia.Gl
                 if (_haveEditVbo && _editVbo != 0) _f?.DeleteBuffers(1, new[] { _editVbo });
                 if (_vao != 0) _f?.DeleteVertexArrays(1, new[] { _vao });
             }
-            catch { }   // the GL context may already be gone when the control is torn down
+            catch { /* the GL context may already be gone when the control is torn down */ }
             _f = null; _program = _vao = _overlayVbo = _markerVbo = _spriteVbo = _gizmoVbo = 0;
             _highlightDirty = true;
             _haveEditVbo = false; _editVbo = 0;

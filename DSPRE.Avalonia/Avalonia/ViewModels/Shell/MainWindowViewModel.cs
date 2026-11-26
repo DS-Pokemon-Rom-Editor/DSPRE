@@ -14,6 +14,8 @@ namespace DSPRE.Avalonia.ViewModels.Shell
     /// </summary>
     public class MainWindowViewModel : INotifyPropertyChanged
     {
+        public static int UnpackArchivesAgain(List<DirNames> dirs, List<string> failed) => ArchiveMembers.UnpackAgain(dirs, failed);
+
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string n = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));

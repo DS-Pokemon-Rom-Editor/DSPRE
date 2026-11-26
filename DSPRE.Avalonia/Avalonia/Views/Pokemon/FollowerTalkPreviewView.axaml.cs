@@ -58,35 +58,13 @@ namespace DSPRE.Avalonia.Views.Pokemon
                 follower = OverworldSprites.Get((ushort)entry, (ushort)p.Facing, p.Facing * per + (p.Tick >> 4) % per);
                 actors.Add(new CameraPreview.Actor(follower, Tile + p.X, p.Z, p.Hop));
             }
-            List<OverworldSprites.SpritePixels> bubble = BubbleFrames(p.Bubble);
+            List<OverworldSprites.SpritePixels> bubble = p.BubbleFrames(p.Bubble);
             if (bubble != null && bubble.Count > 0)
                 actors.Add(new CameraPreview.Actor(bubble[p.BubbleFrame % bubble.Count], Tile + p.X, p.Z, p.Hop + (follower?.Height ?? 32) - 8));
             Field.ShowActors(actors);
         }
 
         // Bubble N is field effect member N + 1, each with two pictures, read once.
-        private List<OverworldSprites.SpritePixels>[] _bubbles;
-
-        private List<OverworldSprites.SpritePixels> BubbleFrames(int bubble)
-        {
-            if (bubble <= 0) return null;
-            if (_bubbles == null)
-            {
-                _bubbles = new List<OverworldSprites.SpritePixels>[FollowerTalk.BubbleCount + 1];
-                try
-                {
-                    DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.FieldEffectModels });
-                    for (int i = 1; i <= FollowerTalk.BubbleCount; i++)
-                    {
-                        string path = ArchiveMembers.PathOf(DirNames.FieldEffectModels, i + 1);
-                        _bubbles[i] = File.Exists(path) ? OverworldSprites.Pictures(File.ReadAllBytes(path)) : new List<OverworldSprites.SpritePixels>();
-                    }
-                }
-                catch (Exception e) when (e is IOException || e is InvalidDataException) { AppLogger.WarnOnce("FollowerTalkPreview.Bubbles", e); }
-            }
-            return bubble < _bubbles.Length ? _bubbles[bubble] : null;
-        }
-
         private void Play_Click(object sender, RoutedEventArgs e) => _vm?.Replay();
         private void Next_Click(object sender, RoutedEventArgs e) => _vm?.PressA();
         private void Stop_Click(object sender, RoutedEventArgs e) => _vm?.Stop();

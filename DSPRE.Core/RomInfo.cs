@@ -376,7 +376,7 @@ namespace DSPRE
                     if (f.Length > 0x1E) { f.Position = 0x1E; return f.ReadByte(); }
                 }
             }
-            catch (IOException) { }   // no readable header byte means the version is unknown
+            catch (IOException) { /* no readable header byte means the version is unknown */ }
             return -1;
         }
 

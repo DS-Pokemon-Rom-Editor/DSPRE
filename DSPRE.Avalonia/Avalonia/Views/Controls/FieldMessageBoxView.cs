@@ -61,20 +61,15 @@ namespace DSPRE.Avalonia.Views.Controls
 
         private static bool RomFontReady => Font != null && FieldFontCharacters.Ready;
 
-        private static ushort[] _palette;
-        private static bool _paletteRead;
+        private static readonly PerLoad<ushort[]> TalkPalette = new(ReadPalette, retryNull: true);
 
         /// <summary>The box's text palette row from the ROM, which {COLOR} codes pick from. Null draws the usual ink.</summary>
-        public static ushort[] Palette
+        public static ushort[] Palette => AvaloniaEditorLauncher.IsRomLoaded ? TalkPalette.Value : null;
+
+        private static ushort[] ReadPalette()
         {
-            get
-            {
-                if (_paletteRead || !AvaloniaEditorLauncher.IsRomLoaded) return _palette;
-                _paletteRead = true;
-                try { _palette = GameTextScreens.TalkColours; }
-                catch (Exception ex) { AppLogger.WarnOnce("FieldMessageBoxView.Palette", ex); }
-                return _palette;
-            }
+            try { return GameTextScreens.TalkColours; }
+            catch (Exception ex) { AppLogger.WarnOnce("FieldMessageBoxView.Palette", ex); return null; }
         }
 
         private static event Action PaletteForgotten;
@@ -82,8 +77,7 @@ namespace DSPRE.Avalonia.Views.Controls
         /// <summary>Reads the palette again and redraws open boxes, after a load or a font archive write.</summary>
         public static void ForgetPalette()
         {
-            _palette = null;
-            _paletteRead = false;
+            TalkPalette.Forget();
             PaletteForgotten?.Invoke();
         }
 

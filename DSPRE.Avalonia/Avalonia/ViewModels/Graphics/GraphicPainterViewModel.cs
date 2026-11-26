@@ -36,9 +36,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         private byte[] _pixels;          // what is being painted, straightened out
         private uint[] _colours;
 
-        // Every step back, as whole pictures. These are small, at most a few tens of thousands of bytes,
-        // so keeping them whole is simpler than remembering which pixels moved and just as quick.
-        private readonly Stack<(byte[] pixels, uint[] colours)> _undo = new();
+        // Whole-picture snapshots, small enough not to diff.
+        private sealed record Snapshot(byte[] Pixels, uint[] Colours);
+        private readonly UndoHistory<Snapshot> _history = new();
+        private bool _strokeChanged;
 
         private readonly int _palette, _paletteBank;
 
@@ -84,6 +85,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             }
             _pixels = (byte[])_art.Indices.Clone();
             _colours = _art.Palette.Take(_art.ColourCount).ToArray();
+            _history.Reset(Snap());
             BuildSwatches();
             BuildFrames();
             Redraw();
@@ -304,19 +306,27 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             Picture = ImageConverter.FromRgba(part, vw, vh);
         }
 
-        private void Remember()
+        private Snapshot Snap() => new Snapshot((byte[])_pixels.Clone(), (uint[])_colours.Clone());
+
+        private void RaiseUndo()
         {
-            _undo.Push(((byte[])_pixels.Clone(), (uint[])_colours.Clone()));
-            OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(HasUnsavedChanges));
-            OnPropertyChanged(nameof(UndoHelp));
+            OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo));
+            OnPropertyChanged(nameof(HasUnsavedChanges)); OnPropertyChanged(nameof(UndoHelp));
         }
 
-        public bool CanUndo => _undo.Count > 0;
-        public bool CanRedo => false;
-        public void Redo() { }
+        /// <summary>Closes the current stroke as one undo step.</summary>
+        public void EndStroke()
+        {
+            if (!_strokeChanged) return;
+            _strokeChanged = false;
+            _history.Capture(Snap());
+            RaiseUndo();
+        }
 
-        // Every stroke and colour change pushes an undo step, and Save clears them, so the steps are the unsaved edits.
-        public bool HasUnsavedChanges => _undo.Count > 0;
+        public bool CanUndo => _history.CanUndo || _strokeChanged;
+        public bool CanRedo => _history.CanRedo;
+
+        public bool HasUnsavedChanges => _history.IsDirty || _strokeChanged;
         public string UnsavedChangesDescription => Title;
         public void SaveChanges()
         {
@@ -325,23 +335,36 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             // The unsaved-changes prompts show a thrown message as the reason the save failed.
             if (err != null) throw new InvalidOperationException(err);
         }
-        public void DiscardChanges() { while (_undo.Count > 0) Undo(); }
+        public void DiscardChanges()
+        {
+            EndStroke();
+            while (_history.IsDirty && _history.CanUndo) Apply(_history.Undo());
+            while (_history.IsDirty && _history.CanRedo) Apply(_history.Redo());
+        }
 
         public string UndoHelp => _art == null
             ? "There is nothing here to paint."
-            : _undo.Count == 0
+            : !CanUndo
                 ? "Nothing to undo yet."
                 : "Undo the last stroke or colour change.";
 
         public void Undo()
         {
-            if (_undo.Count == 0) return;
-            (byte[] p, uint[] c) = _undo.Pop();
-            _pixels = p; _colours = c;
+            EndStroke();
+            if (_history.CanUndo) Apply(_history.Undo());
+        }
+
+        public void Redo()
+        {
+            if (_history.CanRedo) Apply(_history.Redo());
+        }
+
+        private void Apply(Snapshot s)
+        {
+            _pixels = (byte[])s.Pixels.Clone(); _colours = (uint[])s.Colours.Clone();
             BuildSwatches();
             Redraw();
-            OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(HasUnsavedChanges));
-            OnPropertyChanged(nameof(UndoHelp));
+            RaiseUndo();
             StatusText = "";
         }
 
@@ -353,11 +376,12 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             // The pointer gives a spot in the frame on screen, which sits elsewhere in the whole file.
             x += ViewX; y += ViewY;
             if (x < 0 || y < 0 || x >= _art.Width || y >= _art.Height) return;
-            if (startOfStroke) Remember();
+            if (startOfStroke) EndStroke();
             int at = y * _art.Width + x;
             if (at < 0 || at >= _pixels.Length) return;
             if (_pixels[at] == (byte)_ink) return;
             _pixels[at] = (byte)_ink;
+            if (!_strokeChanged) { _strokeChanged = true; RaiseUndo(); }
             Redraw();
         }
 
@@ -365,8 +389,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public void SetColour(int number, byte r, byte g, byte b)
         {
             if (_art == null || number < 0 || number >= _colours.Length) return;
-            Remember();
+            EndStroke();
             _colours[number] = 0xFF000000u | (uint)(r << 16) | (uint)(g << 8) | (uint)b;
+            _history.Capture(Snap());
+            RaiseUndo();
             BuildSwatches();
             Redraw();
             int using_ = _pixels.Count(v => v == number);
@@ -397,10 +423,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public string Save()
         {
             if (_art == null) return Trouble;
+            EndStroke();
             if (_write(_pixels, _colours) is string err) return err;
-            _undo.Clear();
-            OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(HasUnsavedChanges));
-            OnPropertyChanged(nameof(UndoHelp));
+            _history.MarkSaved();
+            RaiseUndo();
             return null;
         }
     }

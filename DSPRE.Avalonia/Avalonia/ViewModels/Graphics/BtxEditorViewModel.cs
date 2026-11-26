@@ -301,7 +301,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             if (_selectedIndex < 0 || _selectedIndex >= _owKeys.Count) return null;
             uint key    = _owKeys[_selectedIndex];
             uint sprite = RomInfo.OverworldTable[key].spriteID;
-            return Path.Combine(RomInfo.GameDirs[DirNames.OWSprites].unpackedDir, sprite.ToString("D4"));
+            return ArchiveMembers.PathOf(DirNames.OWSprites, (int)sprite);
         }
 
         private static uint CountColors(RawImage img) => (uint)BTX0.CountColors(img);

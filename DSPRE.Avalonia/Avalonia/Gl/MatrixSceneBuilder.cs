@@ -195,16 +195,14 @@ namespace DSPRE.Avalonia.Gl
             };
         }
 
-        private static FieldTextureAnimations _fieldAnimations;
-        private static string _fieldAnimationsDir;
+        private static readonly PerLoad<FieldTextureAnimations> Animations = new(FieldTextureAnimations.Load);
 
         /// <summary>The field animation list, reread on every load.</summary>
         public static FieldTextureAnimations FieldAnimations(bool reload = false)
         {
             if (!FieldTextureAnimations.Available) return null;
-            string dir = ProjectSession.LoadId;
-            if (reload || dir != _fieldAnimationsDir) { _fieldAnimations = FieldTextureAnimations.Load(); _fieldAnimationsDir = dir; }
-            return _fieldAnimations;
+            if (reload) Animations.Forget();
+            return Animations.Value;
         }
 
         /// <summary>Decodes every frame of each animated map texture with that texture's own palette, as the game only copies texels.</summary>

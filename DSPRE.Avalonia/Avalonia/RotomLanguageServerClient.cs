@@ -363,7 +363,7 @@ namespace DSPRE.Avalonia
                 // would otherwise surface as a confusing "rotom-lsp open failed" warning on every ROM switch.
                 if (!_disposed)
                 {
-                    try { _writeLock.Release(); } catch (ObjectDisposedException) { }   // the lock is already gone when the client was disposed mid-send
+                    try { _writeLock.Release(); } catch (ObjectDisposedException) { /* the lock is already gone when the client was disposed mid-send */ }
                 }
             }
         }
@@ -380,7 +380,7 @@ namespace DSPRE.Avalonia
                     await HandleMessageAsync(message.RootElement);
                 }
             }
-            catch (OperationCanceledException) { }   // cancelled on purpose when the client shuts down
+            catch (OperationCanceledException) { /* cancelled on purpose when the client shuts down */ }
             catch (Exception ex)
             {
                 if (!_cts.IsCancellationRequested)
@@ -605,7 +605,7 @@ namespace DSPRE.Avalonia
                     _process.WaitForExit(3000);
                 }
             }
-            catch { }   // the server may have exited on its own already
+            catch { /* the server may have exited on its own already */ }
 
             _process?.Dispose();
             _writeLock.Dispose();

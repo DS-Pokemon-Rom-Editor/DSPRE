@@ -78,7 +78,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 {
                     string name = null;
                     try { name = ModelAssets.NameInFile(PlainFiles.ReadBytes(Path.Combine(dir, i.ToString("D4")))); }
-                    catch (IOException) { }   // a model that can't be read is listed without a name
+                    catch (IOException) { /* a model that can't be read is listed without a name */ }
                     list.Add(new Entry { Id = i, Name = name });
                 }
                 return list;

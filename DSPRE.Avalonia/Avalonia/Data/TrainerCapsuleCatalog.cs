@@ -23,41 +23,33 @@ namespace DSPRE.Avalonia.Data
         /// <summary>Raised on the window thread after the capsules were saved.</summary>
         public static event Action Changed;
 
-        private static BallCapsule[] _capsules = Array.Empty<BallCapsule>();
-        private static Dictionary<int, BallSeal> _seals = new();
-        private static readonly Dictionary<int, Bitmap> _stickers = new();
-        private static string _loadedFor;
+        private sealed record Catalog(BallCapsule[] Capsules, Dictionary<int, BallSeal> Seals, Dictionary<int, Bitmap> Stickers);
+        private static readonly PerLoad<Catalog> Read = new(ReadCatalog);
 
         public static bool Available => GameFamily != GameFamilies.DP && TrainerCapsules.Available;
 
-        /// <summary>Reads the capsules and seal table once per load. Unpacks what it needs.</summary>
-        public static void Load(bool again = false)
+        private static Catalog ReadCatalog()
         {
-            string rom = ProjectSession.LoadId;
-            if (!again && _loadedFor == rom) return;
-            _loadedFor = rom;
-            _stickers.Clear();
-            _capsules = Array.Empty<BallCapsule>();
-            _seals = new();
-            if (!Available) return;
+            Catalog empty = new Catalog(Array.Empty<BallCapsule>(), new Dictionary<int, BallSeal>(), new Dictionary<int, Bitmap>());
+            if (!Available) return empty;
             try
             {
                 DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.TrainerCapsules, DirNames.SealGraphics }
                     .Where(d => GameDirs.ContainsKey(d)).ToList());
-                _capsules = TrainerCapsules.ReadAll();
-                _seals = BallSeals.Read().Where(s => s != null).ToDictionary(s => s.Id);
+                return new Catalog(TrainerCapsules.ReadAll(), BallSeals.Read().Where(s => s != null).ToDictionary(s => s.Id),
+                                   new Dictionary<int, Bitmap>());
             }
-            catch (Exception ex) { AppLogger.Error("Trainer capsules couldn't be read: " + ex.Message); }
+            catch (Exception ex) { AppLogger.Error("Trainer capsules couldn't be read: " + ex.Message); return empty; }
         }
 
         /// <summary>Row 0 is no capsule; row N is capsule N, the number a party entry stores.</summary>
         public static List<string> Names()
         {
-            Load();
+            BallCapsule[] capsules = Read.Value.Capsules;
             List<string> names = new List<string> { "None" };
-            for (int i = 0; i < _capsules.Length; i++)
+            for (int i = 0; i < capsules.Length; i++)
             {
-                int count = _capsules[i].Seals.Count(s => s.Seal != 0);
+                int count = capsules[i].Seals.Count(s => s.Seal != 0);
                 names.Add(count == 0 ? $"Empty capsule {i + 1}" : $"Capsule {i + 1}, {count} seal{(count == 1 ? "" : "s")}");
             }
             return names;
@@ -68,12 +60,12 @@ namespace DSPRE.Avalonia.Data
         /// <summary>Where each seal of capsule <paramref name="number"/> sits on a 64 by 64 ball, empty for none.</summary>
         public static IReadOnlyList<(BallSeal Seal, double Left, double Top)> Placements(int number)
         {
-            Load();
+            Catalog catalog = Read.Value;
             List<(BallSeal, double, double)> placed = new List<(BallSeal, double, double)>();
-            if (number < 1 || number > _capsules.Length) return placed;
-            foreach (BallCapsule.Placed s in _capsules[number - 1].Seals)
+            if (number < 1 || number > catalog.Capsules.Length) return placed;
+            foreach (BallCapsule.Placed s in catalog.Capsules[number - 1].Seals)
             {
-                if (s.Seal == 0 || !_seals.TryGetValue(s.Seal, out BallSeal seal)) continue;
+                if (s.Seal == 0 || !catalog.Seals.TryGetValue(s.Seal, out BallSeal seal)) continue;
                 placed.Add((seal, Thumb / 2 + (s.X - BallCapsule.BoardCentreX - 16) * Scale,
                                   Thumb / 2 + (s.Y - BallCapsule.BoardCentreY - 16) * Scale));
             }
@@ -84,12 +76,13 @@ namespace DSPRE.Avalonia.Data
         public static IReadOnlyList<CapsuleSticker> Stickers(int number)
         {
             List<CapsuleSticker> shown = new List<CapsuleSticker>();
+            Dictionary<int, Bitmap> stickers = Read.Value.Stickers;
             foreach ((BallSeal seal, double left, double top) in Placements(number))
             {
-                if (!_stickers.TryGetValue(seal.Id, out Bitmap bitmap))
+                if (!stickers.TryGetValue(seal.Id, out Bitmap bitmap))
                 {
                     try { bitmap = BallCapsuleGraphics.Sticker(seal); } catch (Exception ex) { AppLogger.WarnOnce("TrainerCapsuleCatalog.Stickers", ex); bitmap = null; }
-                    _stickers[seal.Id] = bitmap;
+                    stickers[seal.Id] = bitmap;
                 }
                 if (bitmap != null) shown.Add(new CapsuleSticker { Sticker = bitmap, Name = seal.Name, Left = left, Top = top });
             }
@@ -101,7 +94,7 @@ namespace DSPRE.Avalonia.Data
         /// <summary>Tells every open editor the capsules on disk changed.</summary>
         public static void Saved()
         {
-            Load(again: true);
+            Read.Forget();
             Changed?.Invoke();
         }
 
@@ -111,18 +104,16 @@ namespace DSPRE.Avalonia.Data
             Dictionary<int, List<string>> used = new Dictionary<int, List<string>>();
             if (!Available || !GameDirs.ContainsKey(DirNames.TrainerProperties) || !GameDirs.ContainsKey(DirNames.TrainerParty))
                 return used;
-            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.TrainerProperties, DirNames.TrainerParty });
             string[] names = DSPRE.TrainerNames.GetAll().ToArray();
-            string props = GameDirs[DirNames.TrainerProperties].unpackedDir, party = GameDirs[DirNames.TrainerParty].unpackedDir;
+            ScriptNarc props = new ScriptNarc(DirNames.TrainerProperties), party = new ScriptNarc(DirNames.TrainerParty);
             for (int i = 0; ; i++)
             {
-                string p = Path.Combine(props, i.ToString("D4")), q = Path.Combine(party, i.ToString("D4"));
-                if (!File.Exists(p) || !File.Exists(q)) break;
+                byte[] p = props.Get(i), q = party.Get(i);
+                if (p == null || q == null) break;
                 try
                 {
-                    using FileStream ps = File.OpenRead(p);
-                    using FileStream qs = File.OpenRead(q);
-                    TrainerFile file = new TrainerFile(new TrainerProperties((ushort)i, ps), qs, i < names.Length ? names[i] : "");
+                    TrainerFile file = new TrainerFile(new TrainerProperties((ushort)i, new MemoryStream(p)), new MemoryStream(q),
+                                                       i < names.Length ? names[i] : "");
                     string who = i < names.Length && !string.IsNullOrWhiteSpace(names[i]) ? names[i] : $"Trainer {i}";
                     for (int m = 0; m < file.Trp.PartyCount; m++)
                     {

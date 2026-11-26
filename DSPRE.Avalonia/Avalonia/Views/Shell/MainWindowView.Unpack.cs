@@ -59,9 +59,8 @@ namespace DSPRE.Avalonia.Views.Shell
             {
                 await BusyOverlay.RunLockedAsync(() =>
                 {
-                    List<DirNames> cleared = ClearUnpackedFolders(dirs, failed);
-                    DSUtils.ForceUnpackNarcs(cleared);
-                    return cleared.Count;
+                    // Folders are cleared first, so the worker thread never prompts.
+                    return MainWindowViewModel.UnpackArchivesAgain(dirs, failed);
                 });
             }
             finally { if (vm != null) vm.IsBusy = false; }
@@ -72,28 +71,6 @@ namespace DSPRE.Avalonia.Views.Shell
             // Every editor and cache read the old folders; reloading the project starts them all afresh.
             await Project.LoadFolderAsync(folder, recordRecent: false);
             if (vm != null) vm.StatusText = title + ": done.";
-        }
-
-        // Emptied here, after the user agreed, so the extraction never stops to ask about each folder from a
-        // worker thread. A folder whose archive is missing is kept: there would be nothing to read it back from.
-        private static List<DirNames> ClearUnpackedFolders(List<DirNames> dirs, List<string> failed)
-        {
-            List<DirNames> cleared = new List<DirNames>();
-            foreach (DirNames dir in dirs)
-            {
-                if (!GameDirs.TryGetValue(dir, out (string packedDir, string unpackedDir) paths)) continue;
-                if (!System.IO.File.Exists(paths.packedDir)) continue;
-                try
-                {
-                    if (System.IO.Directory.Exists(paths.unpackedDir)) System.IO.Directory.Delete(paths.unpackedDir, true);
-                    cleared.Add(dir);
-                }
-                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
-                {
-                    failed.Add($"{paths.unpackedDir}: {e.Message}");
-                }
-            }
-            return cleared;
         }
     }
 }

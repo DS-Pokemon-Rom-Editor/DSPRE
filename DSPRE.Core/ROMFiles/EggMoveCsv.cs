@@ -12,7 +12,7 @@ namespace DSPRE
         {
             try
             {
-                using (StreamWriter writer = new StreamWriter(filePath))
+                using (StreamWriter writer = new StreamWriter(PlainFiles.Create(filePath)))
                     Csv.EggMoveTableCsv.Write(writer, pokeNames, moveNames, eggMoveData);
                 return true;
             }

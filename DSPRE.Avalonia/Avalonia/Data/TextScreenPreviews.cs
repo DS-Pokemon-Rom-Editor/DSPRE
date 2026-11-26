@@ -115,7 +115,7 @@ namespace DSPRE.Avalonia.Data
             }
         }
 
-        private static BattleScreenRenderer _battle;
+        private static readonly PerLoad<BattleScreenRenderer> Battle = new(() => new BattleScreenRenderer());
 
         // A battle message in the battle's box, and a name on the HP bars.
         private static void AddBattleScreens(List<TextScreenShot> shots, int bank, int line, string text, int stop)
@@ -127,8 +127,7 @@ namespace DSPRE.Avalonia.Data
             int stops = 1;
             BattleScreenRenderer.Options options = new BattleScreenRenderer.Options { Menu = TouchMenu.Command };
             if (name) options.PokemonName = MenuLabel(text);
-            _battle ??= new BattleScreenRenderer();
-            byte[] top = BattleScreenRenderer.Flatten(_battle.Build(options), touch: false);
+            byte[] top = BattleScreenRenderer.Flatten(Battle.Value.Build(options), touch: false);
             // BattleSystem_SetStopRecording fades the top screen to black.
             bool stopped = message && GameTextScreens.IsRecordingStopLine(line) && RomInfo.GameFamily != RomInfo.GameFamilies.DP;
             if (stopped && top != null) for (int i = 0; i < top.Length; i += 4) { top[i] = top[i + 1] = top[i + 2] = 0; top[i + 3] = 255; }
@@ -249,23 +248,16 @@ namespace DSPRE.Avalonia.Data
         }
 
         private static readonly object Gate = new object();
-        private static string _rom;
         // The archives each book, page, state and side prints from.
-        private static readonly Dictionary<(int Book, string Page, string Variant, ScreenSide Side), HashSet<int>> Reads = new();
-        private static readonly Dictionary<int, FieldFont> Fonts = new();
+        private static readonly PerLoad<Dictionary<(int Book, string Page, string Variant, ScreenSide Side), HashSet<int>>> Reads =
+            new(() => new Dictionary<(int Book, string Page, string Variant, ScreenSide Side), HashSet<int>>());
+        private static readonly PerLoad<Dictionary<int, FieldFont>> Fonts = new(() => new Dictionary<int, FieldFont>());
 
         /// <summary>Reads everything again on the next preview, after the font archive was saved.</summary>
-        public static void ForgetFonts() { lock (Gate) _rom = null; HgssTouchPictures.Forget(); }
-
-        // Caches last one load; called under Gate.
-        private static void ForThisRom()
+        public static void ForgetFonts()
         {
-            if (_rom == ProjectSession.LoadId) return;
-            _rom = ProjectSession.LoadId;
-            Reads.Clear();
-            Fonts.Clear();
-            _speciesByAbility = null;
-            _battle = null;
+            Reads.Forget(); Fonts.Forget(); SpeciesByAbility.Forget(); Battle.Forget();
+            HgssTouchPictures.Forget();
         }
 
         public static List<TextScreenShot> For(int bank, int line, string text, int stop = 0)
@@ -274,7 +266,6 @@ namespace DSPRE.Avalonia.Data
             HashSet<long> footprints = new HashSet<long>();
             lock (Gate)
             {
-                ForThisRom();
                 // Other lines may have been saved since the last check.
                 ArchiveLines.Clear();
                 HgssTouchPictures.ForgetText();
@@ -293,13 +284,13 @@ namespace DSPRE.Avalonia.Data
                             foreach (ScreenSide side in new[] { ScreenSide.Main, ScreenSide.Sub })
                             {
                                 (int, string, string, ScreenSide) key = (b, page.Id, variant, side);
-                                if (Reads.TryGetValue(key, out HashSet<int> known) && !known.Contains(bank)) continue;
+                                if (Reads.Value.TryGetValue(key, out HashSet<int> known) && !known.Contains(bank)) continue;
 
                                 HashSet<(int Bank, int Line)> seen = new HashSet<(int Bank, int Line)>();
                                 ComposedScreen composed;
                                 try { using (ScreenTextReads.Watch(bank, line, text, seen)) composed = composer.Compose(page, variant, side); }
                                 catch (Exception ex) { AppLogger.WarnOnce("TextScreenPreviews.Compose", ex); continue; }
-                                if (known == null) Reads[key] = seen.Select(s => s.Bank).ToHashSet();
+                                if (known == null) Reads.Value[key] = seen.Select(s => s.Bank).ToHashSet();
                                 int slot = line;
                                 if (!seen.Contains((bank, line)))
                                 {
@@ -373,7 +364,22 @@ namespace DSPRE.Avalonia.Data
             return hash.ToHashCode();
         }
 
-        private static Dictionary<int, int> _speciesByAbility;
+        private static readonly PerLoad<Dictionary<int, int>> SpeciesByAbility = new(ReadSpeciesByAbility);
+
+        private static Dictionary<int, int> ReadSpeciesByAbility()
+        {
+            Dictionary<int, int> byAbility = new Dictionary<int, int>();
+            for (int s = 1; s < SpeciesCount(); s++)
+            {
+                try
+                {
+                    int first = new PokemonPersonalData(s).FirstAbility;
+                    if (!byAbility.ContainsKey(first)) byAbility[first] = s;
+                }
+                catch (Exception ex) { AppLogger.WarnOnce("TextScreenPreviews.SampleFor", ex); break; }
+            }
+            return byAbility;
+        }
 
         // Draws with the line's own species, or for an ability line one that has the ability, so the name and description match.
         private static int SampleFor(int book, int bank, int line, int species)
@@ -381,20 +387,7 @@ namespace DSPRE.Avalonia.Data
             bool ability = bank == RomInfo.AbilityNamesTextNumber
                            || (RomLocator.SummaryScreenSites is RomInfo.SummaryScreenSites sites && bank == sites.AbilityDescriptionBank);
             if (book != 1 || !ability) return species;
-            if (_speciesByAbility == null)
-            {
-                _speciesByAbility = new Dictionary<int, int>();
-                for (int s = 1; s < SpeciesCount(); s++)
-                {
-                    try
-                    {
-                        int first = new PokemonPersonalData(s).FirstAbility;
-                        if (!_speciesByAbility.ContainsKey(first)) _speciesByAbility[first] = s;
-                    }
-                    catch (Exception ex) { AppLogger.WarnOnce("TextScreenPreviews.SampleFor", ex); break; }
-                }
-            }
-            return _speciesByAbility.TryGetValue(line, out int found) ? found : species;
+            return SpeciesByAbility.Value.TryGetValue(line, out int found) ? found : species;
         }
 
         private static int SpeciesCount()
@@ -404,10 +397,10 @@ namespace DSPRE.Avalonia.Data
 
         private static FieldFont Font(int entry)
         {
-            if (Fonts.TryGetValue(entry, out FieldFont known)) return known;
+            if (Fonts.Value.TryGetValue(entry, out FieldFont known)) return known;
             FieldFont font = null;
             try { font = FieldFont.LoadFromArchive(entry); } catch (Exception ex) { AppLogger.Warn("Text screen previews: font: " + ex.Message); }
-            Fonts[entry] = font;
+            Fonts.Value[entry] = font;
             return font;
         }
     }

@@ -23,6 +23,7 @@ namespace DSPRE.Avalonia.Views.Graphics
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
         private void Undo_Click(object sender, RoutedEventArgs e) => ViewModel?.Undo();
+        private void Redo_Click(object sender, RoutedEventArgs e) => ViewModel?.Redo();
 
         private async void Save_Click(object sender, RoutedEventArgs e)
         {
@@ -79,6 +80,8 @@ namespace DSPRE.Avalonia.Views.Graphics
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
             if (over) ViewModel?.Paint(x, y, startOfStroke: false);
         }
+
+        private void Canvas_PointerReleased(object sender, PointerReleasedEventArgs e) => ViewModel?.EndStroke();
 
         private void Canvas_PointerExited(object sender, PointerEventArgs e) => ShowPointer(-1, -1);
 

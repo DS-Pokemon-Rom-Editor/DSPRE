@@ -122,7 +122,7 @@ namespace NarcAPI
 
         public void Save(String filePath)
         {
-            using (FileStream file = File.Create(filePath)) WriteTo(file);
+            using (FileStream file = PlainFiles.Create(filePath)) WriteTo(file);
             AppLogger.Debug($"Saved NARC \"{Name}\" with {_elements.Length} elements to file: {filePath}");
             DSPRE.NarcSync.NoteSaved(_sourceFolder, filePath);
         }
@@ -273,14 +273,11 @@ namespace NarcAPI
 
             Parallel.For(0, _elements.Length, i => {
                 string path = Path.Combine(dirPath, i.ToString("D4") + (string.IsNullOrWhiteSpace(extension) ? "" : extension) );
-                using (BinaryWriter wr = new BinaryWriter(File.Create(path)))
-                {
-                    long len = _elements[i].Length;
-                    byte[] buffer = new byte[len];
-                    _elements[i].Seek(0, SeekOrigin.Begin);
-                    _elements[i].Read(buffer, 0, (int)len);
-                    wr.Write(buffer);
-                }
+                long len = _elements[i].Length;
+                byte[] buffer = new byte[len];
+                _elements[i].Seek(0, SeekOrigin.Begin);
+                _elements[i].Read(buffer, 0, (int)len);
+                ArchiveMembers.WriteUnpackedQuietly(path, buffer);
             });
 
             AppLogger.Debug($"Extracted NARC \"{Name}\" with {_elements.Length} elements to folder: {dirPath}");

@@ -59,26 +59,43 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         /// <summary>A header, the global tile the player stands on, and the header's camera.</summary>
         public sealed record Stage(int Header, int X, int Z, FieldCameraEntry Camera);
 
-        private static Dictionary<int, List<int>> _headersByPlace;
-        private static string _headersFor;
+        private List<OverworldSprites.SpritePixels>[] _bubbles;
 
-        // Each place's headers, read once per load.
-        private static List<int> HeadersOf(int place)
+        /// <summary>Null when the bubble has no frames.</summary>
+        public List<OverworldSprites.SpritePixels> BubbleFrames(int bubble)
         {
-            if (_headersByPlace == null || _headersFor != ProjectSession.LoadId)
+            if (bubble <= 0) return null;
+            if (_bubbles == null)
             {
-                _headersFor = ProjectSession.LoadId;
-                _headersByPlace = new Dictionary<int, List<int>>();
-                bool dynamic = HeaderLabels.DynamicHeaders;
-                for (int h = 0, n = MapHeader.GetHeaderCount(); h < n; h++)
-                    if (MapHeader.TryReadLocationNameIndex((ushort)h, dynamic, out int p))
-                    {
-                        if (!_headersByPlace.TryGetValue(p, out List<int> list)) _headersByPlace[p] = list = new List<int>();
-                        list.Add(h);
-                    }
+                _bubbles = new List<OverworldSprites.SpritePixels>[FollowerTalk.BubbleCount + 1];
+                try
+                {
+                    ScriptNarc effects = new ScriptNarc(DirNames.FieldEffectModels);
+                    for (int i = 1; i <= FollowerTalk.BubbleCount; i++)
+                        _bubbles[i] = effects.Get(i + 1) is byte[] bytes ? OverworldSprites.Pictures(bytes) : new List<OverworldSprites.SpritePixels>();
+                }
+                catch (Exception e) when (e is IOException || e is InvalidDataException) { AppLogger.WarnOnce("FollowerTalkPreview.Bubbles", e); }
             }
-            return _headersByPlace.TryGetValue(place, out List<int> l) ? l : new List<int>();
+            return bubble < _bubbles.Length ? _bubbles[bubble] : null;
         }
+
+        private static readonly PerLoad<Dictionary<int, List<int>>> HeadersByPlace = new(ReadHeadersByPlace);
+
+        private static Dictionary<int, List<int>> ReadHeadersByPlace()
+        {
+            Dictionary<int, List<int>> byPlace = new Dictionary<int, List<int>>();
+            bool dynamic = HeaderLabels.DynamicHeaders;
+            for (int h = 0, n = MapHeader.GetHeaderCount(); h < n; h++)
+                if (MapHeader.TryReadLocationNameIndex((ushort)h, dynamic, out int p))
+                {
+                    if (!byPlace.TryGetValue(p, out List<int> list)) byPlace[p] = list = new List<int>();
+                    list.Add(h);
+                }
+            return byPlace;
+        }
+
+        private static List<int> HeadersOf(int place) =>
+            HeadersByPlace.Value.TryGetValue(place, out List<int> l) ? l : new List<int>();
 
         /// <summary>
         /// Where the place is shown: its fly spot, else one tile up from its first warp, else the starting town's fly spot.
@@ -272,7 +289,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 await Move(move, FollowerTalk.Cry, stop);
                 Status = "Done"; RaiseAll();
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { /* Stop or a new preview cancels it */ }
             catch (Exception e) when (AppLogger.Noted("FollowerTalkPreviewViewModel.RunMove", e)) { Failed(e); }
         }
 
@@ -363,7 +380,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 Status = "Done";
                 RaiseAll();
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { /* Stop or a new preview cancels it */ }
             catch (Exception e) when (AppLogger.Noted("FollowerTalkPreviewViewModel.RunReaction", e)) { Failed(e); }
         }
 

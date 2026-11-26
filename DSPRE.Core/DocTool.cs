@@ -427,7 +427,7 @@ namespace DSPRE
         {
             int headerCount = MapHeader.GetHeaderCount();
 
-            using (StreamWriter sw = new StreamWriter(mapHeadersPath))
+            using (StreamWriter sw = new StreamWriter(PlainFiles.Create(mapHeadersPath)))
             {
                 sw.WriteLine("HeaderID,ScriptFileID,EventFileID,MapNameIndexInTextArchive,WildPokemonFileID,WeatherID");
 
@@ -460,45 +460,6 @@ namespace DSPRE
             return -1; // should not happen, but keeps export robust
         }
 
-        private static void ExportEventSpawnablesToCSV(string eventSpawnablesPath)
-        {
-            string eventsDir = RomInfo.GameDirs[DirNames.EventFiles].unpackedDir;
-
-            if (!Directory.Exists(eventsDir))
-                throw new DirectoryNotFoundException($"Event files directory not found: {eventsDir}");
-
-            List<string> files = Directory.GetFiles(eventsDir)
-                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            using (StreamWriter sw = new StreamWriter(eventSpawnablesPath))
-            {
-                sw.WriteLine("EventFileID,SpawnableIndex,ScriptNumber");
-
-                foreach (string filePath in files)
-                {
-                    string name = Path.GetFileName(filePath);
-
-                    // Event files are typically named "0000", "0001", ...
-                    if (!int.TryParse(name, out int eventFileId))
-                        continue;
-
-                    EventFile ev;
-                    using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        ev = new EventFile(fs);
-                    }
-
-                    for (int i = 0; i < ev.Spawnables.Count; i++)
-                    {
-                        Spawnable sp = ev.Spawnables[i];
-                        sw.WriteLine($"{eventFileId},{i},{sp.ScriptNumber}");
-                    }
-                }
-            }
-        }
-
-
         private static void ExportEventOverworldsToCSV(string eventOverworldsPath)
         {
             string eventsDir = RomInfo.GameDirs[DirNames.EventFiles].unpackedDir;
@@ -510,7 +471,7 @@ namespace DSPRE
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            using (StreamWriter sw = new StreamWriter(eventOverworldsPath))
+            using (StreamWriter sw = new StreamWriter(PlainFiles.Create(eventOverworldsPath)))
             {
                 sw.WriteLine(
                     "EventFileID,OverworldIndex," +
@@ -578,7 +539,7 @@ namespace DSPRE
         private static void ExportPersonalDataToCSV(string pokePersonalDataPath, string[] pokeNames, string[] abilityNames, string[] typeNames, string[] itemNames)
         {
             PokemonPersonalData curPersonalData = null;
-            StreamWriter sw = new StreamWriter(pokePersonalDataPath);
+            StreamWriter sw = new StreamWriter(PlainFiles.Create(pokePersonalDataPath));
 
             sw.WriteLine("ID,Name,Type1,Type2,BaseHP,BaseAttack,BaseDefense,BaseSpecialAttack,BaseSpecialDefense,BaseSpeed," +
                 "Ability1,Ability2,Item1,Item2");
@@ -602,7 +563,7 @@ namespace DSPRE
 
         private static void ExportLearnsetDataToCSV(string learnsetDataPath, string[] pokeNames, string[] moveNames)
         {
-            using (StreamWriter sw = new StreamWriter(learnsetDataPath))
+            using (StreamWriter sw = new StreamWriter(PlainFiles.Create(learnsetDataPath)))
             {
                 sw.Write("ID,Name");
 
@@ -696,7 +657,7 @@ namespace DSPRE
         private static void ExportEvolutionDataToCSV(string evolutionDataPath, string[] pokeNames, string[] itemNames, string[] moveNames)
         {
             EvolutionFile curEvolutionFile = null;
-            StreamWriter sw = new StreamWriter(evolutionDataPath);
+            StreamWriter sw = new StreamWriter(PlainFiles.Create(evolutionDataPath));
 
             sw.WriteLine("ID,Name,[Method|Param|Target]");
 
@@ -761,7 +722,7 @@ namespace DSPRE
             TrainerFile curTrainerFile = null;
             TrainerProperties curTrainerProperties = null;
             FileStream curTrainerParty = null;
-            StreamWriter sw = new StreamWriter(trainerDataPath);
+            StreamWriter sw = new StreamWriter(PlainFiles.Create(trainerDataPath));
 
             int trainerCount = NarcAPI.Narc.MemberCount(RomInfo.GameDirs[DirNames.TrainerProperties].unpackedDir);
             bool shinyPatch = TrainerShinyPatch.DetectCurrentProject();
@@ -838,7 +799,7 @@ namespace DSPRE
 
         private static void ExportMoveDataToCSV(string moveDataPath, string[] moveNames, string[] typeNames)
         {
-            StreamWriter sw = new StreamWriter(moveDataPath);
+            StreamWriter sw = new StreamWriter(PlainFiles.Create(moveDataPath));
 
             string[] moveFlags = Enum.GetNames(typeof(MoveData.MoveFlags));
             string[] battleSeqDesc = PokeDatabase.MoveData.BattleSequenceDescriptions;
@@ -873,7 +834,7 @@ namespace DSPRE
         private static void ExportTMHMDataToCSV(string THHMDataPath, string[] pokeNames)
         {
             PokemonPersonalData curPersonalData = null;
-            StreamWriter sw = new StreamWriter(THHMDataPath);
+            StreamWriter sw = new StreamWriter(PlainFiles.Create(THHMDataPath));
 
             sw.Write("ID,Name");
 

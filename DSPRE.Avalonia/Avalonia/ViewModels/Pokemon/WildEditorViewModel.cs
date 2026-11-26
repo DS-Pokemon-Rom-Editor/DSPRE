@@ -15,6 +15,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
     /// <summary>What the Wild Pokémon views and the map workspace use, for either game family.</summary>
     public interface IWildEditor : IEditorWithUnsavedChanges, IDetachable, INotifyPropertyChanged
     {
+        static void UnpackArchives() => DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.Encounters, DirNames.MonIcons });
+
         int SelectedEncounterIndex { get; set; }
         Task SaveCommandAsync();
         void AddEncounterFile();
@@ -244,7 +246,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             for (int id = 0; id < count; id++)
             {
                 try { if (LoadRecord(_archive.Read(id), id, out _).HasEncounters) return id; }
-                catch (IOException) { }   // a file that can't be read is skipped
+                catch (IOException) { /* a file that can't be read is skipped */ }
             }
             return 0;
         }

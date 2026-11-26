@@ -466,7 +466,7 @@ namespace DSPRE
                     }
                 }
             }
-            catch (JsonException) { }   // output that isn't Rotom's JSON report is shown as plain text instead
+            catch (JsonException) { /* output that isn't Rotom's JSON report is shown as plain text instead */ }
 
             if (lines.Count == 0)
             {

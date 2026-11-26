@@ -12,7 +12,7 @@ namespace DSPRE.Avalonia.Data
     /// </summary>
     internal static class MiningArt
     {
-        private static string Member(int id) => Path.Combine(GameDirs[DirNames.UndergroundParts].unpackedDir, id.ToString("D4"));
+        private static byte[] Member(int id) => new ScriptNarc(DirNames.UndergroundParts).Get(id);
 
         public static void Unpack() => DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.UndergroundParts });
 
@@ -25,9 +25,9 @@ namespace DSPRE.Avalonia.Data
         /// <summary>What kind of file a member is: "tiles", "palette" or something else.</summary>
         public static string KindOf(int id)
         {
-            string path = Member(id);
-            if (!File.Exists(path)) return "";
-            byte[] d = NitroBgCodec.Inflate(File.ReadAllBytes(path));
+            byte[] raw = Member(id);
+            if (raw == null) return "";
+            byte[] d = NitroBgCodec.Inflate(raw);
             if (NitroBgCodec.Find(d, "RAHC", 0) >= 0) return "tiles";
             if (NitroBgCodec.Find(d, "TTLP", 0) >= 0) return "palette";
             return "other";
@@ -37,12 +37,12 @@ namespace DSPRE.Avalonia.Data
         public static Bitmap Render(MiningTable.Row row, bool masked = true)
         {
             if (row == null || row.Width <= 0 || row.Height <= 0) return null;
-            string tilesPath = Member(row.Sprite), palettePath = Member(row.Palette);
-            if (!File.Exists(tilesPath) || !File.Exists(palettePath)) return null;
+            byte[] tiles = Member(row.Sprite), palette = Member(row.Palette);
+            if (tiles == null || palette == null) return null;
             try
             {
-                byte[] chr = NitroBgCodec.Inflate(File.ReadAllBytes(tilesPath));
-                byte[] pal = NitroBgCodec.Inflate(File.ReadAllBytes(palettePath));
+                byte[] chr = NitroBgCodec.Inflate(tiles);
+                byte[] pal = NitroBgCodec.Inflate(palette);
                 (bool eightBit, int tilesAt) = NitroBgCodec.ReadTileHeader(chr);
                 if (eightBit || tilesAt < 0) return null;
                 (byte r, byte g, byte b)[] colours = NitroBgCodec.ReadPalette(pal, out _);

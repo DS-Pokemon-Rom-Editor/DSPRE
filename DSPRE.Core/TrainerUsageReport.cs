@@ -83,7 +83,7 @@ namespace DSPRE
         {
             IOrderedEnumerable<string> sortedTrainerClasses = trainerUsage.Keys.OrderBy(className => className);
 
-            using (StreamWriter sw = new StreamWriter(csvFilePath))
+            using (StreamWriter sw = new StreamWriter(PlainFiles.Create(csvFilePath)))
             {
                 sw.WriteLine("Trainer class;Pokémon;Count");
 

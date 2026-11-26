@@ -21,7 +21,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         private uint[][] _saved;
 
         private ByteStateUndo _undo;
-        private void StartUndo() => _undo = new ByteStateUndo(() => _table.Totals.SelectMany(c => c).SelectMany(BitConverter.GetBytes).ToArray(), ApplyTotals, () => { Raise(nameof(CanUndo)); Raise(nameof(CanRedo)); });
+        private void StartUndo() => _undo = new ByteStateUndo(() => _table.ToBytes(), ApplyTotals, () => { Raise(nameof(CanUndo)); Raise(nameof(CanRedo)); });
         public bool CanUndo => _undo?.CanUndo == true;
         public bool CanRedo => _undo?.CanRedo == true;
         public void Undo() => _undo?.Undo();
@@ -29,9 +29,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
 
         private void ApplyTotals(byte[] b)
         {
-            int k = 0;
-            for (int c = 0; c < GrowthTable.Curves; c++)
-                for (int l = 0; l < _table.Totals[c].Length; l++, k += 4) _table.Totals[c][l] = BitConverter.ToUInt32(b, k);
+            _table.CopyValues(b);
             foreach (LevelRow row in Levels) row.Refresh();
             Changed();
         }

@@ -180,7 +180,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                     else file = new HeadbuttEncounterFile((ushort)i);
                     if (file.NormalTreeGroups.Count > 0 || file.SpecialTreeGroups.Count > 0) return i;
                 }
-                catch (System.IO.IOException) { }   // a file that can't be read is skipped
+                catch (System.IO.IOException) { /* a file that can't be read is skipped */ }
             }
             return 0;
         }

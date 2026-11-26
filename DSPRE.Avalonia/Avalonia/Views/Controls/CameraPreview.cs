@@ -173,15 +173,14 @@ namespace DSPRE.Avalonia.Views.Controls
 
 
         // The light model draws its front face only and without fog.
-        private static NsbmdGlControl.LightSpot _spotShape;
-        private static string _spotShapeFor;
+        private static readonly PerLoad<NsbmdGlControl.LightSpot> Spot = new(ReadSpotShape);
 
         private void ShowSpot(NsbmdRenderModel scene, (float x, float y, float z)? foot)
         {
             FieldWeather.Spec spec = FieldWeather.For(RomInfo.GameFamily, Math.Max(0, _weatherShown));
             bool dark = spec.Kind == FieldWeather.Kind.HgFlash && _weatherShown >= 0;
             _gl.ClearColour = dark ? (0f, 0f, 0f) : (0.12f, 0.12f, 0.14f);
-            NsbmdGlControl.LightSpot shape = dark ? SpotShape() : null;
+            NsbmdGlControl.LightSpot shape = dark ? Spot.Value : null;
             if (shape == null || foot is not (float fx, float fy, float fz)) { _gl.SetLightSpot(null); return; }
 
             // A third of the way from the player to the camera, scaled up four times once Flash is used.
@@ -195,16 +194,13 @@ namespace DSPRE.Avalonia.Views.Controls
             });
         }
 
-        private static NsbmdGlControl.LightSpot SpotShape()
+        private static NsbmdGlControl.LightSpot ReadSpotShape()
         {
-            if (_spotShapeFor == ProjectSession.LoadId) return _spotShape;
-            _spotShapeFor = ProjectSession.LoadId;
-            _spotShape = null;
             try
             {
-                DSUtils.TryUnpackNarcs(new List<RomInfo.DirNames> { RomInfo.DirNames.FieldEffectModels });
-                string path = Path.Combine(RomInfo.GameDirs[RomInfo.DirNames.FieldEffectModels].unpackedDir, FieldWeather.HgFlashSpotModel.ToString("D4"));
-                using FileStream file = File.OpenRead(path);
+                byte[] bytes = new ScriptNarc(RomInfo.DirNames.FieldEffectModels).Get(FieldWeather.HgFlashSpotModel)
+                               ?? throw new FileNotFoundException("not in its archive");
+                using MemoryStream file = new MemoryStream(bytes);
                 NSBMD nsbmd = global::LibNDSFormats.NSBMD.NSBMDLoader.LoadNSBMD(file);
                 nsbmd.MatchTextures();
                 NSBMDModel model = nsbmd.Models[0];
@@ -216,13 +212,13 @@ namespace DSPRE.Avalonia.Views.Controls
                     for (int i = 0; i + 7 < part.Vertices.Length; i += 8)
                         corners.AddRange(new[] { part.Vertices[i], part.Vertices[i + 1], part.Vertices[i + 3], part.Vertices[i + 4] });
                 if (tex == null || corners.Count < 12) return null;
-                _spotShape = new NsbmdGlControl.LightSpot
+                return new NsbmdGlControl.LightSpot
                 {
                     Triangles = corners.ToArray(), Rgba = tex.Rgba, Width = tex.Width, Height = tex.Height,
                 };
             }
             catch (Exception ex) { AppLogger.Warn("The Flash light model couldn't be read: " + ex.Message); }
-            return _spotShape;
+            return null;
         }
 
         private void ShowActorSprites((float x, float y, float z) foot, float unit)

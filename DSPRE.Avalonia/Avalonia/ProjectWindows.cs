@@ -94,7 +94,7 @@ namespace DSPRE.Avalonia
         {
             if (_held == null) return;
             try { if (File.Exists(_held)) File.Delete(_held); }
-            catch (IOException) { }   // the next DSPRE sees a dead owner and takes it anyway
+            catch (IOException) { /* the next DSPRE sees a dead owner and takes it anyway */ }
             _held = null;
             HeldPath = null;
         }

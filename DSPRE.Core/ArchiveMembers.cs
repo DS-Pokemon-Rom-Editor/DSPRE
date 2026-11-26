@@ -66,6 +66,8 @@ namespace DSPRE
                 .Where(id => id >= 0).OrderBy(id => id).ToList();
         }
 
+        internal static void WriteUnpackedQuietly(string path, byte[] data) => File.WriteAllBytes(path, data);
+
         public static void Put(DirNames dir, int id, byte[] data)
         {
             HgEngineSourceAssets.WriteVerbatim(HgEngineOwnedFiles.ArchiveOf(dir), id, data);
@@ -134,6 +136,28 @@ namespace DSPRE
             {
                 if (Directory.Exists(building)) Directory.Delete(building, true);
             }
+        }
+
+        public static int UnpackAgain(IEnumerable<DirNames> dirs, List<string> failed)
+        {
+            List<DirNames> cleared = new List<DirNames>();
+            foreach (DirNames dir in dirs)
+            {
+                if (!GameDirs.TryGetValue(dir, out (string packedDir, string unpackedDir) paths)) continue;
+                // A folder whose archive is missing is kept, since nothing could rebuild it.
+                if (!File.Exists(paths.packedDir)) continue;
+                try
+                {
+                    if (Directory.Exists(paths.unpackedDir)) Directory.Delete(paths.unpackedDir, true);
+                    cleared.Add(dir);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    failed.Add($"{paths.unpackedDir}: {e.Message}");
+                }
+            }
+            DSUtils.ForceUnpackNarcs(cleared);
+            return cleared.Count;
         }
 
         /// <summary>The archive member a file in an unpacked archive folder is, if it is one.</summary>

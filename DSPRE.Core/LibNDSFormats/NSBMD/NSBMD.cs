@@ -831,7 +831,7 @@ namespace LibNDSFormats.NSBMD
                         //Console.WriteLine(mod.Polygons[j].Name);
                     }
                 }
-                catch { }   // polygon names are optional; models without them still draw
+                catch { /* polygon names are optional; models without them still draw */ }
                 ////////////////////////////////////////////////
                 // now go to the polygon data, there is RotA 16-byte-header before geometry commands
                 for (int j = 0; j < polynum; j++)

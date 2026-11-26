@@ -226,12 +226,12 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             if (set == null) return "";
             List<string> warnings = new List<string>();
 
-            var rateGroups = set.Encounters
-                .Select((enc, idx) => new { enc.Rate, Index = idx })
+            IEnumerable<IGrouping<byte, (byte Rate, int Index)>> rateGroups = set.Encounters
+                .Select((enc, idx) => (enc.Rate, Index: idx))
                 .Where(x => x.Rate > 0)
                 .GroupBy(x => x.Rate)
                 .Where(g => g.Count() > 1);
-            foreach (var group in rateGroups)
+            foreach (IGrouping<byte, (byte Rate, int Index)> group in rateGroups)
             {
                 int[] indices = group.Select(x => x.Index + 1).ToArray();
                 warnings.Add($"Rate {group.Key} duplicated at entries {string.Join(", ", indices)}; only the first one is used.");

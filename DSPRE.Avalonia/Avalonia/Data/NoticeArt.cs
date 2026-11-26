@@ -47,7 +47,7 @@ namespace DSPRE.Avalonia.Data
         public static bool ShowsFollower => Ready && GameFamily == GameFamilies.HGSS && FollowersReadable();
 
         // Only the retail follower tables are read, so an hg-engine build or moved tables get the player.
-        private static bool FollowersReadable() => _followersReadable ??= HgssFollowers.WhyNot() == null;
+        private static bool FollowersReadable() => Followers.Value;
 
         // The speech bubble textures in HGSS's field effect archive, found by name.
         private static readonly Dictionary<SpeechBubble, string> Textures = new()
@@ -61,43 +61,37 @@ namespace DSPRE.Avalonia.Data
         private static readonly IDisposable Watch =
             AppEvents.WhenSaved(() => Dispatcher.UIThread.Post(Reset), DirNames.WindowFrames, DirNames.FieldEffectModels, DirNames.Fonts);
 
-        static NoticeArt() => ProjectSession.ClearOnLoad(() => Dispatcher.UIThread.Post(Reset));
-
         // Notices take the plain look while a project loads, since its folders and tables are changing.
         private static bool Ready => AvaloniaEditorLauncher.IsRomLoaded && !AvaloniaRomLoader.Loading;
 
-        private static bool? _followersReadable;
-        private static readonly Dictionary<int, int> SpriteOf = new();
-        private static FieldWindowFrame _frame;
-        private static bool _frameRead;
-        private static Color? _ink;
-        private static Dictionary<SpeechBubble, Bitmap[]> _bubbles;
+        private static readonly PerLoad<bool> Followers = new(() => HgssFollowers.WhyNot() == null);
+        private static readonly PerLoad<Dictionary<int, int>> SpriteOf = new(() => new Dictionary<int, int>());
+        // Not cached while the archive is packed.
+        private static readonly PerLoad<FieldWindowFrame> FrameArt = new(ReadFrame, retryNull: true);
+        private static readonly PerLoad<Color?> InkColour = new(ReadInk, retryNull: true);
+        private static readonly PerLoad<Dictionary<SpeechBubble, Bitmap[]>> Bubbles =
+            new(() => ArchiveMembers.IsUnpacked(DirNames.FieldEffectModels) ? ReadBubbles() : null, retryNull: true);
 
         /// <summary>Clears the art so the next notice reads it again. The old bitmaps aren't disposed, since a notice or dialog still showing may be drawing them.</summary>
         public static void Reset()
         {
-            _bubbles = null;
-            _frame = null;
-            _frameRead = false;
-            _ink = null;
-            _followersReadable = null;
-            SpriteOf.Clear();
+            Bubbles.Forget();
+            FrameArt.Forget();
+            InkColour.Forget();
+            Followers.Forget();
+            SpriteOf.Forget();
         }
 
         /// <summary>Whether notices can be drawn the game's way: a project is open and its message frame can be read.</summary>
         public static bool Available => Frame() != null;
 
-        private static FieldWindowFrame Frame()
+        private static FieldWindowFrame Frame() => Ready ? FrameArt.Value : null;
+
+        private static FieldWindowFrame ReadFrame()
         {
-            if (!Ready) return null;
-            if (_frameRead) return _frame;
-            // Not marked as read while the archive is packed, so notices switch to the game's look once an editor unpacks it.
             if (!ArchiveMembers.IsUnpacked(DirNames.WindowFrames)) return null;
-            // A failed read is tried again by the next notice.
-            try { _frame = WindowFrames.Load(FrameIndex, ifUnpacked: true); }
-            catch (Exception ex) { AppLogger.WarnOnce("NoticeArt.Frame", ex); }
-            _frameRead = _frame != null;
-            return _frame;
+            try { return WindowFrames.Load(FrameIndex, ifUnpacked: true); }
+            catch (Exception ex) { AppLogger.WarnOnce("NoticeArt.Frame", ex); return null; }
         }
 
         /// <summary>The message frame round a writing area of the given size in tiles, with its paper colour, at 1x.</summary>
@@ -113,27 +107,24 @@ namespace DSPRE.Avalonia.Data
         public static Color Ink()
         {
             if (!Ready) return FallbackInk;
-            if (_ink == null)
-            {
-                if (!ArchiveMembers.IsUnpacked(DirNames.Fonts)) return FallbackInk;
-                uint[] colours = null;
-                try { colours = WindowFrames.LoadSystemFontColours(ifUnpacked: true); }
-                catch (Exception ex) { AppLogger.WarnOnce("NoticeArt.Ink", ex); }
-                _ink = colours != null && colours.Length > 1 ? Color.FromUInt32(colours[1] | 0xFF000000u) : FallbackInk;
-            }
-            return _ink.Value;
+            return InkColour.Value ?? FallbackInk;
+        }
+
+        private static Color? ReadInk()
+        {
+            if (!ArchiveMembers.IsUnpacked(DirNames.Fonts)) return null;
+            uint[] colours = null;
+            try { colours = WindowFrames.LoadSystemFontColours(ifUnpacked: true); }
+            catch (Exception ex) { AppLogger.WarnOnce("NoticeArt.Ink", ex); }
+            return colours != null && colours.Length > 1 ? Color.FromUInt32(colours[1] | 0xFF000000u) : FallbackInk;
         }
 
         /// <summary>The bubble's pictures, or null outside HGSS or when it can't be read.</summary>
         public static Bitmap[] Bubble(SpeechBubble bubble)
         {
             if (bubble == SpeechBubble.None || !Ready || GameFamily != GameFamilies.HGSS) return null;
-            if (_bubbles == null)
-            {
-                if (!ArchiveMembers.IsUnpacked(DirNames.FieldEffectModels)) return null;
-                _bubbles = ReadBubbles();
-            }
-            return _bubbles.TryGetValue(bubble, out Bitmap[] pictures) ? pictures : null;
+            Dictionary<SpeechBubble, Bitmap[]> bubbles = Bubbles.Value;
+            return bubbles != null && bubbles.TryGetValue(bubble, out Bitmap[] pictures) ? pictures : null;
         }
 
         private static Dictionary<SpeechBubble, Bitmap[]> ReadBubbles()
@@ -175,7 +166,8 @@ namespace DSPRE.Avalonia.Data
         private static (ushort Entry, int Frames) FollowerOf(int species)
         {
             if (!FollowersReadable()) return (0, 0);
-            if (!SpriteOf.TryGetValue(species, out int entry)) SpriteOf[species] = entry = HgssFollowers.SpriteOf(species);
+            Dictionary<int, int> spriteOf = SpriteOf.Value;
+            if (!spriteOf.TryGetValue(species, out int entry)) spriteOf[species] = entry = HgssFollowers.SpriteOf(species);
             return entry < 0 ? ((ushort)0, 0) : ((ushort)entry, OverworldSprites.FrameCount((ushort)entry));
         }
 

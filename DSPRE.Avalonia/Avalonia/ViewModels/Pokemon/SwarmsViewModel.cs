@@ -139,19 +139,18 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             bool read = false;
             try
             {
-                DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.Encounters });
-                string path = Path.Combine(GameDirs[DirNames.Encounters].unpackedDir, file.ToString("D4"));
+                byte[] built = new ScriptNarc(DirNames.Encounters).Get(file);
                 EncounterFile enc;
                 if (DSPRE.HgEngine.HgEngineProject.IsActive)
                 {
                     // The next build uses Encounters.c; the built file only fills what an entry leaves out.
-                    EncounterFileHGSS source = PlainFiles.Exists(path) ? new EncounterFileHGSS(new MemoryStream(PlainFiles.ReadBytes(path))) : new EncounterFileHGSS();
+                    EncounterFileHGSS source = built != null ? new EncounterFileHGSS(new MemoryStream(built)) : new EncounterFileHGSS();
                     if (!DSPRE.HgEngine.HgEngineEncounterSource.TryLoad(file, source, out string sourceError)) throw new IOException(sourceError);
                     enc = source;
                 }
                 else
                 {
-                    byte[] bytes = PlainFiles.ReadBytes(path);
+                    byte[] bytes = built ?? throw new FileNotFoundException($"Encounter file {file} is missing.");
                     enc = GameFamily == GameFamilies.HGSS
                         ? new EncounterFileHGSS(new MemoryStream(bytes)) : new EncounterFileDPPt(new MemoryStream(bytes));
                 }

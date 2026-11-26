@@ -134,7 +134,7 @@ namespace DSPRE.HgEngine
                     opened.ExtractToFolder(paths.unpackedDir);
 
                     // Some ViewModels read gameDirs[...].packedDir's narc file directly instead of unpackedDir; refresh both.
-                    try { PlainFiles.Copy(narcPath, paths.packedDir, overwrite: true); } catch (IOException) { }   // the packed copy is a convenience for older readers; the unpacked folder is already current
+                    try { PlainFiles.Copy(narcPath, paths.packedDir, overwrite: true); } catch (IOException) { /* the packed copy is a convenience for older readers; the unpacked folder is already current */ }
                 }
 
                 if (domain.SyncOncePerSession) SyncedOnceThisSession.Add(domain.Domain);

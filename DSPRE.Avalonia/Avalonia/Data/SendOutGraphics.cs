@@ -485,7 +485,7 @@ namespace DSPRE.Avalonia.Data
         public static void StopMusic(object handle)
         {
             if (handle == null) return;
-            try { AudioOutput.Current.Stop(handle); } catch { }   // stopping a sound that already ended is harmless
+            try { AudioOutput.Current.Stop(handle); } catch { /* stopping a sound that already ended is harmless */ }
         }
 
         /// <summary>Renders a species' cry in the background.</summary>

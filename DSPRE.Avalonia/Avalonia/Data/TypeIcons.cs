@@ -7,18 +7,16 @@ namespace DSPRE.Avalonia.Data
     /// physical, special and status icons.</summary>
     internal static class TypeIcons
     {
-        private static readonly Dictionary<int, Bitmap> Cache = new();
-        private static readonly Dictionary<int, Bitmap> CategoryCache = new();
-        private static string _cachedFor;
+        private static readonly PerLoad<Dictionary<int, Bitmap>> Types = new(() => new Dictionary<int, Bitmap>());
+        private static readonly PerLoad<Dictionary<int, Bitmap>> Categories = new(() => new Dictionary<int, Bitmap>());
 
         /// <summary>The icon for a move category (0 physical, 1 special, 2 status), or null.</summary>
         public static Bitmap Category(int category)
         {
-            string rom = ProjectSession.LoadId;
-            if (_cachedFor != rom) { Cache.Clear(); CategoryCache.Clear(); _cachedFor = rom; }
-            if (CategoryCache.TryGetValue(category, out Bitmap known)) return known;
+            Dictionary<int, Bitmap> cache = Categories.Value;
+            if (cache.TryGetValue(category, out Bitmap known)) return known;
             Bitmap icon = ToBitmap(TypeIconPixels.Category(category));
-            CategoryCache[category] = icon;
+            cache[category] = icon;
             return icon;
         }
 
@@ -30,12 +28,11 @@ namespace DSPRE.Avalonia.Data
         /// </summary>
         public static Bitmap For(int type)
         {
-            string rom = ProjectSession.LoadId;
-            if (_cachedFor != rom) { Cache.Clear(); CategoryCache.Clear(); _cachedFor = rom; }
-            if (Cache.TryGetValue(type, out Bitmap known)) return known;
+            Dictionary<int, Bitmap> cache = Types.Value;
+            if (cache.TryGetValue(type, out Bitmap known)) return known;
 
             Bitmap icon = ToBitmap(TypeIconPixels.For(type));
-            Cache[type] = icon;
+            cache[type] = icon;
             return icon;
         }
     }
