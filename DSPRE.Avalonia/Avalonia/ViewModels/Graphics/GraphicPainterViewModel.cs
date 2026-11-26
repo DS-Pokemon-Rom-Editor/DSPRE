@@ -88,10 +88,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             BuildFrames();
             Redraw();
             Title = _givenTitle ?? ArchiveTitle();
-            Explain = "Every pixel holds a number that picks one of the colours below. Changing a colour "
-                    + "changes every pixel using it.";
             OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(Explain));
             OnPropertyChanged(nameof(CanPaint));
             RaiseView();
         }
@@ -104,7 +101,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         }
 
         public string Title { get; private set; } = "Paint";
-        public string Explain { get; private set; } = "";
         public string Trouble { get; private set; } = "";
         public bool HasTrouble => !string.IsNullOrEmpty(Trouble);
         public bool CanPaint => _art != null;

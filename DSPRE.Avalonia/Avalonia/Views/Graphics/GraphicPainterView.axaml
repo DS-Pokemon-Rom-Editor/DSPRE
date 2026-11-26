@@ -13,8 +13,6 @@
     <Border DockPanel.Dock="Top" Padding="8,6" Background="{DynamicResource Editor.StatusBg}">
       <StackPanel Spacing="6">
         <TextBlock Text="{Binding Measurements}" FontSize="12" FontWeight="SemiBold"/>
-        <TextBlock Text="{Binding Explain}" TextWrapping="Wrap" FontSize="12"
-                   Foreground="{DynamicResource Editor.Subtle}"/>
         <WrapPanel x:Name="PainterButtons" Classes="toolbar" Orientation="Horizontal">
           <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click"
                   IsEnabled="{Binding CanPaint}"
