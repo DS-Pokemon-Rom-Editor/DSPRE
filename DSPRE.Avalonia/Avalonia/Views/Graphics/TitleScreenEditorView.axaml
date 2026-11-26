@@ -44,6 +44,7 @@
           <Image Source="{Binding PiecePreview}" Width="256" Height="192" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
         </Border>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding PieceIsImage}">
+          <Button Content="Paint" controls:Icon.Key="brush" Click="Paint_Click"/>
           <Button Content="Import PNG…" controls:Icon.Key="import" Click="ImportPiece_Click"/>
           <Button Content="Export PNG…" controls:Icon.Key="export" Click="ExportPiece_Click"/>
         </StackPanel>

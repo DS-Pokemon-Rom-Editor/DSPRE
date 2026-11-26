@@ -121,6 +121,78 @@ namespace DSPRE.Screens
             catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.Slots", ex)) { return null; }
         }
 
+        // Piece 0 is the background, 1 the logo, 2 the copyright.
+        private (int Chr, int Pal, int Scr, bool ClearZero, int RowsIn, int Height) PieceFiles(int piece)
+        {
+            if (Pt)
+            {
+                (int Ncgr, int Nclr, int Nscr) p = piece switch
+                {
+                    0 => PlatinumTitleMembers.TopBorder,
+                    2 => PlatinumTitleMembers.Copyright,
+                    _ => PlatinumTitleMembers.Logo,
+                };
+                return (p.Ncgr, p.Nclr, p.Nscr, piece != 0, piece == 2 ? PtCopyrightRow : 0, piece == 1 ? LogoHeight : BackgroundHeight);
+            }
+            (int logo, int palette, int background, int logoNscr, int backgroundNscr) m = TitleScreenMembersFor(Version);
+            (int ncgr, int nclr, int nscr) c = TitleScreenCopyrightMembers;
+            return piece switch
+            {
+                0 => (m.background, m.palette, m.backgroundNscr, false, 0, BackgroundHeight),
+                2 => (c.ncgr, c.nclr, c.nscr, true, 0, CopyrightHeight),
+                _ => (m.logo, m.palette, m.logoNscr, true, 0, LogoHeight),
+            };
+        }
+
+        /// <summary>The colour numbers and palette of a piece; null when it can't be read.</summary>
+        public Graphics.GraphicAssets.Indexed PieceForPainting(int piece)
+        {
+            using IDisposable reading = Pending.Reading();
+            if (!Available) return null;
+            (int chrIdx, int palIdx, int scrIdx, bool clearZero, int rowsIn, int height) = PieceFiles(piece);
+            byte[] chr = NitroBgCodec.Inflate(_narc.Get(chrIdx));
+            byte[] pal = NitroBgCodec.Inflate(_narc.Get(palIdx));
+            byte[] scr = NitroBgCodec.Inflate(_narc.Get(scrIdx));
+            if (chr == null || pal == null || scr == null) return null;
+            if (rowsIn > 0) pal = RowsIn(pal, rowsIn);
+            short[] slots;
+            try { slots = NitroBgCodec.ColourIndices(chr, pal, scr, clearZero); }
+            catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.PieceForPainting", ex)) { return null; }
+            ushort[] colours = NitroBgCodec.ReadColours(pal);
+            int count = LogoWidth * height;
+            if (colours == null || slots.Length < count) return null;
+            int bits = NitroBgCodec.ReadTileHeader(chr).EightBit ? 8 : 4;
+            byte[] indices = new byte[count];
+            for (int i = 0; i < count; i++) indices[i] = (byte)Math.Clamp((int)slots[i], 0, 255);
+            int kept = Math.Min(colours.Length, 256);
+            uint[] palette = new uint[kept];
+            for (int i = 0; i < kept; i++)
+            {
+                (byte r, byte g, byte b) = NitroBgCodec.Colour(colours[i]);
+                palette[i] = (clearZero && Clear(i, bits) ? 0u : 0xFF000000u) | (uint)r << 16 | (uint)g << 8 | b;
+            }
+            return new Graphics.GraphicAssets.Indexed { Indices = indices, Palette = palette, Width = LogoWidth, Height = height, ColourCount = kept, BitsPerPixel = bits };
+        }
+
+        private static bool Clear(int colour, int bits) => bits == 8 ? colour == 0 : colour % 16 == 0;
+
+        /// <summary>Fits a painted piece the way a PNG import does.</summary>
+        public string ImportPainted(int piece, Graphics.GraphicAssets.Indexed art, byte[] indices, uint[] colours)
+        {
+            bool clearZero = PieceFiles(piece).ClearZero;
+            RawImage raw = new RawImage(art.Width, art.Height);
+            for (int i = 0; i < art.Width * art.Height && i < indices.Length; i++)
+            {
+                int n = indices[i];
+                uint c = n < colours.Length ? colours[n] : 0;
+                raw.Bgra[i * 4] = (byte)c;
+                raw.Bgra[i * 4 + 1] = (byte)(c >> 8);
+                raw.Bgra[i * 4 + 2] = (byte)(c >> 16);
+                raw.Bgra[i * 4 + 3] = clearZero && Clear(n, art.BitsPerPixel) ? (byte)0 : (byte)255;
+            }
+            return piece switch { 0 => ImportBackground(raw), 2 => ImportCopyright(raw), _ => ImportLogo(raw) };
+        }
+
         /// <summary>Platinum's bottom screen border, or null elsewhere.</summary>
         public RawImage ComposeBottomBorder() =>
             Pt ? ComposeVia(PlatinumTitleMembers.BottomBorder.Ncgr, PlatinumTitleMembers.BottomBorder.Nclr, PlatinumTitleMembers.BottomBorder.Nscr, transparentZero: false) : null;

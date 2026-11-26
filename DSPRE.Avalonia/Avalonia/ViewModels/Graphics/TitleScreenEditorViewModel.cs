@@ -157,6 +157,11 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             return Imported(() => _graphics.ImportCopyright(raw));
         }
 
+        public DSPRE.Graphics.GraphicAssets.Indexed PieceForPainting() => PieceIsImage ? _graphics.PieceForPainting(_pieceIndex) : null;
+
+        public string ImportPainted(int piece, DSPRE.Graphics.GraphicAssets.Indexed art, byte[] pixels, uint[] colours)
+            => Imported(() => _graphics.ImportPainted(piece, art, pixels, colours));
+
         public string ExportLogo(string pngPath) => SavePng(_graphics.ComposeLogo(), pngPath);
         public string ExportBackground(string pngPath) => SavePng(_graphics.ComposeBackground(), pngPath);
         public string ExportCopyright(string pngPath) => SavePng(_graphics.ComposeCopyright(), pngPath);

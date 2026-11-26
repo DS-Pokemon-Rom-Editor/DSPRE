@@ -51,12 +51,29 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             _index = index;
             _palette = palette;
             _paletteBank = paletteBank;
+            _write = WriteToArchive;
             Load();
         }
 
+        /// <summary>Paints art an editor hands in; write returns an error or null.</summary>
+        public GraphicPainterViewModel(string title, GraphicAssets.Indexed art, Func<byte[], uint[], string> write)
+        {
+            _given = art;
+            _givenTitle = title;
+            _write = write;
+            _savedText = "Saved into the editor. Save there to keep it.";
+            Load();
+        }
+
+        private readonly GraphicAssets.Indexed _given;
+        private readonly string _givenTitle;
+        private readonly Func<byte[], uint[], string> _write;
+        private readonly string _savedText = "Saved. Save the ROM to keep it.";
+
         private void Load()
         {
-            _art = GraphicAssets.ReadIndexed(_archive, _index, out string why, paletteIndex: _palette, paletteBank: _paletteBank);
+            string why = null;
+            _art = _given ?? GraphicAssets.ReadIndexed(_archive, _index, out why, paletteIndex: _palette, paletteBank: _paletteBank);
             if (_art == null)
             {
                 Trouble = why ?? "This entry can't be painted.";
@@ -70,17 +87,20 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             BuildSwatches();
             BuildFrames();
             Redraw();
-            string named = null;
-            try { named = _archive.NameOf?.Invoke(_index); } catch (Exception caught) when (AppLogger.Noted("GraphicPainterViewModel.Load", caught)) { }   // an entry without a name keeps the archive's title
-            Title = named == null
-                ? $"{_archive.Title} {_index}"
-                : $"{named} ({_archive.Title} {_index})";
+            Title = _givenTitle ?? ArchiveTitle();
             Explain = "Every pixel holds a number that picks one of the colours below. Changing a colour "
                     + "changes every pixel using it.";
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Explain));
             OnPropertyChanged(nameof(CanPaint));
             RaiseView();
+        }
+
+        private string ArchiveTitle()
+        {
+            string named = null;
+            try { named = _archive.NameOf?.Invoke(_index); } catch (Exception caught) when (AppLogger.Noted("GraphicPainterViewModel.Load", caught)) { }
+            return named == null ? $"{_archive.Title} {_index}" : $"{named} ({_archive.Title} {_index})";
         }
 
         public string Title { get; private set; } = "Paint";
@@ -111,7 +131,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             Frames.Clear();
             if (_art == null) return;
 
-            int fw = _archive.FrameWidth, fh = _archive.FrameHeight;
+            int fw = _archive?.FrameWidth ?? 0, fh = _archive?.FrameHeight ?? 0;
             bool split = fw > 0 && fh > 0 && fw <= _art.Width && fh <= _art.Height
                       && (fw < _art.Width || fh < _art.Height);
             if (split)
@@ -305,7 +325,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public void SaveChanges()
         {
             string err = Save();
-            StatusText = err ?? "Saved. Save the ROM to keep it.";
+            StatusText = err ?? _savedText;
             // The unsaved-changes prompts show a thrown message as the reason the save failed.
             if (err != null) throw new InvalidOperationException(err);
         }
@@ -366,21 +386,22 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         /// <summary>The pixel under the pointer, counted from 0 at the top left of what is shown.</summary>
         public string Pointer { get => _pointer; set => Set(ref _pointer, value); }
 
+        private string WriteToArchive(byte[] pixels, uint[] colours)
+        {
+            string err = GraphicAssets.WriteIndices(_archive, _index, pixels, _art);
+            if (err != null) return err;
+            // Colours are a separate file, written only when changed.
+            if (colours.SequenceEqual(_art.Palette.Take(colours.Length))) return null;
+            string perr = GraphicAssets.WritePalette(_archive, _index, colours, _palette, _paletteBank);
+            return perr == null ? null : "The picture was saved, but the colours weren't: " + perr;
+        }
+
         /// <summary>Writes the painting back into the game. Says why when it cannot, having changed
         /// nothing.</summary>
         public string Save()
         {
             if (_art == null) return Trouble;
-            string err = GraphicAssets.WriteIndices(_archive, _index, _pixels, _art);
-            if (err != null) return err;
-
-            // The colours are a separate file, so they are written separately and only when they changed.
-            if (!_colours.SequenceEqual(_art.Palette.Take(_colours.Length)))
-            {
-                string perr = GraphicAssets.WritePalette(_archive, _index, _colours, _palette, _paletteBank);
-                if (perr != null)
-                    return "The picture was saved, but the colours weren't: " + perr;
-            }
+            if (_write(_pixels, _colours) is string err) return err;
             _undo.Clear();
             OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(UndoHelp));

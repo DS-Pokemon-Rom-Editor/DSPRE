@@ -30,6 +30,19 @@ namespace DSPRE.Avalonia.Views.Graphics
         private async void ImportPiece_Click(object sender, RoutedEventArgs e) =>
             await ImportPngAsync(_vm.PieceIndex switch { 0 => _vm.ImportBackground, 2 => _vm.ImportCopyright, _ => _vm.ImportLogo });
 
+        private async void Paint_Click(object sender, RoutedEventArgs e)
+        {
+            int piece = _vm.PieceIndex;
+            DSPRE.Graphics.GraphicAssets.Indexed art = _vm.PieceForPainting();
+            if (art == null)
+            {
+                await DialogHelper.ShowErrorAsync("This piece couldn't be read for painting.", "Title screen", Owner);
+                return;
+            }
+            AvaloniaEditorLauncher.OpenPainter("Title screen " + _vm.PieceName.ToLowerInvariant(), art,
+                (pixels, colours) => _vm.ImportPainted(piece, art, pixels, colours));
+        }
+
         private async void ExportPiece_Click(object sender, RoutedEventArgs e)
         {
             if (_vm.PieceIndex == 0) await ExportPngAsync(_vm.ExportBackground, "background.png");
