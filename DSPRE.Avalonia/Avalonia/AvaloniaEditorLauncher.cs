@@ -1079,10 +1079,10 @@ namespace DSPRE.Avalonia
             new Views.Battle.BattleMessageEditorView(new ViewModels.Battle.BattleMessageEditorViewModel(trainerId)).ShowManaged();
         }
 
-        /// <summary>Opens the paint window on one drawing; <paramref name="closed"/> runs when it closes, so the caller can redraw.</summary>
         public static void OpenPainter(string title, GraphicAssets.Indexed art, System.Func<byte[], uint[], string> write)
             => new Views.Graphics.GraphicPainterView(new ViewModels.Graphics.GraphicPainterViewModel(title, art, write)).ShowManaged();
 
+        /// <summary>Opens the paint window on one drawing; <paramref name="closed"/> runs when it closes, so the caller can redraw.</summary>
         public static void OpenPainter(GraphicAssets.Archive archive, int member, System.Action closed = null, int palette = -1, int paletteBank = -1)
         {
             Views.Graphics.GraphicPainterView painter = new Views.Graphics.GraphicPainterView(new ViewModels.Graphics.GraphicPainterViewModel(archive, member, palette, paletteBank));
