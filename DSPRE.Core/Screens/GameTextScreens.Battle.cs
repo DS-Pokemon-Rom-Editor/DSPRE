@@ -1,6 +1,7 @@
 using DSPRE.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DSPRE.ROMFiles;
 using static DSPRE.RomInfo;
 
@@ -29,6 +30,10 @@ namespace DSPRE.Screens
             new[] { FightLabel with { Message = ParkBall }, RunLabel },
             new[] { new BattleLabel(Stop, 128, 178, 171, 1) },
         };
+
+        // An empty label gets a zero-width window and stops the battle at that menu.
+        public static IReadOnlyList<int> BattleTouchLabelLines { get; } =
+            BattlePageLabels.SelectMany(page => page).Select(label => label.Message).Distinct().Order().ToArray();
 
         // Tackle, Ember, Water Gun and Vine Whip, as the Fight panel's sample move types, with one PP of each colour.
         private static readonly (int Move, int Type, int Pp, int MaxPp)[] SampleMoves = { (33, 0, 35, 35), (52, 10, 12, 25), (55, 11, 5, 25), (22, 12, 0, 25) };

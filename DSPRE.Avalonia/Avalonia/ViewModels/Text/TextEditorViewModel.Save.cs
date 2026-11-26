@@ -54,6 +54,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public async Task SaveAsync()
         {
             if (_current == null) return;
+            if (!await EmptyBattleLabelsAnsweredAsync()) return;
             if (_managedSource != null) { await SaveToHgEngineSourceAsync(); return; }
             if (_fieldSource?.IsMain == true) { await SaveToGeneratedFieldAsync(); return; }
             if (_generatedSource != null)
@@ -77,6 +78,23 @@ namespace DSPRE.Avalonia.ViewModels.Text
             SaveNotice.Saved(UnsavedChangesDescription);
             StatusText = $"Saved text archive {_current.ID}.";
             AppEvents.RaiseNamesChanged();
+        }
+
+        // One space draws nothing and keeps the battle going.
+        private async Task<bool> EmptyBattleLabelsAnsweredAsync()
+        {
+            if (_current.ID != BattleStringsTextNumber) return true;
+            List<int> empty = GameTextScreens.BattleTouchLabelLines
+                .Where(i => i < _current.Messages.Count && _current.Messages[i].Length == 0).ToList();
+            if (empty.Count == 0) return true;
+            DialogHelper.MsgResult answer = await DialogHelper.AskThreeWayAsync(
+                (empty.Count == 1 ? $"Line {empty[0]} is an empty battle label." : $"Lines {string.Join(", ", empty)} are empty battle labels.")
+                + "\nThe battle freezes at that menu.",
+                "Empty battle label", "Save as a space", "Save empty");
+            if (answer == DialogHelper.MsgResult.Cancel) return false;
+            if (answer == DialogHelper.MsgResult.Yes)
+                foreach (TextLineVM line in Lines.Where(l => empty.Contains(l.Index))) line.Text = " ";
+            return true;
         }
 
         private bool WriteStagedWithSource()
