@@ -575,6 +575,9 @@ namespace DSPRE
         /// <summary>The arm9 addresses of the party menu functions the panel size patch rewrites.</summary>
         public sealed record PartyPanelCodeSites(uint Draw, uint Empty, uint Loader, uint Capture, uint Ticks, uint Step, uint Redraw);
 
+        public enum PartyPanelFunction { Draw, Empty, Loader, Capture, Ticks, Step, Redraw }
+        public sealed record PartyPanelSite(PartyPanelFunction Function, int Offset, ushort Old, Func<ROMFiles.PartyPanelSizePatch.Size, ushort> New);
+
         /// <summary>
         /// The movs r2, #48 that sets the party HP bar length. The colour call's 48 can't change: it's shared with the draw state size.
         /// </summary>
