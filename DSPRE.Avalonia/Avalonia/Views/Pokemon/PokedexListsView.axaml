@@ -14,7 +14,7 @@
       <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
       <controls:UndoRedoButtons/>
       <Button Content="Rebuild sort lists" controls:Icon.Key="reload" Click="Rebuild_Click"
-              ToolTip.Tip="Rebuild every sort list from the current data."/>
+              ToolTip.Tip="From the current data"/>
     </controls:EditorToolbar>
 
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" Margin="8,4"
@@ -36,7 +36,7 @@
               <controls:FusionAutoCompleteBox controls:EditorLink.To="Pokemon" AllowsNone="False"
                                               ItemsSource="{Binding SpeciesNames}" SelectedIndex="{Binding RegionalAdd}"/>
               <Button Grid.Column="2" Content="Add" controls:Icon.Key="addIcon" Click="AddRegional_Click"
-                      ToolTip.Tip="Adds the species after the selected entry"/>
+                      ToolTip.Tip="Adds after the selected entry"/>
               <Button Grid.Column="4" Content="Remove" controls:Icon.Key="deleteIcon" Click="RemoveRegional_Click" IsEnabled="{Binding CanRemoveRegional}"/>
               <Button Grid.Column="6" Content="Up" controls:Icon.Key="arrowup" Click="RaiseRegional_Click" IsEnabled="{Binding CanRaiseRegional}"/>
               <Button Grid.Column="8" Content="Down" controls:Icon.Key="arrowdown" Click="LowerRegional_Click" IsEnabled="{Binding CanLowerRegional}"/>
@@ -68,13 +68,13 @@
               <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6" IsVisible="{Binding ShowsCopyChoice}">
                 <TextBlock Text="Copy" VerticalAlignment="Center"/>
                 <ComboBox ItemsSource="{Binding CopyNames}" SelectedIndex="{Binding CopyIndex}" Width="200"
-                          ToolTip.Tip="Giratina's other forme has its own copy of this list."/>
+                          ToolTip.Tip="Giratina's other forme's own copy"/>
               </StackPanel>
               <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,6,Auto,4,Auto,4,Auto,4,Auto" Margin="0,6,0,0">
                 <controls:FusionAutoCompleteBox controls:EditorLink.To="Pokemon" AllowsNone="False"
                                                 ItemsSource="{Binding SpeciesNames}" SelectedIndex="{Binding EntryAdd}"/>
                 <Button Grid.Column="2" Content="Add" controls:Icon.Key="addIcon" Click="AddEntry_Click"
-                        ToolTip.Tip="Adds the species after the selected entry"/>
+                        ToolTip.Tip="Adds after the selected entry"/>
                 <Button Grid.Column="4" Content="Remove" controls:Icon.Key="deleteIcon" Click="RemoveEntry_Click" IsEnabled="{Binding CanRemoveEntry}"/>
                 <Button Grid.Column="6" Content="Up" controls:Icon.Key="arrowup" Click="RaiseEntry_Click" IsEnabled="{Binding CanRaiseEntry}"/>
                 <Button Grid.Column="8" Content="Down" controls:Icon.Key="arrowdown" Click="LowerEntry_Click" IsEnabled="{Binding CanLowerEntry}"/>

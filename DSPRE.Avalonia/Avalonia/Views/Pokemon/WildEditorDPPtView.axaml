@@ -48,8 +48,8 @@
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemFile_Click"/>
         <Button x:Name="ImportButton" Content="Import…" controls:Icon.Key="import" Click="ImportFile_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="ExportFile_Click"/>
-        <Button Content="Repair all" controls:Icon.Key="wrench" Click="RepairAll_Click" ToolTip.Tip="Reset corrupted fields in every encounter file to defaults"/>
-        <Button x:Name="SlotOddsButton" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Edit the chance of each slot, shared by every encounter file"/>
+        <Button Content="Repair all" controls:Icon.Key="wrench" Click="RepairAll_Click" ToolTip.Tip="Resets corrupted fields in every file"/>
+        <Button x:Name="SlotOddsButton" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Slot chances, shared by every file"/>
     </controls:EditorToolbar>
     <TabControl Margin="10" SelectedIndex="{Binding SelectedTab}">
       <TabItem Header="Walking">
@@ -67,7 +67,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTemplateColumn Width="*" MinWidth="170">
-                <DataGridTemplateColumn.Header><TextBlock Text="Pokémon" ToolTip.Tip="All day, except where Day or Night has its own Pokémon"/></DataGridTemplateColumn.Header>
+                <DataGridTemplateColumn.Header><TextBlock Text="Pokémon" ToolTip.Tip="Used unless Day or Night replaces"/></DataGridTemplateColumn.Header>
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:WildTimeRow">
                     <ContentControl Content="{Binding Main}" ContentTemplate="{StaticResource PokemonEncounterCellTemplate}"/>
@@ -75,7 +75,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTemplateColumn Width="*" MinWidth="170">
-                <DataGridTemplateColumn.Header><TextBlock Text="Day" ToolTip.Tip="Replaces slots 3 and 4 by day and in the evening"/></DataGridTemplateColumn.Header>
+                <DataGridTemplateColumn.Header><TextBlock Text="Day" ToolTip.Tip="Slots 3 and 4 until night"/></DataGridTemplateColumn.Header>
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:WildTimeRow">
                     <ContentControl Content="{Binding Day}" ContentTemplate="{StaticResource PokemonEncounterCellTemplate}"/>
@@ -83,7 +83,7 @@
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
               <DataGridTemplateColumn Width="*" MinWidth="170">
-                <DataGridTemplateColumn.Header><TextBlock Text="Night" ToolTip.Tip="Replaces slots 3 and 4 at night"/></DataGridTemplateColumn.Header>
+                <DataGridTemplateColumn.Header><TextBlock Text="Night" ToolTip.Tip="Slots 3 and 4 at night"/></DataGridTemplateColumn.Header>
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:WildTimeRow">
                     <ContentControl Content="{Binding Night}" ContentTemplate="{StaticResource PokemonEncounterCellTemplate}"/>

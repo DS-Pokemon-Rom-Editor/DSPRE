@@ -22,9 +22,9 @@
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click"/>
         <Button controls:EditorToolbar.Slot="Extra" Content="Screenshot" controls:Icon.Key="cameraIcon" Click="Screenshot_Click"/>
         <Button controls:EditorToolbar.Slot="Add" Content="Fill missing" controls:Icon.Key="addIcon" Click="FillMissing_Click"
-                ToolTip.Tip="Add an empty headbutt file for every header without one"/>
+                ToolTip.Tip="Empty files for headers without one"/>
         <ToggleButton Content="Move trees" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}"
-                      ToolTip.Tip="Click a tree, then drag its handles or use the arrow keys."/>
+                      ToolTip.Tip="Drag handles or use arrow keys"/>
         <TextBlock Text="View" VerticalAlignment="Center"/>
         <Button Content="Top" Click="CamTop_Click" Padding="6,2" ToolTip.Tip="Top-down camera"/>
         <Button Content="Iso" Click="CamIso_Click" Padding="6,2" ToolTip.Tip="Isometric camera"/>
@@ -77,7 +77,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
                   <Button controls:Icon.Key="addIcon" Click="AddTree_Click" IsEnabled="{Binding CanAddTree}"
                           ToolTip.Tip="{Binding AddTreeHelp}" ToolTip.ShowOnDisabled="True" Padding="6,1"/>
-                  <Button controls:Icon.Key="deleteIcon" Click="RemoveTree_Click" ToolTip.Tip="Clear the selected tree (free its slot)" Padding="6,1"/>
+                  <Button controls:Icon.Key="deleteIcon" Click="RemoveTree_Click" ToolTip.Tip="Clears the tree, freeing its slot" Padding="6,1"/>
                 </StackPanel>
                 <TextBlock Text="Trees in group" FontWeight="Bold" VerticalAlignment="Center"/>
               </DockPanel>
@@ -139,7 +139,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
                   <Button controls:Icon.Key="addIcon" Click="AddTree_Click" IsEnabled="{Binding CanAddTree}"
                           ToolTip.Tip="{Binding AddTreeHelp}" ToolTip.ShowOnDisabled="True" Padding="6,1"/>
-                  <Button controls:Icon.Key="deleteIcon" Click="RemoveTree_Click" ToolTip.Tip="Clear the selected tree (free its slot)" Padding="6,1"/>
+                  <Button controls:Icon.Key="deleteIcon" Click="RemoveTree_Click" ToolTip.Tip="Clears the tree, freeing its slot" Padding="6,1"/>
                 </StackPanel>
                 <TextBlock Text="Trees in group" FontWeight="Bold" VerticalAlignment="Center"/>
               </DockPanel>

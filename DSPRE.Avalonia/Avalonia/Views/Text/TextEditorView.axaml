@@ -25,12 +25,12 @@
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click"/>
         <Button Content="Show file" controls:Icon.Key="folder" Click="ShowArchiveFile_Click" ToolTip.Tip="The archive as last saved"/>
-        <Button Content="Open file" controls:Icon.Key="OpenLink" Click="OpenArchiveFile_Click" ToolTip.Tip="Opens it in your system's default program"/>
+        <Button Content="Open file" controls:Icon.Key="OpenLink" Click="OpenArchiveFile_Click" ToolTip.Tip="Opens in the default program"/>
         <CheckBox Content="Hex line numbers" IsChecked="{Binding HexNumbering}" VerticalAlignment="Center"/>
         <CheckBox Content="Message box" IsChecked="{Binding ShowPreview}" VerticalAlignment="Center"
-                  ToolTip.Tip="Show the selected line in the game's message box."/>
+                  ToolTip.Tip="Selected line in the game's box"/>
         <Button Content="Special variables" Click="StrVarHelp_Click"
-                ToolTip.Tip="Codes for names, numbers, line breaks, colour, size, placement and timing"/>
+                ToolTip.Tip="Names, numbers, breaks, colour, size, timing"/>
     </controls:EditorToolbar>
 
     <Border DockPanel.Dock="Top" IsVisible="{Binding HasHgEngineNote}"
@@ -129,8 +129,7 @@
                        TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="Border" VerticalAlignment="Center" FontSize="12"/>
-              <ComboBox Width="110" ItemsSource="{Binding BorderNames}" SelectedIndex="{Binding BorderIndex}"
-                        ToolTip.Tip="Which message box border to draw with."/>
+              <ComboBox Width="110" ItemsSource="{Binding BorderNames}" SelectedIndex="{Binding BorderIndex}"/>
             </StackPanel>
             <Button Content="Next box" Click="PreviewNext_Click" IsEnabled="{Binding HasMoreStops}"/>
           </StackPanel>

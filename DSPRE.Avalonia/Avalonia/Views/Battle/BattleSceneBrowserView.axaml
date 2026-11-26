@@ -20,18 +20,18 @@
           <TextBlock Text="Ground" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
           <ComboBox ItemsSource="{Binding Terrains}" SelectedIndex="{Binding TerrainIndex, Mode=TwoWay}"
                     FontSize="12" Margin="0,0,12,0"
-                    ToolTip.Tip="What the Pokémon stand on. The tile the player stands on picks this, so choose it here."/>
+                    ToolTip.Tip="In game, the tile picks it"/>
           <TextBlock Text="Time" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
           <ComboBox ItemsSource="{Binding TimesOfDay}" SelectedIndex="{Binding TimeOfDay, Mode=TwoWay}"
                     FontSize="12"
-                    ToolTip.Tip="Each set of scenery is painted three ways, for day, evening and night."/>
+                    ToolTip.Tip="Day, evening and night versions"/>
         </WrapPanel>
 
         <WrapPanel x:Name="SceneButtons" Classes="toolbar" Orientation="Horizontal" Margin="12,2,6,2">
           <Button Content="Paint the drawing" controls:Icon.Key="brush" Click="EditDrawing_Click"
-                  ToolTip.Tip="Open this scenery's drawing in All graphics, where it can be painted by hand."/>
+                  ToolTip.Tip="Opens it in All graphics"/>
           <Button Content="Change the colours" controls:Icon.Key="pencil" Click="EditColours_Click"
-                  ToolTip.Tip="Open the colours this scenery uses at the time shown."/>
+                  ToolTip.Tip="Colours for the time shown"/>
         </WrapPanel>
     </controls:EditorToolbar>
 

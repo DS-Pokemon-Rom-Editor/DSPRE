@@ -47,7 +47,7 @@
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
           <TextBlock Text="Go to" Classes="label"/>
           <NumericUpDown Value="{Binding JumpTo}" Minimum="0" Increment="1" Width="110" FormatString="0"
-                         ToolTip.Tip="Jump straight to a sequence by its number"/>
+                         ToolTip.Tip="Sequence number to jump to"/>
         </StackPanel>
         <StackPanel x:Name="SequenceButtons" DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
           <Button Content="Add" controls:Icon.Key="addIcon" Click="AddSequence_Click" FontSize="11" Padding="7,2"/>
@@ -82,7 +82,7 @@
             <TextBlock Text="Back to" Classes="label" Width="56"/>
             <NumericUpDown Value="{Binding LoopStart}" Minimum="1" Maximum="{Binding FrameCount}"
                            Increment="1" Width="110" FormatString="0"
-                           ToolTip.Tip="The frame it returns to. Earlier frames play once on the way in."/>
+                           ToolTip.Tip="Loop frame, earlier ones play once"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="Draws" Classes="label" Width="56"/>
@@ -95,7 +95,7 @@
           <TextBlock Text="Frames" FontWeight="SemiBold" Margin="0,8,0,0"/>
           <CheckBox Content="Change a shared drawing everywhere"
                     IsChecked="{Binding ChangeEverywhere}"
-                    ToolTip.Tip="Off, a change gives this frame its own copy and leaves the others alone"/>
+                    ToolTip.Tip="Off: only this frame changes"/>
         </StackPanel>
         <ScrollViewer>
           <ItemsControl ItemsSource="{Binding Frames}">
@@ -115,7 +115,7 @@
                       <TextBlock Text="Hold" Classes="label" Width="56"/>
                       <NumericUpDown Value="{Binding Delay}" Minimum="0" Increment="1"
                                      Width="110" FormatString="0"
-                                     ToolTip.Tip="In sixtieths of a second. A hold of 0 skips the frame."/>
+                                     ToolTip.Tip="Sixtieths of a second, 0 skips"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanTurn}">
                       <TextBlock Text="Turn" Classes="label" Width="56"/>
@@ -164,7 +164,7 @@
         <Button Content="{Binding PlayLabel}" Click="Play_Click" Width="90"/>
         <CheckBox Content="Inside the Pokétch" IsChecked="{Binding InCasing}"
                   IsVisible="{Binding InPoketch}" VerticalAlignment="Center"
-                  ToolTip.Tip="Draw the sprite in the application's own screen, where a player sees it"/>
+                  ToolTip.Tip="Drawn where the player sees it"/>
         <Button Content="{Binding PoketchAppName}" Click="BackToPoketch_Click"
                 IsVisible="{Binding InPoketch}"
                 ToolTip.Tip="Open this app in Bottom screen"/>

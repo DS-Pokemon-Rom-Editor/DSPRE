@@ -27,7 +27,7 @@
         <Button Content="Add custom entry…" controls:Icon.Key="addIcon" Click="AddEntry_Click" IsEnabled="{Binding CanAddEntry}"
                 ToolTip.Tip="{Binding AddEntryNote}"/>
         <Button Content="Remove selected" controls:Icon.Key="deleteIcon" Click="DeleteEntry_Click" IsEnabled="{Binding CanDeleteSelected}"
-                IsVisible="{Binding IsExpansionApplied}" ToolTip.Tip="Only entries you added"/>
+                IsVisible="{Binding IsExpansionApplied}" ToolTip.Tip="Only added entries"/>
       </StackPanel>
       <TextBlock Text="{Binding ModifiedCount}" Foreground="{DynamicResource Editor.Bad}" FontSize="12"/>
   </controls:EditorToolbar>
@@ -88,15 +88,14 @@
             <TextBlock Text="Display" FontWeight="SemiBold" ToolTip.Tip="Render state"/>
             <TextBlock Text="Draw type" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <ComboBox ItemsSource="{Binding DrawTypeOptions}" SelectedIndex="{Binding DrawTypeIndex}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Not drawn, a flat sprite or a 3D model."/>
+                      ToolTip.Tip="None, flat sprite or 3D model"/>
             <TextBlock Text="Shadow" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <ComboBox ItemsSource="{Binding ShadowTypeOptions}" SelectedIndex="{Binding ShadowTypeIndex}" HorizontalAlignment="Stretch"/>
             <TextBlock Text="Footmark" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <ComboBox ItemsSource="{Binding FootmarkTypeOptions}" SelectedIndex="{Binding FootmarkTypeIndex}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Footprints left when walking or cycling on sand."/>
+                      ToolTip.Tip="Footprints on sand"/>
             <TextBlock Text="Reflection" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
-            <ComboBox ItemsSource="{Binding ReflectTypeOptions}" SelectedIndex="{Binding ReflectTypeIndex}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Whether this overworld shows a water reflection."/>
+            <ComboBox ItemsSource="{Binding ReflectTypeOptions}" SelectedIndex="{Binding ReflectTypeIndex}" HorizontalAlignment="Stretch"/>
           </StackPanel>
           <TextBlock Text="No display settings" FontSize="12" FontStyle="Italic"
                      Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"
@@ -104,7 +103,7 @@
 
           <StackPanel Spacing="4" IsVisible="{Binding IsExpansionApplied}">
             <TextBlock Text="Copied settings (read-only)" FontWeight="SemiBold"
-                       ToolTip.Tip="What this entry copied from another one."/>
+                       ToolTip.Tip="Copied from another entry"/>
             <TextBlock Text="{Binding RendererInfoText, StringFormat='Renderer row: {0}'}" FontSize="11" FontFamily="{StaticResource CodeFont}" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding AnimationInfoText, StringFormat='Animation row: {0}'}" FontSize="11" FontFamily="{StaticResource CodeFont}" TextWrapping="Wrap"/>
           </StackPanel>

@@ -29,7 +29,8 @@
         <Button x:Name="SaveButton" Content="Save" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
-        <Button x:Name="SpriteButtons" Content="Import PNG…" controls:Icon.Key="import" Click="Import_Click" ToolTip.Tip="Colours must match the palette. Export first for a template."/>
+        <Button x:Name="SpriteButtons" Content="Import PNG…" controls:Icon.Key="import" Click="Import_Click" ToolTip.Tip="Colours must match the palette"/>
+        <controls:HelpTip controls:EditorToolbar.Slot="Import" VerticalAlignment="Center" Text="Colours must match the palette. Export first for a template."/>
         <Button Content="Export PNG…" controls:Icon.Key="export" Click="Export_Click"/>
         <Button Content="Export sheet…" controls:Icon.Key="export" Click="ExportSheet_Click" IsVisible="{Binding CanUseSheets}"/>
         <Button Content="Import sheet…" controls:Icon.Key="import" Click="ImportSheet_Click" IsVisible="{Binding CanUseSheets}"/>
@@ -66,7 +67,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasLinkedSets}">
               <TextBlock Text="{Binding SelectedSetLabel, StringFormat='Painting: {0}'}" VerticalAlignment="Center"/>
               <Button Content="Copy frame to other set" controls:Icon.Key="copy" Click="CopyFrameToOtherSet_Click"
-                      ToolTip.Tip="Paints this frame over the same frame of the other set"/>
+                      ToolTip.Tip="Overwrites that set's same frame"/>
             </StackPanel>
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" MinHeight="84">
               <ItemsControl ItemsSource="{Binding FrameThumbnails}">
@@ -98,14 +99,14 @@
               <RadioButton GroupName="Tool" Content="Pencil" IsChecked="{Binding IsPencil}"/>
               <RadioButton GroupName="Tool" Content="Eyedropper" IsChecked="{Binding IsEyedropper}"/>
               <WrapPanel ItemSpacing="4" LineSpacing="4" Margin="0,4,0,0">
-                <Button Content="Zoom out" Click="ZoomOut_Click" IsEnabled="{Binding CanZoomOut}" ToolTip.Tip="Ctrl and the mouse wheel zoom too"/>
-                <Button Content="Zoom in" Click="ZoomIn_Click" IsEnabled="{Binding CanZoomIn}" ToolTip.Tip="Ctrl and the mouse wheel zoom too"/>
+                <Button Content="Zoom out" Click="ZoomOut_Click" IsEnabled="{Binding CanZoomOut}" ToolTip.Tip="Ctrl+wheel zooms too"/>
+                <Button Content="Zoom in" Click="ZoomIn_Click" IsEnabled="{Binding CanZoomIn}" ToolTip.Tip="Ctrl+wheel zooms too"/>
               </WrapPanel>
               <CheckBox Content="Pixel grid" IsChecked="{Binding ShowGrid, Mode=TwoWay}"/>
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Top" Spacing="4">
-              <TextBlock Text="Palette" FontWeight="SemiBold" ToolTip.Tip="Shows the palette of the part last painted."/>
+              <TextBlock Text="Palette" FontWeight="SemiBold" ToolTip.Tip="For the last painted part"/>
               <Button Content="Edit colour" controls:Icon.Key="pencil" Click="EditColour_Click" HorizontalAlignment="Left"/>
             </StackPanel>
 
