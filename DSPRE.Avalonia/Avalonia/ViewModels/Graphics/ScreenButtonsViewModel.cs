@@ -415,8 +415,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             try
             {
                 if (_buttons.WhyNotWrite(_pending.Read(_tables)) is string why) throw new InvalidOperationException(why);
-                _pending.Save();
-                AfterSave?.Invoke();
             }
             catch (Exception e)
             {
@@ -424,6 +422,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 await DialogHelper.ShowErrorAsync("The buttons weren't saved:\n" + e.Message, Title + " error");
                 return false;
             }
+            if (!DialogHelper.TrySave(_pending.Save, UnsavedChangesDescription)) return false;
+            AfterSave?.Invoke();
             Raise(nameof(HasUnsavedChanges));
             SaveNotice.Saved(UnsavedChangesDescription);
             return true;

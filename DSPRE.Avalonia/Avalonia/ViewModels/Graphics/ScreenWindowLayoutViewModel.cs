@@ -328,7 +328,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                     throw new InvalidOperationException(menuWhy);
                 if (_buttons != null && _buttons.Buttons.WhyNotWrite(_pending.Read(_buttons.Tables)) is string buttonsWhy)
                     throw new InvalidOperationException(buttonsWhy);
-                _pending.Save();
             }
             catch (Exception e)
             {
@@ -336,6 +335,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 await DialogHelper.ShowErrorAsync("The window layout wasn't saved:\n" + e.Message, Title + " error");
                 return false;
             }
+            if (!DialogHelper.TrySave(_pending.Save, UnsavedChangesDescription)) return false;
             _savedLayout = null;
             _savedSize = _panels?.Size;
             _savedPtStrip = _ptStrip;
