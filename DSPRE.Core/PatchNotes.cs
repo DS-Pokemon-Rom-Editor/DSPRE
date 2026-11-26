@@ -71,7 +71,7 @@ namespace DSPRE
             ["punchingMovesExpanded"] =
                 "What it does\n" +
                 "The battle code keeps the moves Iron Fist boosts as a list of 15 in its overlay. This moves the list into " +
-                "the expanded ARM9 area with room for 64 and points the code at it; the Move data editor changes the " +
+                "the expanded ARM9 area with room for 64 and points the code at it. The Move data editor changes the " +
                 "list only once it is here.\n\n" +
                 "Where to edit\n" +
                 "The Move data editor's Ability based group: tick Punching on a move.\n\n" +
@@ -112,7 +112,7 @@ namespace DSPRE
             ["soundMovesExpanded"] =
                 "What it does\n" +
                 "The battle code keeps the moves Soundproof blocks as a list of 12 in its overlay. This moves the list into " +
-                "the expanded ARM9 area with room for 64 and points the code at it; the Move data editor changes the " +
+                "the expanded ARM9 area with room for 64 and points the code at it. The Move data editor changes the " +
                 "list only once it is here.\n\n" +
                 "Where to edit\n" +
                 "The Move data editor's Ability based group: tick Sound on a move.\n\n" +
@@ -229,7 +229,7 @@ namespace DSPRE
                 "The Screens editor's Party layout: the panel size, the HP bar strip and where each panel sits. Rebuild panel art, " +
                 "Clear background and Rebuild cursor frame redraw the art for the new size.\n\n" +
                 "Good to know\n" +
-                "The old panel art doesn't fit a new size, so rebuild it or draw your own.\n\n" +
+                "The old panel art doesn't fit a new size, so rebuild it or draw new art.\n\n" +
                 "Requirements\n" +
                 "Platinum, HeartGold or SoulSilver, any language. No ARM9 expansion or synthetic overlay. Not compatible with hg-engine.",
             ["bottomPalettes"] =
@@ -309,7 +309,7 @@ namespace DSPRE
                 "Not compatible with hg-engine.",
             ["fightIcon"] =
                 "What it does\n" +
-                "Lets you move, resize, rotate and flip the Pokémon icon beside FIGHT. The icon no longer follows the FIGHT text, and the second Pokémon's icon in a double battle has a separate spot.\n\n" +
+                "The Pokémon icon beside FIGHT can be moved, resized, rotated and flipped. The icon no longer follows the FIGHT text, and the second Pokémon's icon in a double battle has a separate spot.\n\n" +
                 "Where to edit\n" +
                 "The Screens editor's Battle screen, on the Command page of the Layout tab.\n\n" +
                 "Good to know\n" +
@@ -318,8 +318,8 @@ namespace DSPRE
                 "Platinum, HeartGold or SoulSilver, except Japanese. Not compatible with hg-engine.",
             ["buttonFrames"] =
                 "What it does\n" +
-                "Lets you import art onto the battle Command buttons. Each button press gets its own frames, so the tiles the game kept for pressed buttons are free for the art. " +
-                "A pressed button shows your art plus what the game draws for the press.\n\n" +
+                "Art can be imported onto the battle Command buttons. Each button press gets its own frames, so the tiles the game kept for pressed buttons are free for the art. " +
+                "A pressed button shows the imported art plus what the game draws for the press.\n\n" +
                 "Where to edit\n" +
                 "The Screens editor's Battle screen: Command buttons for the art and the Press tab for each press frame.\n\n" +
                 "Requirements\n" +
@@ -378,11 +378,11 @@ namespace DSPRE
             ["trainerClassTablesExpanded"] = ("The ARM9's gender table pointer and overlay 16's prize money table pointer are moved to the new tables.",
                 "Two blocks of 288 bytes in the synthetic overlay, room for 256 classes each.",
                 "the ARM9, overlay 16 and the synthetic overlay"),
-            ["trainerEncounterBgmRepointed"] = ("The ARM9's two pointers to the eye-contact music table are moved to the new table; giving a class music raises the entry count byte.",
+            ["trainerEncounterBgmRepointed"] = ("The ARM9's two pointers to the eye-contact music table are moved to the new table. Giving a class music raises the entry count byte.",
                 "About 1 KB in the synthetic overlay, room for an entry per class.",
                 "the ARM9 and the synthetic overlay"),
             ["dynamicHeaders"] = ("The ARM9 stops reading its built-in header table: its references are rewritten so headers are loaded one at a time from a NARC (a/0/5/0 in HeartGold and SoulSilver, debug/cb_edit/d_test.narc in Platinum).",
-                "No synthetic overlay space; the headers move into that NARC.",
+                "No synthetic overlay space. The headers move into that NARC.",
                 "the ARM9"),
             ["matrix"] = ("A few ARM9 instructions are changed so matrix 0 can be up to twice its size.",
                 "None.",
@@ -408,13 +408,13 @@ namespace DSPRE
             ["evolutionSlots"] = ("Four single-byte numbers in the ARM9's evolution check: its buffer size and the three slot loops. Every evolution file is padded with empty slots.",
                 "None. Each evolution file grows from 44 to 252 bytes.",
                 "the ARM9; the evolution files are copied to backups/evolutions in the project"),
-            ["typeChartExpanded"] = ("The battle overlay's pointers to the chart and Conversion 2's count are moved to the new chart; in Diamond, Pearl and Platinum the Pokétch's copy is rewritten.",
+            ["typeChartExpanded"] = ("The battle overlay's pointers to the chart and Conversion 2's count are moved to the new chart. In Diamond, Pearl and Platinum the Pokétch's copy is rewritten.",
                 "About 800 bytes in the synthetic overlay, room for 253 matchups.",
                 "the battle overlay and the synthetic overlay"),
-            ["swarmTableExpanded"] = ("The swarm code's table pointers and row count are moved to the new table; saving with more or fewer rows changes the count byte.",
+            ["swarmTableExpanded"] = ("The swarm code's table pointers and row count are moved to the new table. Saving with more or fewer rows changes the count byte.",
                 "About 1 KB in the synthetic overlay, room for 255 rows.",
                 "the code file holding the swarm code and the synthetic overlay"),
-            ["bpShopExpanded"] = ("The ARM9's two counter list pointers and overlay 7's price lookup are moved to the new lists; saving changes the price count byte.",
+            ["bpShopExpanded"] = ("The ARM9's two counter list pointers and overlay 7's price lookup are moved to the new lists. Saving changes the price count byte.",
                 "About 2 KB in the synthetic overlay, room for 255 items on each counter.",
                 "the ARM9, overlay 7 and the synthetic overlay"),
             ["pickupSlots"] = ("The Pickup code's range clamp becomes a multiply, and its two item list pointers are moved to the new tables.",
@@ -435,7 +435,7 @@ namespace DSPRE
             ["screenPositions"] = ("Where the game uses one register for two values, the two instructions become a call to a short routine that sets each value separately. Platinum's Options title and entries get their own x in place of a copy of the layer number.",
                 "A few bytes in the synthetic overlay for each window.",
                 "the ARM9 (Platinum), the overlays with each window's code and the synthetic overlay"),
-            ["bannerPosition"] = ("Rewrites 14 instructions in the banner's window function to use the column and row you set instead of 0.",
+            ["bannerPosition"] = ("Rewrites 14 instructions in the banner's window function to use the column and row set in the editor instead of 0.",
                 "No additional space or synthetic overlay.",
                 "the banner's overlay"),
             ["partyPanelSize"] = ("Changes the 16 by 6 panel size in place in seven of the ARM9's party menu functions: 76 instructions on HeartGold and SoulSilver, 83 on Platinum.",
@@ -462,7 +462,7 @@ namespace DSPRE
             ["partyFonts"] = ("The party menu prints its names, and the line under them, through the patch's routine.",
                 "About 1.1 KB in the synthetic overlay, with a font table that has room for every party menu window.",
                 "the ARM9 and the synthetic overlay"),
-            ["hpBarText"] = ("Six calls and twelve copies in the battle overlay (overlay 12 in HeartGold and SoulSilver, 16 in Platinum; five calls and eleven copies in overlay 11 in Diamond) go through the patch's routine.",
+            ["hpBarText"] = ("Six calls and twelve copies in the battle overlay go through the patch's routine: overlay 12 in HeartGold and SoulSilver, 16 in Platinum. Diamond has five calls and eleven copies in overlay 11.",
                 "140 bytes in the synthetic overlay.",
                 "the battle overlay and the synthetic overlay"),
             ["fieldMenuColours"] = ("Overlay 27's colour routines and the menu's exit check change, and the button palette file grows.",
@@ -474,7 +474,7 @@ namespace DSPRE
             ["buttonFrames"] = ("The battle overlay's press loop, buffer sizes and press tables change, and the touch screen files grow.",
                 "No additional space or synthetic overlay.",
                 "the battle overlay"),
-            ["martsExpanded"] = ("The ARM9's common mart pointer and specialty mart pointer table are moved to the new layout; saving changes the common mart's count byte.",
+            ["martsExpanded"] = ("The ARM9's common mart pointer and specialty mart pointer table are moved to the new layout. Saving changes the common mart's count byte.",
                 "About 8.7 KB in the synthetic overlay, room for 64 marts of 64 items.",
                 "the ARM9 and the synthetic overlay"),
         };

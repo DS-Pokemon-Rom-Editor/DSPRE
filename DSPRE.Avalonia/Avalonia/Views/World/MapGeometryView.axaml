@@ -54,7 +54,7 @@
         <StackPanel Spacing="4">
           <TextBlock Text="{Binding TerrainNote}" TextWrapping="Wrap"
                      Foreground="{DynamicResource Editor.Subtle}"/>
-          <CheckBox Content="Show plates" IsChecked="{Binding ShowPlates}" ToolTip.Tip="The terrain surfaces the player walks on"/>
+          <CheckBox Content="Show plates" IsChecked="{Binding ShowPlates}" ToolTip.Tip="Surfaces the player walks on"/>
           <StackPanel IsVisible="{Binding ShowPlates}" Spacing="3" Margin="22,0,0,4">
             <ItemsControl ItemsSource="{Binding PlateLegend}" ToolTip.Tip="Plate height in tiles">
               <ItemsControl.ItemsPanel>
@@ -68,10 +68,10 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="Stripes: slope · gold edge: kept · white edge: picked" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Editor.Subtle}"/>
+            <TextBlock Text="Stripes slope, gold kept, white picked" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Editor.Subtle}"/>
           </StackPanel>
           <Button Content="Propose plates" HorizontalAlignment="Stretch" Click="Terrain_Click"
-                  IsVisible="{Binding !HasProposal}" ToolTip.Tip="Where faces changed; your plates are kept"/>
+                  IsVisible="{Binding !HasProposal}" ToolTip.Tip="Where faces changed, plates kept"/>
           <CheckBox Content="Whole map" IsChecked="{Binding ProposeWholeMap}" IsVisible="{Binding !HasProposal}"/>
           <UniformGrid Columns="2" IsVisible="{Binding HasProposal}">
             <Button Content="Use" Click="UseProposal_Click" Margin="0,0,2,0"/>

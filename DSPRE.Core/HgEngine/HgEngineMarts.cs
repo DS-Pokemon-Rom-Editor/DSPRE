@@ -79,7 +79,7 @@ namespace DSPRE.HgEngine
             if ((error = Parse(text, items, order, out List<(int Item, int Badges)> oldBadge, out List<Specialty> oldSpecialty, out CDeclaration badgeDecl, out List<CDeclaration> arrays)) != null) return false;
             if (HgEngineLoadedEntries.ChangedOutside(Path(SourceRelPath), LoadedKey, ListsText(oldBadge, oldSpecialty.Select(s => (IReadOnlyList<int>)s.Items))))
             { error = HgEngineLoadedEntries.ConflictMessage(System.IO.Path.GetFileName(SourceRelPath), new[] { "The mart lists" }); return false; }
-            if (specialty.Count != oldSpecialty.Count) { error = "hg-engine's specialty marts are fixed slots; their number can't change."; return false; }
+            if (specialty.Count != oldSpecialty.Count) { error = "hg-engine's specialty marts are fixed slots. Their number can't change."; return false; }
             if (badgeMart.Count > BadgeMartLimit) { error = $"The badge mart can list at most {BadgeMartLimit} items."; return false; }
             string Name(int item, string kept) => kept != null && Value(kept, items) == item ? kept
                 : items.TryGetNameWithPrefix(item, "ITEM_", out string n) ? n : item.ToString();

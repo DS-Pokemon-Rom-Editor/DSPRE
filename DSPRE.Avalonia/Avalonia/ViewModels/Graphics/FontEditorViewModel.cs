@@ -603,7 +603,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 ? "That entry isn't a font."
                 : $"{_font.GlyphCount} letters, up to {_font.MaxWidth} by {_font.Height}, "
                   + $"{1 << _font.BitsPerPixel} shades. {mapped} of them have a character in this ROM's "
-                  + "character map; the rest are kana and symbols it doesn't use."
+                  + "character map. The rest are kana and symbols it doesn't use."
                   + (FontsFull ? $" All {ExtraFontsPatch.FontCount} fonts are in use." : "");
             RaiseGlyph();
             // Steps hold pixels of the font that was open; undoing one here would paint them into this one.
@@ -612,33 +612,27 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             RaiseAdding();
         }
 
-        // The character map turns letters into picture numbers; the reverse is a search, so it runs once
-        // per font load, not per letter.
-        private static Dictionary<int, string> _lettersByGlyph;
-        private static string LetterFor(int glyph)
+        // Built again until the character map has loaded, else every letter is blank.
+        private static readonly PerLoad<Dictionary<int, string>> LettersByGlyph = new(BuildLetters, retryNull: true);
+
+        private static Dictionary<int, string> BuildLetters()
         {
-            // Only keep it once there is something to keep. The character map loads on first use, so
-            // building this too early once left every letter blank for the rest of the session.
-            if (_lettersByGlyph == null || _lettersByGlyph.Count == 0)
+            Dictionary<int, string> built = new Dictionary<int, string>();
+            try
             {
-                Dictionary<int, string> built = new Dictionary<int, string>();
-                try
-                {
-                    if (FieldFontCharacters.Ready)
-                        for (char c = ' '; c < char.MaxValue; c++)
-                        {
-                            int g = FieldFontCharacters.GlyphFor(c);
-                            if (g >= 0 && !built.ContainsKey(g)) built[g] = c.ToString();
-                        }
-                }
-                catch (Exception ex) { AppLogger.Warn("Font editor: letters by glyph: " + ex.Message); }
-                if (built.Count > 0) _lettersByGlyph = built;
-                else return "";
+                if (FieldFontCharacters.Ready)
+                    for (char c = ' '; c < char.MaxValue; c++)
+                    {
+                        int g = FieldFontCharacters.GlyphFor(c);
+                        if (g >= 0 && !built.ContainsKey(g)) built[g] = c.ToString();
+                    }
             }
-            return _lettersByGlyph.TryGetValue(glyph, out string s) ? s : "";
+            catch (Exception ex) { AppLogger.Warn("Font editor: letters by glyph: " + ex.Message); }
+            return built.Count > 0 ? built : null;
         }
 
-        static FontEditorViewModel() => ProjectSession.ClearOnLoad(() => _lettersByGlyph = null);
+        private static string LetterFor(int glyph) =>
+            LettersByGlyph.Value is Dictionary<int, string> letters && letters.TryGetValue(glyph, out string s) ? s : "";
 
         private void RaiseGlyph()
         {

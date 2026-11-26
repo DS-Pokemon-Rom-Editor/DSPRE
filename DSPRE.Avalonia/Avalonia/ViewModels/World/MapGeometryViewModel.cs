@@ -771,7 +771,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             Remember();
             _map.ImportTerrain(made);
             int blocked = BdhcBuild.BlockUngrounded(_map.Bdhc, _map.Collisions);
-            if (blocked > 0) Note = $"Terrain rebuilt; blocked {Plural.Of(blocked, "square")} with no ground.";
+            if (blocked > 0) Note = $"Terrain rebuilt, blocked {Plural.Of(blocked, "square")} with no ground.";
             Dirty = true;
             Warning = null;
             CheckTerrain();

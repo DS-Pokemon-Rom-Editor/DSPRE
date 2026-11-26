@@ -375,7 +375,7 @@ namespace DSPRE.Graphics
             }
             if (differ == 0) return null;
             return $"That PNG's colours differ from this entry's palette for {differ} of the {counted} colours it uses. "
-                 + "Only the pixel numbers were taken; the colours stay as the palette entry has them.";
+                 + "Only the pixel numbers were taken.";
         }
 
         /// <summary>Says this entry is not one of the assembled kinds, so the ordinary path should run.</summary>

@@ -16,10 +16,10 @@
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
         <Button Content="Add…" controls:Icon.Key="addIcon" Click="AddTrainerClass_Click"
-                ToolTip.Tip="Needs English Platinum or an hg-engine checkout."
+                ToolTip.Tip="English Platinum or hg-engine only"
                 IsEnabled="{Binding CanOfferAddClass}" IsVisible="{Binding !ShowClassCopy}"/>
         <Button controls:EditorToolbar.Slot="Add" Content="Duplicate" controls:Icon.Key="copy" Click="CopyClass_Click" IsVisible="{Binding ShowClassCopy}"
-                ToolTip.Tip="Add a copy of the selected class at the end"/>
+                ToolTip.Tip="Copies the class to the end"/>
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemoveLastClass_Click" IsVisible="{Binding ShowClassCopy}"/>
     </controls:EditorToolbar>
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}"
@@ -31,7 +31,7 @@
       <DockPanel Grid.Column="0" Margin="4">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
           <TextBox Text="{Binding ClassList.Filter}" PlaceholderText="Search classes"
-                   ToolTip.Tip="Name or number. Close spellings count when nothing matches exactly."/>
+                   ToolTip.Tip="Name or number"/>
           <CheckBox Grid.Column="1" Content="Fuzzy" IsChecked="{Binding ClassList.Fuzzy}" Margin="6,0,0,0" VerticalAlignment="Center"
                     ToolTip.Tip="Always include close spellings"/>
         </Grid>
@@ -61,7 +61,7 @@
           </Grid>
 
           <StackPanel Spacing="2" IsVisible="{Binding ShowGender}">
-            <TextBlock Text="Gender" ToolTip.Tip="Affects the natures of the class's Pokémon."/>
+            <TextBlock Text="Gender" ToolTip.Tip="Decides the party's natures"/>
             <ComboBox SelectedIndex="{Binding GenderIndex}" HorizontalAlignment="Stretch">
               <ComboBoxItem>Male</ComboBoxItem>
               <ComboBoxItem>Female</ComboBoxItem>
@@ -69,13 +69,16 @@
           </StackPanel>
 
           <StackPanel Spacing="2" IsVisible="{Binding ShowPrizeMul}">
-            <TextBlock Text="Prize money multiplier" ToolTip.Tip="Prize money: last Pokémon's level × 4 × this, doubled in double battles and by Amulet Coin"/>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Text="Prize money multiplier" ToolTip.Tip="Last level × 4 × this"/>
+              <controls:HelpTip Margin="0,-3,0,0" Text="Prize money: last Pokémon's level × 4 × this, doubled in double battles and by Amulet Coin"/>
+            </StackPanel>
             <NumericUpDown Minimum="0" Maximum="255" Increment="1" Value="{Binding PrizeMultiplier}"/>
           </StackPanel>
 
           <StackPanel Spacing="2" IsEnabled="{Binding MusicEnabled}">
             <TextBlock Text="Eye-contact music"
-                       ToolTip.Tip="Plays when a trainer of this class spots the player."/>
+                       ToolTip.Tip="Plays when spotting the player"/>
             <StackPanel Orientation="Horizontal" Spacing="4">
               <controls:FusionAutoCompleteBox Width="260" ItemsSource="{Binding MusicNames.Names}" SelectedIndex="{Binding MusicMainIndex}" PlaceholderText="Unnamed track"/>
               <NumericUpDown Width="110" Minimum="0" Maximum="65535" Increment="1" Value="{Binding MusicMain}"/>

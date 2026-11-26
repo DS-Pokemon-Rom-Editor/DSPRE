@@ -66,7 +66,14 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         public string Search
         {
             get => _search;
-            set { _search = value ?? ""; OnPropertyChanged(); foreach (PatchTabViewModel tab in Tabs) tab.Filter(_search); }
+            set
+            {
+                _search = value ?? ""; OnPropertyChanged();
+                foreach (PatchTabViewModel tab in Tabs) tab.Filter(_search);
+                if (SelectedTab >= 0 && SelectedTab < Tabs.Count && Tabs[SelectedTab].Rows.Count > 0) return;
+                int first = Tabs.ToList().FindIndex(t => t.Rows.Count > 0);
+                if (first >= 0) SelectedTab = first;
+            }
         }
 
         private int _selectedTab;

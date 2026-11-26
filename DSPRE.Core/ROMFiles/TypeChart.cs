@@ -269,7 +269,7 @@ namespace DSPRE.ROMFiles
         public string Problem()
         {
             if (Matchups.Count > MaxMatchups) return $"The chart has room for {MaxMatchups} matchups; {Matchups.Count} are set.";
-            if (Matchups.Any(m => m.Tenths == Neutral)) return "A neutral matchup is listed; remove it instead.";
+            if (Matchups.Any(m => m.Tenths == Neutral)) return "A neutral matchup is listed. Remove it instead.";
             return null;
         }
 

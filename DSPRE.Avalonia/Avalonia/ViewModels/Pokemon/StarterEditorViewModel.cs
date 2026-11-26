@@ -168,7 +168,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                     ? $"script file {file}, script {number}"
                     : $"script file {file}";
                 return "The starter's held item and level are set by the GivePokemon command in "
-                     + where + ". Edit them there; this editor only changes the species.";
+                     + where + ". Edit them there. This editor only changes the species.";
             }
         }
 

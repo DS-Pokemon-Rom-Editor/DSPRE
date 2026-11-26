@@ -195,7 +195,7 @@ namespace DSPRE.Avalonia.ViewModels.Items
         public bool HasProblem => Problem.Length > 0;
 
         public string Warning => _shop?.RightHasNonTm == true
-            ? "The TM counter names the move a TM teaches when you buy it; other items there show a wrong move name." : "";
+            ? "The TM counter names the move a bought TM teaches. Other items there show a wrong move name." : "";
         public bool HasWarning => Warning.Length > 0;
 
         private void Changed()

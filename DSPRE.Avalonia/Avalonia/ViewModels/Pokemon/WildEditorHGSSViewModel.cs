@@ -298,7 +298,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 };
             for (int i = 0; i < SurfRows.Count; i++) (SurfRows[i].Note, SurfRows[i].NoteTip) = i == 0 ? ("Swarm", Swarm) : (null, null);
             for (int i = 0; i < OldRodRows.Count; i++) (OldRodRows[i].Note, OldRodRows[i].NoteTip) = i == 2 ? ("Swarm", Swarm) : (null, null);
-            const string Night = "At night the night fishing Pokémon replaces this slot; a swarm here wins over it.";
+            const string Night = "At night the night fishing Pokémon replaces this slot. A swarm here wins over it.";
             for (int i = 0; i < GoodRodRows.Count; i++)
                 (GoodRodRows[i].Note, GoodRodRows[i].NoteTip) = i == 3 ? ("Night swarm", Night) : i == 0 || i == 2 ? ("Swarm", Swarm) : (null, null);
             for (int i = 0; i < SuperRodRows.Count; i++)

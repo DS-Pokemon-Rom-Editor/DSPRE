@@ -70,7 +70,7 @@ namespace DSPRE.ROMFiles
                 if (!countsAgree)
                 {
                     error = "The trainer class data sets have different sizes (" + state.CountSummary +
-                        "). Copying and removing classes is disabled; nothing was repaired.";
+                        "). Copying and removing classes is disabled. Nothing was repaired.";
                     return false;
                 }
                 return true;

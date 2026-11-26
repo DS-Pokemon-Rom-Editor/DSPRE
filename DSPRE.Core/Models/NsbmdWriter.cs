@@ -54,7 +54,7 @@ namespace DSPRE.Models
             while ((lo / (1 << shift) < Lowest || hi / (1 << shift) > Highest) && shift < 20) shift++;
             float posScale = 1 << shift;
             if (shift > 0)
-                r.Notes.Add($"Coordinates too large for DS fixed point; scaled by 1/{posScale:0}.");
+                r.Notes.Add($"Coordinates too large for DS fixed point, scaled by 1/{posScale:0}.");
 
             bool lit = mesh.Normals.Count > 0;
             if (!lit)

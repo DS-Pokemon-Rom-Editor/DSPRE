@@ -47,7 +47,7 @@
         </TextBox>
         <StackPanel x:Name="AudioActions" Orientation="Horizontal" Spacing="6">
           <Button Content="Export WAV…" controls:Icon.Key="export" Click="Export_Click" IsEnabled="{Binding CanPlay}"
-                  ToolTip.Tip="Save as a WAV, as it sounds when played."/>
+                  ToolTip.Tip="WAV as it sounds played"/>
           <Button Content="Export MIDI…" controls:Icon.Key="export" Click="ExportMidi_Click" IsEnabled="{Binding CanSaveMidi}"
                   ToolTip.Tip="{Binding SaveMidiHelp}"/>
           <Button Content="Export SoundFont…" controls:Icon.Key="export" Click="ExportSoundFont_Click"
@@ -72,15 +72,15 @@
           <views:WaveformView x:Name="Wave"
                               WaveBrush="{DynamicResource Editor.Subtle}"
                               PointerPressed="Wave_PointerPressed"
-                              ToolTip.Tip="The two channels, loudest to quietest. Click anywhere to play from there."/>
+                              ToolTip.Tip="Click to play from there"/>
         </Border>
 
         <Grid x:Name="PlayBar" ColumnDefinitions="Auto,6,Auto,10,Auto,12,Auto,*">
           <Button Grid.Column="0" Content="Play" controls:Icon.Key="play" Click="Play_Click" MinWidth="86" IsEnabled="{Binding CanPlay}"
-                  ToolTip.Tip="Space plays or stops, Enter plays from the start"/>
+                  ToolTip.Tip="Space plays, Enter restarts"/>
           <Button Grid.Column="2" x:Name="StopButton" Content="Stop" controls:Icon.Key="stop" Click="Stop_Click" MinWidth="86" IsEnabled="False"/>
           <CheckBox Grid.Column="4" x:Name="LoopBox" Content="Loop"
-                    ToolTip.Tip="Keep playing it round until you press Stop."/>
+                    ToolTip.Tip="Repeats until Stop"/>
           <TextBlock Grid.Column="6" x:Name="TimeText" Text="0:00.0 / 0:00.0" VerticalAlignment="Center"
                      FontFamily="{StaticResource CodeFont}" FontSize="12"
                      Foreground="{DynamicResource Editor.Subtle}"/>
@@ -134,7 +134,7 @@
         </DockPanel>
       </TabItem>
       <TabItem Header="Sounds"
-               ToolTip.Tip="The sounds music and sound effects are made of.">
+               ToolTip.Tip="Building blocks of music and effects">
         <TreeView ItemsSource="{Binding SoundSets}" SelectedItem="{Binding SelectedSoundNode, Mode=TwoWay}"
                   DoubleTapped="List_DoubleTapped">
           <TreeView.DataTemplates>

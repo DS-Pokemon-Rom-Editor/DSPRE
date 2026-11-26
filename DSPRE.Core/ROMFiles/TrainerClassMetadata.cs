@@ -587,7 +587,7 @@ namespace DSPRE.ROMFiles
                 if (record.Length != RecordLength)
                 {
                     error = "Trainer-class metadata record " + classId + " is " + record.Length +
-                        " bytes; expected " + RecordLength + ".";
+                        " bytes, expected " + RecordLength + ".";
                     record = null;
                     return false;
                 }
@@ -709,7 +709,7 @@ namespace DSPRE.ROMFiles
                 if (length != RecordLength)
                 {
                     error = "Trainer-class metadata member " + i + " is " + length +
-                        " bytes; expected " + RecordLength + ".";
+                        " bytes, expected " + RecordLength + ".";
                     return false;
                 }
             }

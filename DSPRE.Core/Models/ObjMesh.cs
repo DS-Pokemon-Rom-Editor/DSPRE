@@ -221,7 +221,7 @@ namespace DSPRE.Models
             if (m.Materials.Count == 0)
             {
                 m.Materials.Add(new Material { Name = "material" });
-                m.Notes.Add("No materials; using a single white one.");
+                m.Notes.Add("No materials, using a single white one.");
             }
             if (m.Faces.Count == 0)
             {
@@ -260,7 +260,7 @@ namespace DSPRE.Models
                 {
                     if (current != null)
                         try { current.Look = MaterialLook.FromRecord(Convert.FromHexString(line.Substring(7).Trim())); }
-                        catch (FormatException) { }   // a look line that isn't hex leaves the material's default look
+                        catch (FormatException) { /* a look line that isn't hex leaves the material's default look */ }
                     continue;
                 }
                 if (line.StartsWith("# picture ", StringComparison.Ordinal))

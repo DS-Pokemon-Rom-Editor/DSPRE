@@ -85,7 +85,7 @@ namespace DSPRE.ROMFiles
             if (sites.LiteralsPlus2.Any(o => BitConverter.ToUInt32(code, o) != ram + 2))
                 throw new InvalidDataException("The swarm code's table pointers don't agree with each other.");
             List<(byte, byte)> counts = sites.CountSites.Select(o => (code[o], code[o + 1])).Distinct().ToList();
-            if (counts.Count != 1 || counts[0].Item2 != 0x21) throw new InvalidDataException("The swarm code's row count doesn't look like the game's; it may have been patched.");
+            if (counts.Count != 1 || counts[0].Item2 != 0x21) throw new InvalidDataException("The swarm code's row count doesn't look like the game's. It may have been patched.");
             int count = counts[0].Item1;
 
             RamAddress.Region home = sites.Overlay < 0 ? RamAddress.Arm9(code.Length) : RamAddress.Overlay(sites.Overlay, code.Length);

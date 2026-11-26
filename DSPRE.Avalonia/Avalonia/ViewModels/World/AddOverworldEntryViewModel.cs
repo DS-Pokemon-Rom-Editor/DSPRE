@@ -72,8 +72,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         /// entry shares its art.</summary>
         public string SlotSectionLabel => HasImage ? "Size template" : "Texture slot";
         public string SlotSectionTooltip => HasImage
-            ? "Your image goes into a new texture slot made for this entry, and nothing here changes. The template has to fit the image and the animation profile; slots that fit say so and come first."
-            : "No image picked, so this entry uses the chosen slot's art. The slot has to fit the animation profile; slots that fit say so.";
+            ? "The image goes into a new texture slot. The template must fit the image and animation profile. Slots that fit come first."
+            : "No image picked, so this entry uses the chosen slot's art. The slot has to fit the animation profile. Slots that fit say so.";
 
         private Bitmap _imagePreview;
         public Bitmap ImagePreview { get => _imagePreview; private set => Set(ref _imagePreview, value); }

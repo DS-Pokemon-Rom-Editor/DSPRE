@@ -37,7 +37,7 @@
                   IsEnabled="{Binding CanSaveModel}" ToolTip.Tip="{Binding SaveModelHelp}"/>
           <Button Content="Export file…" controls:Icon.Key="export" Click="SaveRaw_Click"
                   IsEnabled="{Binding HasSelection}"
-                  ToolTip.Tip="The whole entry exactly as it sits in the ROM, keeping everything a 3D file would drop."/>
+                  ToolTip.Tip="Exactly as stored in the ROM"/>
         </StackPanel>
     </controls:EditorToolbar>
 
@@ -146,42 +146,42 @@
               <TextBlock Text="Texture set" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding TextureChoices}" SelectedIndex="{Binding TextureChoice, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="Pick a texture set to see the model with it"/>
+                        ToolTip.Tip="Textures to show the model with"/>
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasAnimationChoice}">
               <TextBlock Text="Movement" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding AnimationChoices}" SelectedIndex="{Binding AnimationIndex, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="Which animation to play on this model."/>
+                        ToolTip.Tip="Animation to play"/>
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasSlideChoice}">
               <TextBlock Text="Sliding picture" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding SlideChoices}" SelectedItem="{Binding SlideChoiceName, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="A picture that slides, turns or stretches across the model, like flowing water."/>
+                        ToolTip.Tip="Sliding textures, like flowing water"/>
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasSwapChoice}">
               <TextBlock Text="Swapped picture" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding SwapChoices}" SelectedItem="{Binding SwapChoiceName, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="A picture swapped for another as it goes, like a flickering sign."/>
+                        ToolTip.Tip="Swapped textures, like a flickering sign"/>
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasColourChoice}">
               <TextBlock Text="Colour" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding ColourChoices}" SelectedItem="{Binding ColourChoiceName, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="A material fading or changing colour over time."/>
+                        ToolTip.Tip="Materials fading or changing colour"/>
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasShowingChoice}">
               <TextBlock Text="Hidden parts" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding ShowingChoices}" SelectedItem="{Binding ShowingChoiceName, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="Parts of the model that are hidden and shown."/>
+                        ToolTip.Tip="Parts hidden and shown"/>
             </StackPanel>
 
           <WrapPanel x:Name="PlayBar" Classes="toolbar" Orientation="Horizontal">

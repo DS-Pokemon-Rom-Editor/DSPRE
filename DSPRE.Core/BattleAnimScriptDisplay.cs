@@ -220,7 +220,7 @@ namespace DSPRE
                 Covers = f.Count,
                 Depth = depth,
                 Text = sb.ToString(),
-                Detail = f.Macro.Summary + $" The game's scripts write this as one line; it's {f.Count} commands in the ROM.",
+                Detail = f.Macro.Summary + $" The game's scripts write this as one line. It's {f.Count} commands in the ROM.",
             };
         }
 

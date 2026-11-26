@@ -22,7 +22,7 @@
         <TextBlock Text="Show" VerticalAlignment="Center" Margin="12,0,0,0"/>
         <ComboBox Width="160" ItemsSource="{Binding Binaries}" SelectedIndex="{Binding BinaryFilter}"/>
         <CheckBox Content="Built only" IsChecked="{Binding BuiltOnly}" Margin="8,0,0,0"
-                  ToolTip.Tip="Hide lines the config's #ifdefs leave out"/>
+                  ToolTip.Tip="Hides lines #ifdefs leave out"/>
         <Button Content="Reload" controls:Icon.Key="reload" Click="Reload_Click"/>
     </controls:EditorToolbar>
 
@@ -42,12 +42,12 @@
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4">
             <TextBlock Text="Binary" VerticalAlignment="Center"/>
-            <TextBox Width="80" Text="{Binding NewBinary}" ToolTip.Tip="arm9, or an overlay number like 0012"/>
+            <TextBox Width="80" Text="{Binding NewBinary}" ToolTip.Tip="arm9, or an overlay like 0012"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4"
                       IsVisible="{Binding !NewNeedsBytes}">
             <TextBlock Text="Routine" VerticalAlignment="Center"/>
-            <TextBox Width="200" Text="{Binding NewSymbol}" ToolTip.Tip="The symbol in your own code to branch to"/>
+            <TextBox Width="200" Text="{Binding NewSymbol}" ToolTip.Tip="Symbol to branch to"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4">
             <TextBlock Text="Address" VerticalAlignment="Center"/>
@@ -56,12 +56,12 @@
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4"
                       IsVisible="{Binding !NewNeedsBytes}">
             <TextBlock Text="Register" VerticalAlignment="Center"/>
-            <TextBox Width="50" Text="{Binding NewRegister}" ToolTip.Tip="Leave empty to replace the whole routine"/>
+            <TextBox Width="50" Text="{Binding NewRegister}" ToolTip.Tip="Empty replaces the whole routine"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,4"
                       IsVisible="{Binding NewNeedsBytes}">
             <TextBlock Text="Bytes" VerticalAlignment="Center"/>
-            <TextBox Width="220" Text="{Binding NewBytes}" ToolTip.Tip="Hex bytes, like 60 B4 C0 46"/>
+            <TextBox Width="220" Text="{Binding NewBytes}"/>
           </StackPanel>
           <Button Content="Add" controls:Icon.Key="addIcon" Click="Add_Click" Margin="0,0,6,4"/>
           <Button Content="Change selected" Click="Change_Click" IsEnabled="{Binding HasSelection}" Margin="0,0,6,4"/>

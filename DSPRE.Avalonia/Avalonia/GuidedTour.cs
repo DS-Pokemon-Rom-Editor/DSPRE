@@ -131,7 +131,7 @@ namespace DSPRE.Avalonia
                 Tab(3, "Tab 4 of 9: Matrix",
                     "The grid that joins maps into one world. Each cell picks a map and its height."),
                 Tab(4, "Tab 5 of 9: Area data",
-                    "Which texture pack and building set this area uses; change it to reskin the area."),
+                    "Which texture pack and building set this area uses. Change it to reskin the area."),
                 Tab(5, "Tab 6 of 9: Encounters",
                     "This area's wild Pokémon in grass, water and caves, with their levels and rates."),
                 Tab(6, "Tab 7 of 9: Scripts",
@@ -224,7 +224,7 @@ namespace DSPRE.Avalonia
                     },
                     Target = null,
                     Title = "That's the tour",
-                    Body = "You're ready to start. Replay the tour from Tools > Guided tour; the written guide is in " +
+                    Body = "You're ready to start. Replay the tour from Tools > Guided tour. The written guide is in " +
                            "Tools > Welcome & tutorial."
                 },
             };

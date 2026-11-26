@@ -32,7 +32,7 @@
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
         <Button Content="Add…" controls:Icon.Key="addIcon" Click="AddSpecies_Click" IsVisible="{Binding ShowHgEngineBanner}" IsEnabled="{Binding CanAddSpecies}"
-                ToolTip.Tip="Add a new base species. It is created when you save."/>
+                ToolTip.Tip="New base species, created on save"/>
         <Button Content="Cry" controls:Icon.Key="speaker" Click="PlayCry_Click" ToolTip.Tip="Play cry"/>
         <Button Content="Edit cry" controls:Icon.Key="pencil" Click="EditCry_Click" ToolTip.Tip="Open in the Audio editor"/>
     </controls:EditorToolbar>
@@ -65,7 +65,7 @@
               <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" Grid.Column="4" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding AddMoveIndex}" HorizontalAlignment="Stretch"/>
               <Button Grid.Column="6"  Content="Add" controls:Icon.Key="addIcon"    Click="Learnset_Add_Click"      MinWidth="60" IsEnabled="{Binding CanAdd}"/>
               <Button Grid.Column="8"  Content="Replace" controls:Icon.Key="pencil" Click="Learnset_Replace_Click" MinWidth="60" IsEnabled="{Binding CanEdit}"
-                      ToolTip.Tip="Puts this level and move in place of the selected row"/>
+                      ToolTip.Tip="Replaces the selected row"/>
               <Button Grid.Column="10" Content="Delete" controls:Icon.Key="deleteIcon" Click="Learnset_Delete_Click"   MinWidth="60" IsEnabled="{Binding CanEdit}"/>
               <Button Grid.Column="12" Content="Up" controls:Icon.Key="arrowup"     Click="Learnset_MoveUp_Click"   MinWidth="44" IsEnabled="{Binding CanMoveUp}"/>
               <Button Grid.Column="14" Content="Down" controls:Icon.Key="arrowdown"   Click="Learnset_MoveDown_Click" MinWidth="44" IsEnabled="{Binding CanMoveDown}"/>
@@ -140,7 +140,7 @@
               <ComboBox ItemsSource="{Binding Formes}" SelectedIndex="{Binding FormeIndex}" IsVisible="{Binding ShowForme}" Width="200" HorizontalAlignment="Left"/>
               <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowListsNote}">
                 <Button Content="Open in Pokédex lists" controls:Icon.Key="OpenLink" Click="PokedexLists_Click" IsVisible="{Binding CanOpenLists}"
-                        ToolTip.Tip="Height, weight and body shape reach the sort lists when you rebuild them"/>
+                        ToolTip.Tip="Sort lists update on rebuild"/>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="10">
               <GroupBox Header="Entry">
@@ -166,7 +166,7 @@
               </GroupBox>
               </StackPanel>
               <Button Content="Rebuild sort lists" Click="RebuildDexSortLists_Click" IsVisible="{Binding CanRebuildSortLists}" HorizontalAlignment="Left"
-                      ToolTip.Tip="Rebuild the Pokédex weight and height sorts"/>
+                      ToolTip.Tip="Pokédex weight and height sorts"/>
               <GroupBox Header="Size comparison">
                 <StackPanel Orientation="Horizontal" Spacing="16">
                 <Grid ColumnDefinitions="120,120,8,120" RowDefinitions="Auto,4,Auto,6,Auto,6,Auto,6,Auto" Margin="0,4,0,0" VerticalAlignment="Top">
@@ -193,7 +193,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <CheckBox Content="Female player" IsChecked="{Binding PreviewFemale}"/>
                     <Button Content="Pokédex graphics" controls:Icon.Key="OpenLink" Click="OpenSizePage_Click"
-                            ToolTip.Tip="Opens the Pokédex graphics editor on this Pokémon's size page"/>
+                            ToolTip.Tip="Opens this Pokémon's size page"/>
                   </StackPanel>
                 </StackPanel>
                 </StackPanel>

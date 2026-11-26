@@ -68,11 +68,11 @@
               <controls:HelpTip Text="Given for each rematch win, and Cheri Berry gives a random berry."/>
             </StackPanel>
             <controls:FusionAutoCompleteBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ItemChoices}" SelectedIndex="{Binding GiftIndex}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Given after each rematch win. Cheri Berry gives a random berry."/>
+                      ToolTip.Tip="After each rematch win"/>
 
             <StackPanel Grid.Row="5" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="Phone script on their map"/>
-              <controls:HelpTip Text="The phone script number used when you call them from their own map."/>
+              <controls:HelpTip Text="The phone script number used when calling them from their own map."/>
             </StackPanel>
             <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding LocalScript}" Minimum="0" Maximum="65535" Increment="1" FormatString="0"
                            Width="140" HorizontalAlignment="Left" IsEnabled="{Binding IsTrainerType}"
@@ -89,7 +89,7 @@
               <controls:HelpTip Text="Day is 10:00 to 19:59, and Gym Leaders also need all 16 badges."/>
             </StackPanel>
             <StackPanel x:Name="RematchDayBox" Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding UsesSchedule}"
-                        ToolTip.Tip="When a call with this contact can set up a rematch">
+                        ToolTip.Tip="When calls can set up rematches">
               <ComboBox ItemsSource="{Binding WeekdayChoices}" SelectedIndex="{Binding WeekdayIndex}" Width="140"/>
               <ComboBox ItemsSource="{Binding TimeChoices}" SelectedIndex="{Binding TimeIndex}" Width="120"/>
               <TextBlock Text="Day only (10:00-19:59)" IsVisible="{Binding IsKenji}" FontSize="11"
@@ -101,10 +101,10 @@
               <controls:HelpTip Text="Group 0 calls half the time, group 1 three times in ten and group 2 the rest."/>
             </StackPanel>
             <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding GroupChoices}" SelectedIndex="{Binding GroupIndex}" Width="200" HorizontalAlignment="Left"
-                      ToolTip.Tip="How often this contact's group is picked when a random call rings"/>
+                      ToolTip.Tip="Random call chance for the group"/>
 
             <GroupBox Grid.Row="9" Grid.ColumnSpan="2" Header="Sort order" Margin="0,6,0,0"
-                      ToolTip.Tip="This contact's place in each list on the right. Changing a number moves it there.">
+                      ToolTip.Tip="Place in each list shown">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="Title" VerticalAlignment="Center"/>
                 <NumericUpDown Value="{Binding TitleRank}" Minimum="1" Maximum="{Binding ContactCount}" Increment="1" FormatString="0" Width="110"/>
@@ -124,7 +124,7 @@
           <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="2,0,0,6">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="Sort order" FontWeight="SemiBold"
-                         ToolTip.Tip="Drag a contact to move it, or use Alt+Up and Alt+Down"/>
+                         ToolTip.Tip="Drag, or Alt+Up and Alt+Down"/>
               <controls:HelpTip Text="Drag a contact or press Auto sort to change a list."/>
             </StackPanel>
             <Button Grid.Column="1" Content="Auto sort" Click="AutoSort_Click" ToolTip.Tip="{Binding AutoSortTip}"/>
