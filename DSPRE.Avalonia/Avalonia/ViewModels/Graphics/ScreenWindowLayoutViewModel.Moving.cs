@@ -96,7 +96,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private Action<ScriptNarc> _stripArt;
         // Without the size patch, Platinum's strip position is written into arm9.
-        private readonly PendingArchiveWrites.Target _ptStripTable;
+        private PendingArchiveWrites.Target _ptStripTable;
         private (int Column, int Row) _ptStrip, _savedPtStrip;
 
         // False when the strip can't go where the bars are.

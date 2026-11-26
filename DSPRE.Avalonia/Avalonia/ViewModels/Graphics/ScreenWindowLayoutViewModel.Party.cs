@@ -168,6 +168,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             }
             if (_panels == null || _panels.Resizable || !PartyPanelSizePatch.IsApplied) return;
             _panels.ReadPatch();
+            _ptStripTable = null;
             Refresh();
         }
 

@@ -49,7 +49,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             {
                 _ptStrip = _savedPtStrip = (column, row);
                 _ptStripTable = new PendingArchiveWrites.Target("strip", () => PtPartyStrip.Read() is (int c, int r) ? new[] { (byte)c, (byte)r } : null,
-                                                                 b => PtPartyStrip.Write(b[0], b[1]));
+                                                                 b => { if (!PartyPanelSizePatch.IsApplied) PtPartyStrip.Write(b[0], b[1]); });
             }
             _bands = _text?.BandsOf?.Invoke() ?? Array.Empty<GameTextScreens.ScreenBand>();
             _swaps = _text?.SwapsOf?.Invoke() ?? Array.Empty<GameTextScreens.ScreenSwap>();
