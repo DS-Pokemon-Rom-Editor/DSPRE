@@ -14,7 +14,7 @@ namespace DSPRE.ROMFiles
         /// <summary>Tiles from the strip's start to the bar, past the "HP" label.</summary>
         public const int BarOffset = 2;
         // Offset of the back panel buffer in the party menu's work area. The getter adds the strip's offset to it.
-        private const int BackPanel = 0x324;
+        internal const int BackPanel = 0x324;
 
         /// <summary>Column and row in the panel, or null where the code isn't the game's.</summary>
         public static (int Column, int Row)? Read()
@@ -52,17 +52,30 @@ namespace DSPRE.ROMFiles
             if (Read() == null) throw new InvalidDataException("The HP bar strip's code isn't the game's, so DSPRE leaves it alone.");
             string path = RomInfo.Arm9Path;
             byte[] arm9 = File.ReadAllBytes(path);
-            int offset = 2 * (row * PanelWidth + column);
-            ushort U(uint at) => BitConverter.ToUInt16(arm9, (int)at);
-            void Put(uint at, ushort op) => BitConverter.GetBytes(op).CopyTo(arm9, (int)at);
-            Put(sites.EggRow, ThumbImm3.With(U(sites.EggRow), row));
-            Put(sites.EggRow + 0x12, ThumbImm3.With(U(sites.EggRow + 0x12), column));
-            // A movs shifted left by 2 only holds multiples of 4, so the column has to be even.
-            Put(sites.Getter, ThumbImm8.Make(ThumbImm8.Op.Movs, ThumbImm8.Register(U(sites.Getter)), (BackPanel + offset) >> 2));
-            Put(sites.Getter + 2, ThumbLsls.With(U(sites.Getter + 2), 2));
-            foreach (uint at in sites.Swap) Put(at, ThumbImm8.Make(ThumbImm8.Op.Adds, ThumbImm8.Register(U(at)), offset));
+            Put(arm9, sites, column, row);
             uint first = new[] { sites.EggRow, sites.Getter }.Concat(sites.Swap).Min(), last = sites.Swap.Concat(new[] { sites.EggRow + 0x12, sites.Getter + 2 }).Max() + 2;
             DSUtils.WriteToFile(path, arm9.AsSpan((int)first, (int)(last - first)).ToArray(), first);
+        }
+
+        /// <summary>Empty when arm9 isn't Platinum's own strip code.</summary>
+        internal static uint[] Places()
+        {
+            RomInfo.PtPartyStripSites sites = RomLocator.PtPartyStripSites;
+            if (sites == null || Read() == null) return Array.Empty<uint>();
+            return new[] { sites.EggRow, sites.EggRow + 0x12, sites.Getter, sites.Getter + 2 }.Concat(sites.Swap).ToArray();
+        }
+
+        private static void Put(byte[] arm9, RomInfo.PtPartyStripSites sites, int column, int row)
+        {
+            int offset = 2 * (row * PanelWidth + column);
+            ushort U(uint at) => BitConverter.ToUInt16(arm9, (int)at);
+            void Set(uint at, ushort op) => BitConverter.GetBytes(op).CopyTo(arm9, (int)at);
+            Set(sites.EggRow, ThumbImm3.With(U(sites.EggRow), row));
+            Set(sites.EggRow + 0x12, ThumbImm3.With(U(sites.EggRow + 0x12), column));
+            // A movs shifted left by 2 only holds multiples of 4, so the column has to be even.
+            Set(sites.Getter, ThumbImm8.Make(ThumbImm8.Op.Movs, ThumbImm8.Register(U(sites.Getter)), (BackPanel + offset) >> 2));
+            Set(sites.Getter + 2, ThumbLsls.With(U(sites.Getter + 2), 2));
+            foreach (uint at in sites.Swap) Set(at, ThumbImm8.Make(ThumbImm8.Op.Adds, ThumbImm8.Register(U(at)), offset));
         }
     }
 }

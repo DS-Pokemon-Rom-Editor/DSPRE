@@ -916,7 +916,7 @@ namespace DSPRE
         public static PatchState PartyPanelSizeState()
         {
             if (RomInfo.IsHGE) return Unsupported(HgEngine.HgEngineSyntheticOverlay.ToolboxReason);
-            if (!PartyPanelSizePatch.SupportsCurrentRom) return Unsupported("HeartGold and SoulSilver only");
+            if (!PartyPanelSizePatch.SupportsCurrentRom) return Unsupported("Platinum, HeartGold and SoulSilver only");
             if (PartyPanelSizePatch.IsApplied) return PatchState.Applied;
             return PartyPanelSizePatch.WhyNotApplicable() is string why ? Unsupported(why) : PatchState.Available;
         }
@@ -1990,7 +1990,7 @@ namespace DSPRE
             List<PatchInfo> list = new List<PatchInfo>();
 
             list.Add(Status("partyPanelSize",
-                "Lets the Pokémon panels in the party menu be any size up to 96 tiles, set in the Screens editor (HeartGold and SoulSilver). Needs no ARM9 expansion.",
+                "Lets the Pokémon panels in the party menu be any size up to 96 tiles, set in the Screens editor (Platinum, HeartGold and SoulSilver). Needs no ARM9 expansion.",
                 PartyPanelSizeState));
 
             list.Add(Status("bannerPosition",

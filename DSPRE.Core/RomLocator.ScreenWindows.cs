@@ -453,6 +453,16 @@ namespace DSPRE
         // pokeheartgold party_menu.c and party_menu_list_items.c; same code in every HGSS dump, at different addresses.
         public static PartyPanelCodeSites PartyPanelCodeSitesIn(GameVersions game, GameLanguages language, int revision) => game switch
         {
+            // pokeplatinum party_menu, Draw at PartyMenu_GetHealthbarTilemap. Measured on every Platinum dump.
+            GameVersions.Platinum => language switch
+            {
+                GameLanguages.English => new PartyPanelCodeSites(0x207F248, 0x207F884, 0x2081940, 0x2083BD4, 0x2083D1C, 0x2083E8C, 0x2084420),
+                GameLanguages.French or GameLanguages.German or GameLanguages.Italian or GameLanguages.Spanish =>
+                    new PartyPanelCodeSites(0x207F2E8, 0x207F924, 0x20819E0, 0x2083C74, 0x2083DBC, 0x2083F2C, 0x20844C0),
+                GameLanguages.Japanese => new PartyPanelCodeSites(0x207EB18, 0x207F154, 0x2081210, 0x2083490, 0x20835D8, 0x2083748, 0x2083CDC),
+                GameLanguages.Korean => new PartyPanelCodeSites(0x207F734, 0x207FD70, 0x2081E2C, 0x20840C0, 0x2084208, 0x2084378, 0x208490C),
+                _ => null,
+            },
             GameVersions.HeartGold => language switch
             {
                 GameLanguages.English or GameLanguages.German or GameLanguages.French or GameLanguages.Italian => PartyCodeWest,
@@ -529,7 +539,7 @@ namespace DSPRE
         // pokeheartgold a/0/2/1. The background's message box frame starts on row 18.
         public static PartyGraphicsMembers PartyGraphicsMembersIn(GameVersions game, GameLanguages language, int revision) => game switch
         {
-            GameVersions.HeartGold or GameVersions.SoulSilver => new PartyGraphicsMembers(6, 7, 22, 17, 18),
+            GameVersions.HeartGold or GameVersions.SoulSilver or GameVersions.Platinum => new PartyGraphicsMembers(6, 7, 22, 17, 18),
             _ => null,
         };
 

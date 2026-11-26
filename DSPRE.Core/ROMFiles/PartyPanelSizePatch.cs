@@ -5,7 +5,7 @@ using System.Linq;
 namespace DSPRE.ROMFiles
 {
     /// <summary>
-    /// Lets HGSS party panels be any size up to 96 tiles, by turning each size-dependent number in arm9 into an immediate, in place.
+    /// Lets Platinum and HGSS party panels be any size up to 96 tiles, changing arm9's size numbers in place.
     /// </summary>
     public static class PartyPanelSizePatch
     {
@@ -14,8 +14,11 @@ namespace DSPRE.ROMFiles
         {
             // The strip's first entry in a panel buffer, and its byte offset in the party menu's work area.
             internal int Strip => StripRow * Width + StripColumn;
-            internal int StripSource => 0x3D4 + 2 * Strip;
+            internal int StripSource => BackPanel + 2 * Strip;
         }
+
+        private static bool Pt => RomInfo.GameFamily == RomInfo.GameFamilies.Plat;
+        private static int BackPanel => Pt ? PtPartyStrip.BackPanel : 0x3D4;
 
         /// <summary>16 by 6, the strip at column 6 of row 3, nine tiles long.</summary>
         public static Size Original => new Size(16, 6, 6, 3, 9, RomLocator.PartyStripTile);
@@ -36,9 +39,14 @@ namespace DSPRE.ROMFiles
         private static ushort Lsls(int rd, int rm, int shift) => (ushort)(shift << 6 | rm << 3 | rd);
         private static Func<Size, ushort> Fixed(ushort value) => _ => value;
         private const ushort Nop = 0x46C0;
+        private const ushort SameAsOriginalSize = 0xFFFF;
+
+        private static ushort OldOf(Site s) => s.Old == SameAsOriginalSize ? s.New(Original) : s.Old;
+
+        private static Site[] Sites => Pt ? PlatinumSites : HgssSites;
 
         // Offsets from each function's start; pokeheartgold names in RomLocator.PartyPanelCodeSitesIn.
-        private static readonly Site[] Sites =
+        private static readonly Site[] HgssSites =
         {
             // sub_0207A16C: the normal buffer's strip; the low three bits are added by its caller.
             new(Fn.Draw, 0x000, 0x2111, s => Movs(1, s.StripSource >> 3)),
@@ -52,7 +60,7 @@ namespace DSPRE.ROMFiles
             new(Fn.Draw, 0x074, 0x2009, s => Movs(0, s.StripLength)),
             new(Fn.Draw, 0x07E, 0x1DB3, Fixed(Adds3(3, 6, 0))),
             new(Fn.Draw, 0x082, 0x061B, s => Adds(3, s.StripColumn)),
-            new(Fn.Draw, 0x088, 0x224B, s => Movs(2, s.StripTile)),
+            new(Fn.Draw, 0x088, SameAsOriginalSize, s => Movs(2, s.StripTile)),
             new(Fn.Draw, 0x08A, 0x0E1B, Fixed(Nop)),
             new(Fn.Draw, 0x090, 0x2010, s => Movs(0, s.Width)),
             new(Fn.Draw, 0x094, 0x2006, s => Movs(0, s.Height)),
@@ -117,7 +125,7 @@ namespace DSPRE.ROMFiles
             new(Fn.Step, 0x11C, 0x18E4, Fixed(Adds(4, 0xC0))),
             // PartyMenu_RedrawMonHpBarAfterSwap: the strip copied back after a switch.
             new(Fn.Redraw, 0x014, 0x1C03, s => Adds3(3, 0, s.StripSource & 7)),
-            new(Fn.Redraw, 0x032, 0x244B, s => Movs(4, s.StripTile)),
+            new(Fn.Redraw, 0x032, SameAsOriginalSize, s => Movs(4, s.StripTile)),
             new(Fn.Redraw, 0x038, 0x326C, s => Adds(2, 2 * s.Strip)),
             new(Fn.Redraw, 0x03E, 0x306C, s => Adds(0, 2 * s.Strip)),
             new(Fn.Redraw, 0x050, 0x2909, s => Cmp(1, s.StripLength)),
@@ -125,6 +133,47 @@ namespace DSPRE.ROMFiles
             new(Fn.Redraw, 0x074, 0x316C, s => Adds(1, 2 * s.Strip)),
             new(Fn.Redraw, 0x07E, 0x2C09, s => Cmp(4, s.StripLength)),
         };
+
+        private static readonly Site[] PlatinumSites = HgssSites.Where(s => s.Function != Fn.Step).Select(s => s.Function switch
+        {
+            Fn.Draw when s.Offset == 0x000 => s with { Old = 0x2139 },
+            Fn.Draw when s.Offset == 0x002 => s with { Old = 0x0109 },
+            Fn.Empty => s with { Offset = s.Offset switch { 0x010 => 0x016, 0x034 => 0x036, 0x038 => 0x03A, _ => s.Offset } },
+            Fn.Capture => s with { Offset = s.Offset + 0x0A },
+            Fn.Ticks => s with { Offset = 0x07E },
+            Fn.Redraw => s with { Offset = s.Offset + 2 },
+            _ => s,
+        }).Concat(new Site[]
+        {
+            // UpdateBGScroll: freed u8 casts hold the fill mode and 192 * 2.
+            new(Fn.Step, 0x028, 0x0638, Fixed(Adds3(0, 7, 0))),
+            new(Fn.Step, 0x02A, 0x0E00, Fixed(Movs(1, 16))),
+            new(Fn.Step, 0x030, 0x2110, Fixed(0x9103)),
+            new(Fn.Step, 0x032, 0x9101, s => Movs(1, s.Width)),
+            new(Fn.Step, 0x034, 0x2006, Fixed(0x9101)),
+            new(Fn.Step, 0x036, 0x9002, s => Movs(0, s.Height)),
+            new(Fn.Step, 0x038, 0x9103, Fixed(0x9002)),
+            new(Fn.Step, 0x048, 0x2110, s => Movs(1, s.Width)),
+            new(Fn.Step, 0x04C, 0x2006, s => Movs(0, s.Height)),
+            new(Fn.Step, 0x050, 0x9103, Fixed(Nop)),
+            new(Fn.Step, 0x070, 0x2310, s => Movs(3, s.Width)),
+            new(Fn.Step, 0x080, 0x2106, s => Movs(1, s.Height)),
+            new(Fn.Step, 0x0A0, 0x2310, s => Movs(3, s.Width)),
+            new(Fn.Step, 0x0A4, 0x2106, s => Movs(1, s.Height)),
+            new(Fn.Step, 0x0A8, 0x0600, Fixed(0x9000)),
+            new(Fn.Step, 0x0AA, 0x0E00, Fixed(Movs(0, 0xC0))),
+            new(Fn.Step, 0x0AC, 0x9000, Fixed(Lsls(0, 0, 1))),
+            new(Fn.Step, 0x0AE, 0x0188, Fixed(Nop)),
+            new(Fn.Step, 0x0DE, 0x2310, s => Movs(3, s.Width)),
+            new(Fn.Step, 0x0EA, 0x2006, s => Movs(0, s.Height)),
+            new(Fn.Step, 0x110, 0x2010, s => Movs(0, s.Width)),
+            new(Fn.Step, 0x114, 0x0600, Fixed(0x9000)),
+            new(Fn.Step, 0x116, 0x0E00, Fixed(Movs(1, 0xC0))),
+            new(Fn.Step, 0x118, 0x9000, Fixed(Lsls(1, 1, 1))),
+            new(Fn.Step, 0x11A, 0x2006, s => Movs(0, s.Height)),
+            new(Fn.Step, 0x11C, 0x0181, Fixed(Nop)),
+            new(Fn.Step, 0x130, 0x2110, s => Movs(1, s.Width)),
+        }).ToArray();
 
         private static uint AddressOf(RomInfo.PartyPanelCodeSites code, Fn function) => function switch
         {
@@ -153,7 +202,7 @@ namespace DSPRE.ROMFiles
             return now;
         }
 
-        /// <summary>HeartGold and SoulSilver, every language.</summary>
+        /// <summary>Platinum, HeartGold and SoulSilver, every language.</summary>
         public static bool SupportsCurrentRom => RomLocator.PartyPanelCodeSites != null;
 
         /// <summary>Null when the patch isn't in or something else changed the code.</summary>
@@ -176,12 +225,14 @@ namespace DSPRE.ROMFiles
         public static string WhyNotApplicable()
         {
             RomInfo.PartyPanelCodeSites code = RomLocator.PartyPanelCodeSites;
-            if (code == null) return "Only HeartGold and SoulSilver have this patch.";
+            if (code == null) return "Only Platinum, HeartGold and SoulSilver have this patch.";
             ushort[] now = ReadSites(code);
             if (now == null) return "The ARM9 couldn't be read.";
             if (Read() != null) return "The patch is already applied.";
+            uint[] movedStrip = Pt ? PtPartyStrip.Places() : Array.Empty<uint>();
             for (int i = 0; i < Sites.Length; i++)
-                if (now[i] != Sites[i].Old) return "Something else has already changed the party menu code, so DSPRE leaves it alone.";
+                if (now[i] != OldOf(Sites[i]) && !movedStrip.Contains((uint)FileOffset(code, Sites[i])))
+                    return "Something else has already changed the party menu code, so DSPRE leaves it alone.";
             return null;
         }
 
@@ -200,7 +251,8 @@ namespace DSPRE.ROMFiles
         public static void Apply()
         {
             if (WhyNotApplicable() is string why) throw new InvalidOperationException(why);
-            WriteSites(Original);
+            (int column, int row) = (Pt ? PtPartyStrip.Read() : null) ?? (Original.StripColumn, Original.StripRow);
+            WriteSites(Original with { StripColumn = column, StripRow = row });
         }
 
         public static void Write(Size size)

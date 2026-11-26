@@ -231,7 +231,7 @@ namespace DSPRE
                 "Good to know\n" +
                 "The old panel art doesn't fit a new size, so rebuild it or draw your own.\n\n" +
                 "Requirements\n" +
-                "HeartGold or SoulSilver, any language. No ARM9 expansion or synthetic overlay. Not compatible with hg-engine.",
+                "Platinum, HeartGold or SoulSilver, any language. No ARM9 expansion or synthetic overlay. Not compatible with hg-engine.",
             ["bottomPalettes"] =
                 "What it does\n" +
                 "The bottom backgrounds of the summary screen, the bag and, on Platinum, the Pokédex, the party screen, the PC boxes and the naming screen get 256-colour " +
@@ -438,7 +438,7 @@ namespace DSPRE
             ["bannerPosition"] = ("Rewrites 14 instructions in the banner's window function to use the column and row you set instead of 0.",
                 "No additional space or synthetic overlay.",
                 "the banner's overlay"),
-            ["partyPanelSize"] = ("76 instructions in seven of the ARM9's party menu functions hold the panel size instead of the game's 16 by 6, each changed in place.",
+            ["partyPanelSize"] = ("Changes the 16 by 6 panel size in place in seven of the ARM9's party menu functions: 76 instructions on HeartGold and SoulSilver, 83 on Platinum.",
                 "No additional space or synthetic overlay.",
                 "the ARM9"),
             ["optionsMenu"] = ("The text printer reads its delay from a table of paces, one per saved speed. The getters for sound, battle style, battle scene and button mode return a locked row's value. The Options screen places its rows from tables in the patch's block, and new saves take their values from it.",
