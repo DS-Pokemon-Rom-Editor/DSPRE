@@ -97,6 +97,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 (int bx, int by) = _panels.SpriteAt(n, PartyPanelLayout.Sprite.Ball);
                 _panels.MoveSprite(n, PartyPanelLayout.Sprite.Ball, px * 8 + Math.Max(8, ballX) - bx, py * 8 + Math.Max(8, ballY) - by);
                 int hpRow = size.StripRow + 3 <= size.Height ? size.StripRow + 1 : size.StripRow - 2;
+                int Width(string part) => windows.FirstOrDefault(w => w.Part == part)?.Width ?? 0;
+                bool besideIcon = IconTiles + Width("name") <= size.Width && Width("level") + Width("HP") <= size.Width
+                                  && size.StripRow >= 3 && hpRow > size.StripRow;
                 foreach (ScreenWindowLayout.Window w in windows)
                 {
                     (int x, int y) = w.Part switch
@@ -104,8 +107,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                         // Leaves room for the two "HP" label tiles when the strip has them.
                         "HP bar" => (size.StripColumn + (size.StripLength >= 3 ? 2 : 0), size.StripRow),
                         _ when fits => _inPanel[w.Part],
-                        "name" => (0, IconTiles),
-                        "level" => (IconTiles, 1),
+                        "name" => besideIcon ? (IconTiles, 1) : (1, IconTiles),
+                        "level" => besideIcon ? (0, hpRow) : (IconTiles, 1),
                         "HP" or "comment" => (size.Width - w.Width, hpRow),
                         _ => (w.X - px, w.Y - py),
                     };
