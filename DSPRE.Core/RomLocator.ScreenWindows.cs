@@ -661,9 +661,11 @@ namespace DSPRE
                 // Windows drawn into a slid-in frame count from its corner and stay inside it: the 32 by 9 item panel, the 12 by 10 moves panel.
                 InFrame("Item description", 32, 9), InFrame("Move 1", 12, 10), InFrame("Move 2", 12, 10), InFrame("Move 3", 12, 10), InFrame("Move 4", 12, 10),
             }),
+            new("Panel buttons", 14, top + 0x110, Named(new[] { "Markings OK", "Markings Cancel", "Party switch" }), 0, 0x380,
+                new[] { InFrame("Markings OK", 11, 18), InFrame("Markings Cancel", 11, 18), InFrame("Party switch", 11, 18) }),
             // The box menu's text goes into a frame the code puts at 21,8 or 21,14, so its table spot never shows.
-            new("Messages", 14, messages, Named(new[] { "Message", "Message at the top", "Short message", "Second message", "Change box button" }), 0, 0x2B3,
-                Locked: new[] { "Change box button" }),
+            new("Messages", 14, messages, Named(new[] { "Message", "Message at the top", "Short message", "Second message", "Change box menu" }), 0, 0x2B3,
+                Locked: new[] { "Change box menu" }),
         };
 
         // Measured on every dump.

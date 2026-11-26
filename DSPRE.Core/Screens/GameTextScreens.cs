@@ -120,7 +120,8 @@ namespace DSPRE.Screens
                     Draw = (bank, line) => Pt ? BoxPt(bank == TextBank(19), line) : BoxHg(bank == TextBank(25), line), FirstLine = 7,
                     LayoutStatesOf = () => BoxStates, OtherScreen = state => Hg ? BoxTopHg(state) : null,
                     Inside = (state, w) => !Hg ? (0, 0) : w.Name.StartsWith("Move ", StringComparison.Ordinal) ? (20, 12)
-                        : w.Name is "Item name" or "Item description" ? (0, 15) : (0, 0),
+                        : w.Name is "Item name" or "Item description" ? (0, 15)
+                        : w.Name is "Markings OK" or "Markings Cancel" or "Party switch" ? (21, 6) : (0, 0),
                     LayoutPictures = state => Pt ? BoxLayoutPt(state) : null,
                     // HGSS: the markings' box is drawn into map 5 at 14,18 and moves with them.
                     SwapsOf = () => Hg ? new[] { new ScreenSwap("Markings", DirNames.BoxGraphics, 5, 14, 18, 8, 2, HgMarkingsAway, null, HgPanelPlainFrom) }
@@ -1521,7 +1522,9 @@ namespace DSPRE.Screens
                 "Message at the top" => state == BoxMarking,
                 "Short message" => state is BoxPartyMessage or BoxMenu,
                 "Second message" => state == BoxItemMessage,
-                "Change box button" => state == BoxMenu,
+                "Change box menu" => state == BoxMenu,
+                "Markings OK" or "Markings Cancel" => state == BoxMarking,
+                "Party switch" => state == BoxPartyMessage,
                 _ => true,
             };
         }
