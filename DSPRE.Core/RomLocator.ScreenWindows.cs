@@ -536,7 +536,7 @@ namespace DSPRE
 
         public static PtPartyStripSites PtPartyStripSites => Here(PtPartyStripSitesIn);
 
-        // pokeheartgold a/0/2/1. The background's message box frame starts on row 18.
+        // pokeheartgold a/0/2/1, pokeplatinum pl_plist_gra. The message box starts on row 18.
         public static PartyGraphicsMembers PartyGraphicsMembersIn(GameVersions game, GameLanguages language, int revision) => game switch
         {
             GameVersions.HeartGold or GameVersions.SoulSilver or GameVersions.Platinum => new PartyGraphicsMembers(6, 7, 22, 17, 18),

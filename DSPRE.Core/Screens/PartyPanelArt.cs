@@ -94,19 +94,22 @@ namespace DSPRE.Screens
             if (map < 0) { why = "The background couldn't be read."; return null; }
             int widthTiles = NitroBgCodec.U16(nscr, map + 8) / 8, heightTiles = NitroBgCodec.U16(nscr, map + 10) / 8;
             int entries = map + 0x14;
-            if (widthTiles < 32 || heightTiles < rows) { why = "The background isn't laid out the way the game reads it."; return null; }
+            if (widthTiles < 32 || heightTiles < rows + 1) { why = "The background isn't laid out the way the game reads it."; return null; }
+            // The right column sits a row lower, so it clears one more row.
             Dictionary<int, int> seen = new Dictionary<int, int>();
-            for (int y = 0; y < rows; y++)
+            for (int y = 0; y < rows + 1; y++)
                 for (int x = 0; x < 32; x++)
                 {
+                    if (y == rows && x < 16) continue;
                     int e = NitroBgCodec.U16(nscr, entries + (y * widthTiles + x) * 2);
                     seen[e] = seen.TryGetValue(e, out int n) ? n + 1 : 1;
                 }
             int fill = seen.OrderByDescending(kv => kv.Value).First().Key;
             byte[] result = (byte[])nscr.Clone();
-            for (int y = 0; y < rows; y++)
+            for (int y = 0; y < rows + 1; y++)
                 for (int x = 0; x < 32; x++)
                 {
+                    if (y == rows && x < 16) continue;
                     result[entries + (y * widthTiles + x) * 2] = (byte)fill;
                     result[entries + (y * widthTiles + x) * 2 + 1] = (byte)(fill >> 8);
                 }
