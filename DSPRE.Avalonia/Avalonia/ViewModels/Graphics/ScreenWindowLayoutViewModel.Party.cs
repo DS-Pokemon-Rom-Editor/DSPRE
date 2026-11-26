@@ -177,8 +177,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private static PartyPanelSizePatch.Size FitStrip(PartyPanelSizePatch.Size s)
         {
-            int column = Math.Min(s.StripColumn, Math.Max(0, s.Width - 1));
-            int length = Math.Clamp(s.StripLength, 1, s.Width - column);
+            // Keeps the strip off the last column, which is the panel frame.
+            int inside = Math.Max(1, s.Width - 1);
+            int length = Math.Clamp(s.StripLength, 1, inside);
+            int column = Math.Max(0, Math.Min(s.StripColumn, inside - length));
             return s with { StripColumn = column, StripLength = length, StripRow = Math.Min(s.StripRow, s.Height - 1) };
         }
         public bool HpBarLengthEditable => _panels?.HpBarLengthEditable == true;
