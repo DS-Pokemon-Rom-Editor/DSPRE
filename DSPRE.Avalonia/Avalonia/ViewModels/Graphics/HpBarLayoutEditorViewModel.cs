@@ -90,7 +90,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         };
 
         private static readonly PendingArchiveWrites.Target OverlayTarget =
-            new("battle-overlay", BattleGaugePieces.ReadOverlayCopy, b => BattleGaugePieces.WriteOverlay(b));
+            new("battle-overlay", BattleGaugePieces.ReadOverlayCopy, BattleGaugePieces.WriteOverlay);
 
         private readonly PendingArchiveWrites _pending = new();
         private readonly Dictionary<BattleGaugePieces.Bar, BattleGaugeLayout> _drafts = new();

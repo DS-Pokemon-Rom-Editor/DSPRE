@@ -149,8 +149,8 @@ namespace DSPRE.Screens
         /// Reads a PNG of the sheet, in the exported layout, back into the battle code. Every pixel has to be one
         /// of the HP bar colours, or see-through for colour 0.
         /// </summary>
-        /// <param name="write">Where the new tiles go; the sheet in the battle overlay when null.</param>
-        public static string Import(string path, Func<byte[], string> write = null)
+        /// <param name="write">Takes the new tiles.</param>
+        public static string Import(string path, Func<byte[], string> write)
         {
             byte[] old = BattleGaugePieces.ReadSheet();
             System.Drawing.Color[] colours = BattleGaugeTextRenderer.Colours();
@@ -191,7 +191,7 @@ namespace DSPRE.Screens
             if (strays > 0)
                 return $"{strays} pixels aren't in the HP bar colours. Change the colours first, or paint with those.";
 
-            return (write ?? BattleGaugePieces.WriteSheet)(tilesOut);
+            return write(tilesOut);
         }
 
         private static bool SameOrder(uint[] palette, System.Drawing.Color[] colours)

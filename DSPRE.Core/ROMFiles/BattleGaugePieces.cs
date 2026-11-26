@@ -345,13 +345,12 @@ namespace DSPRE.ROMFiles
             return bytes.AsSpan(f.SheetAt, f.TileCount * TileBytes).ToArray();
         }
 
-        public static string WriteSheet(byte[] tiles)
+        public static void WriteSheet(byte[] tiles)
         {
-            Found f = Locate();
-            if (f == null) return WhyNot;
+            Found f = Locate() ?? throw new InvalidOperationException(WhyNot);
             if (tiles == null || tiles.Length != f.TileCount * TileBytes)
-                return $"The HP bar pieces are {f.TileCount} tiles, and this picture isn't.";
-            return Patch(f.Overlay, f.SheetAt, tiles);
+                throw new InvalidDataException($"The picture has to be {f.TileCount} tiles.");
+            Patch(f.Overlay, new[] { (f.SheetAt, tiles) });
         }
 
         /// <summary>What a tile of the sheet is for, or null when this game's are not named.</summary>
@@ -475,13 +474,10 @@ namespace DSPRE.ROMFiles
             return owned.ToArray();
         }
 
-        public static string WriteOverlay(byte[] overlay)
+        public static void WriteOverlay(byte[] overlay)
         {
-            Found f = Locate();
-            if (f == null) return WhyNot;
-            foreach ((int at, int length) in Owned(f))
-                if (Patch(f.Overlay, at, overlay.AsSpan(at, length).ToArray()) is string trouble) return trouble;
-            return null;
+            Found f = Locate() ?? throw new InvalidOperationException(WhyNot);
+            Patch(f.Overlay, Owned(f).Select(o => (o.At, overlay.AsSpan(o.At, o.Length).ToArray())));
         }
 
         private static byte[] ReadOverlay(int number)
@@ -497,23 +493,18 @@ namespace DSPRE.ROMFiles
             catch (Exception ex) { AppLogger.WarnOnce("BattleGaugePieces.ReadOverlay", ex); return null; }
         }
 
-        private static string Patch(int overlay, int at, byte[] with)
+        private static void Patch(int overlay, IEnumerable<(int at, byte[] with)> pieces)
         {
-            try
+            if (OverlayUtils.IsCompressed(overlay)) OverlayUtils.Decompress(overlay);
+            string path = OverlayUtils.GetPath(overlay);
+            byte[] bytes = File.ReadAllBytes(path);
+            foreach ((int at, byte[] with) in pieces)
             {
-                if (OverlayUtils.IsCompressed(overlay)) OverlayUtils.Decompress(overlay);
-                string path = OverlayUtils.GetPath(overlay);
-                byte[] bytes = File.ReadAllBytes(path);
-                if (at < 0 || at + with.Length > bytes.Length) return "The overlay is smaller than where the pieces go.";
+                if (at < 0 || at + with.Length > bytes.Length) throw new InvalidDataException("The overlay is too small for the pieces.");
                 Array.Copy(with, 0, bytes, at, with.Length);
-                DSUtils.WriteWholeFile(path, bytes);
-                BattleGaugeText.Reset();
-                return null;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                return "The overlay couldn't be written: " + ex.Message;
-            }
+            DSUtils.WriteWholeFile(path, bytes);
+            BattleGaugeText.Reset();
         }
     }
 }

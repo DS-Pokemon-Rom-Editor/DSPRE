@@ -14,7 +14,7 @@ namespace DSPRE.Screens
     public static class HpBarImport
     {
         public static readonly PendingArchiveWrites.Target SheetTarget =
-            new("hp-bar-pieces", BattleGaugePieces.ReadSheet, b => BattleGaugePieces.WriteSheet(b));
+            new("hp-bar-pieces", BattleGaugePieces.ReadSheet, BattleGaugePieces.WriteSheet);
 
         public static HpBarFit.Plan Plan(BattleGaugeComposer.Kind kind, string path, out string whynot)
         {
