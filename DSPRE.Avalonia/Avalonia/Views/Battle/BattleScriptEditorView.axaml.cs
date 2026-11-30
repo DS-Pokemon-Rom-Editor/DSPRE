@@ -191,7 +191,7 @@ namespace DSPRE.Avalonia.Views.Battle
             {
                 Dispatcher.UIThread.Post(() => EditorTabs.SelectedIndex = 1);
                 await DSPRE.Avalonia.DialogHelper.ShowInfoAsync(
-                    "Cards can't open while the script has errors. Fix the underlined lines first.",
+                    "Cards can't open while the script has errors (underlined).",
                     "Fix errors first");
             }
         }

@@ -51,7 +51,7 @@ namespace DSPRE.Avalonia.Views.World
             if (VM.SpawnHeaderNumber is not ushort header)
             {
                 await DialogHelper.ShowErrorAsync(
-                    "This matrix has no header section, and no single header uses it.\n\nOpen the matrix from the header the spawn belongs to.",
+                    "Open this matrix from the header the spawn belongs to.",
                     "No header for this cell");
                 return;
             }

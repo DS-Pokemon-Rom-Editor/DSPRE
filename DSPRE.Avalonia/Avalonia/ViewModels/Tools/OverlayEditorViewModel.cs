@@ -199,8 +199,8 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             if (HasMismatches())
             {
                 await DialogHelper.ShowInfoAsync(
-                    "Some overlays are compressed differently from what the overlay table says, which can fail on " +
-                    "hardware.\nThe mismatched rows are highlighted in red.",
+                    "Some overlays' compression doesn't match the overlay table. " +
+                    "This can fail on hardware.\nThose rows are marked red.",
                     "Compression mark mismatch");
             }
 

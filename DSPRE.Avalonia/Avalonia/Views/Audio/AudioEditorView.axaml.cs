@@ -324,8 +324,8 @@ namespace DSPRE.Avalonia.Views.Audio
 
             // A shared sound changes every tune that plays it, so warn first.
             if (sample && !await DialogHelper.AskYesNoAsync(
-                    "This sound may be used by more than one tune or sound effect, and all of them will "
-                    + "play the new one.\n\nReplace it with a WAV?", title, this))
+                    "Other tunes and effects may share this sound and will change too.\n\n"
+                    + "Replace it with a WAV?", title, this))
                 return;
 
             string path = await DialogHelper.OpenFileAsync(this,

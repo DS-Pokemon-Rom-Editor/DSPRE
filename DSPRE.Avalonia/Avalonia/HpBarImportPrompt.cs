@@ -49,14 +49,13 @@ namespace DSPRE.Avalonia
             if (plain.Preview != null)
             {
                 Button fit = new Button { Content = "Import" };
-                ToolTip.SetTip(fit, "Import the picture and set the text colours and bar pieces from it");
+                ToolTip.SetTip(fit, "Sets text colours and bar pieces too");
                 fit.Click += (_, _) => { picked = Choice.Fit; win.Close(); };
                 buttons.Children.Add(fit);
             }
             if (offerPictureOnly)
             {
                 Button only = new Button { Content = "Picture only" };
-                ToolTip.SetTip(only, "Import the picture and leave the text colours and bar pieces as they are");
                 only.Click += (_, _) => { picked = Choice.PictureOnly; win.Close(); };
                 buttons.Children.Add(only);
             }

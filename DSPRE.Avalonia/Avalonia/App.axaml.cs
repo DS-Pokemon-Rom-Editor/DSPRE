@@ -93,7 +93,7 @@ namespace DSPRE
                     global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
                     {
                         await DSPRE.Avalonia.DialogHelper.ShowErrorAsync(
-                            "DSPRE needs Wine to run its bundled tools (ndstool, blz, apicula) on Linux, "
+                            "DSPRE needs Wine for its bundled tools on Linux, "
                             + "but Wine wasn't found on PATH.\n\n"
                             + "Install it (e.g. \"sudo apt install wine\") and start DSPRE again.",
                             "Wine required");
@@ -186,7 +186,7 @@ namespace DSPRE
                     global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
                     {
                         await DSPRE.Avalonia.DialogHelper.ShowInfoAsync(
-                            $"The default ROM is no longer there, so it was removed from Settings:\n\n{defaultRom}", "DSPRE");
+                            $"The default ROM is gone, so Settings no longer opens it:\n\n{defaultRom}", "DSPRE");
                         ShowWelcomeIfEnabled();
                     });
                 }

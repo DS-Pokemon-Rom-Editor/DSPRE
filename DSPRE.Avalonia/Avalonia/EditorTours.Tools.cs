@@ -50,7 +50,7 @@ namespace DSPRE.Avalonia
 
             Add("LabelEditorView", "Dropdown labels",
                 S(null, "Dropdown labels", "Rename the choices in dropdowns across the editors."),
-                S("toolbar", "Where it applies", "This project only, or every ROM you open."),
+                S("toolbar", "Scope", "This project only, or every ROM you open."),
                 S("name:GroupStrip", "Editors", "One tab per editor."),
                 S("list", "Categories", "The dropdown to rename."),
                 S("name:EntryRows", "Entries", "A new name beside each number and its default."),

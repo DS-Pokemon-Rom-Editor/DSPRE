@@ -45,14 +45,14 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         private static readonly (TrainerMessageType type, string desc)[] Triggers =
         {
             (TrainerMessageType.PRE_BATTLE, "Before battle"),
-            (TrainerMessageType.DEFEAT, "When they lose"),
+            (TrainerMessageType.DEFEAT, "Opponent loses"),
             (TrainerMessageType.POST_BATTLE, "After battle"),
             (TrainerMessageType.PRE_DOUBLE_BATTLE_1, "Before double battle (trainer 1)"),
-            (TrainerMessageType.DOUBLE_BATTLE_DEFEAT_1, "When they lose a double battle (trainer 1)"),
+            (TrainerMessageType.DOUBLE_BATTLE_DEFEAT_1, "Opponent loses a double battle (trainer 1)"),
             (TrainerMessageType.POST_DOUBLE_BATTLE_1, "After double battle (trainer 1)"),
             (TrainerMessageType.DOUBLE_BATTLE_NOT_ENOUGH_POKEMON_1, "Not enough Pokémon for a double battle (trainer 1)"),
             (TrainerMessageType.PRE_DOUBLE_BATTLE_2, "Before double battle (trainer 2)"),
-            (TrainerMessageType.DOUBLE_BATTLE_DEFEAT_2, "When they lose a double battle (trainer 2)"),
+            (TrainerMessageType.DOUBLE_BATTLE_DEFEAT_2, "Opponent loses a double battle (trainer 2)"),
             (TrainerMessageType.POST_DOUBLE_BATTLE_2, "After double battle (trainer 2)"),
             (TrainerMessageType.DOUBLE_BATTLE_NOT_ENOUGH_POKEMON_2, "Not enough Pokémon for a double battle (trainer 2)"),
             (TrainerMessageType.NOT_MORNING_UNUSED, "When not morning (unused)"),
@@ -64,8 +64,8 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             (TrainerMessageType.REMATCH, "Before rematch"),
             (TrainerMessageType.DOUBLE_BATTLE_REMATCH_1, "Double battle rematch (trainer 1)"),
             (TrainerMessageType.DOUBLE_BATTLE_REMATCH_2, "Double battle rematch (trainer 2)"),
-            (TrainerMessageType.WIN, "When they win (HGSS)"),
-            (TrainerMessageType.WIN_DPPT, "When they win (DP/Pt)"),
+            (TrainerMessageType.WIN, "Opponent wins (HGSS)"),
+            (TrainerMessageType.WIN_DPPT, "Opponent wins (DP/Pt)"),
         };
 
         private struct Entry { public int MessageID; public uint TrainerId; public ushort TriggerId; }
@@ -356,13 +356,15 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             else { _hgeTextOrder = null; AppLogger.Error("Battle messages: " + error); }
         }
 
+        private static MemoryStream PropertiesOf(int trainerId) =>
+            new MemoryStream(new ScriptNarc(DirNames.TrainerProperties).Get(trainerId)
+                             ?? throw new FileNotFoundException($"Trainer {trainerId} has no properties file."));
+
         private static int GetTrainerClassOf(int trainerId)
         {
             try
             {
-                string path = Path.Combine(GameDirs[DirNames.TrainerProperties].unpackedDir, trainerId.ToString("D4"));
-                using FileStream s = PlainFiles.OpenRead(path);
-                return new TrainerProperties((ushort)trainerId, s).TrainerClass;
+                return new TrainerProperties((ushort)trainerId, PropertiesOf(trainerId)).TrainerClass;
             }
             catch (Exception ex) { AppLogger.WarnOnce("BattleMessageEditorViewModel.GetTrainerClassOf", ex); return 0; }
         }
@@ -382,9 +384,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             {
                 try
                 {
-                    string path = Path.Combine(GameDirs[DirNames.TrainerProperties].unpackedDir, trainerId.ToString("D4"));
-                    using FileStream s = PlainFiles.OpenRead(path);
-                    TrainerProperties trp = new TrainerProperties((ushort)trainerId, s);
+                    TrainerProperties trp = new TrainerProperties((ushort)trainerId, PropertiesOf(trainerId));
                     _currentIsDouble = trp.DoubleBattle;
                     ShowSprite(trp.TrainerClass);
                 }

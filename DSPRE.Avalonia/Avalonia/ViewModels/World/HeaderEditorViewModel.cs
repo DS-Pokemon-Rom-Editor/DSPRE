@@ -189,7 +189,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void OnSavedElsewhere(object sender, int id)
         {
             if (ReferenceEquals(sender, this) || _header == null || _header.ID != id) return;
-            if (HasUnsavedChanges) { StatusText = $"Header {id} was saved in another window. Save or discard here to see it."; return; }
+            if (HasUnsavedChanges) { StatusText = $"Header {id} was saved elsewhere: save or discard to see it"; return; }
             LoadHeader((ushort)id);
             StatusText = "";
         }

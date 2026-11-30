@@ -307,7 +307,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
 
             try
             {
-                using StreamWriter writer = new StreamWriter(path);
+                using StreamWriter writer = new StreamWriter(PlainFiles.Create(path));
                 MachineCsv.Write(writer, MachineLabels(), MoveNames.ToArray(), _curMachineMoves, _curMachinePalettes);
                 writer.Dispose();
                 SaveNotice.Exported(path);
@@ -426,7 +426,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             {
                 TmItemDescriptions.Result result = TmItemDescriptions.Update(moved);
                 if (result.Kept.Count > 0)
-                    await DialogHelper.ShowInfoAsync("These were too long for the bag and were left as they were: " + string.Join(", ", result.Kept) + ".", "TM / HM editor");
+                    await DialogHelper.ShowInfoAsync("Too long for the bag, left as they were: " + string.Join(", ", result.Kept) + ".", "TM / HM editor");
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {

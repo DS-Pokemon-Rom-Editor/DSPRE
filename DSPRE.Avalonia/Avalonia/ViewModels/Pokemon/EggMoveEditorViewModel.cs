@@ -285,7 +285,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             if (!_useSpecialFormat && used > _maxTableSize)
             {
                 await DialogHelper.ShowErrorAsync(
-                    $"Nothing was saved: the egg move table uses {used} of {_maxTableSize} bytes. Remove some moves or Pokémon first.",
+                    $"Not saved: egg moves need {used} bytes, the table holds {_maxTableSize}.",
                     "Egg move editor");
                 return;
             }

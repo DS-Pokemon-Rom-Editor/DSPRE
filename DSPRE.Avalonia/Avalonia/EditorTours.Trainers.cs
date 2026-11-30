@@ -56,7 +56,7 @@ namespace DSPRE.Avalonia
                 S("tab:Classes>name:ClassList", "Several at once", "Tick classes to give them one intro."),
                 S("tab:Trainer class intros>name:CiClassList", "Class intros", "With the class intros patch, each class has its own."),
                 S("tab:Trainer class intros>name:CiClassDetails", "Class intro", "The style and battle music."),
-                S("tab:Trainer class intros>name:CiClassPreview", "Preview", "How the class's intro looks."),
+                S("tab:Trainer class intros>name:CiClassPreview", "Preview", "The class's intro as the game shows it."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("TrainerFlagBulkEditorView", "Trainer flag bulk editor",

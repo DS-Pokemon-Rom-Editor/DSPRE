@@ -113,7 +113,7 @@ namespace DSPRE.Avalonia.Views.Shell
         {
             if (!TryResolve(out _, out string notes, out _, out _))
             {
-                await DialogHelper.ShowInfoAsync("Enter a version like 2.3 and pick a folder that holds the changelog files.",
+                await DialogHelper.ShowInfoAsync("Enter a version like 2.3 and pick the changelog folder.",
                     "Nothing to preview");
                 return;
             }

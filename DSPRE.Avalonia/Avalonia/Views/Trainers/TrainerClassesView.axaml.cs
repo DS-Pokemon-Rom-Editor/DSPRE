@@ -108,7 +108,7 @@ namespace DSPRE.Avalonia.Views.Trainers
                 return;
             }
             bool sure = await DialogHelper.AskYesNoAsync(
-                $"Remove class {last}? No trainer, event, script, rematch, phone contact or Battle Tower trainer uses it. " +
+                $"Remove class {last}? No trainer, script or other data uses it. " +
                 "Custom code isn't checked.", "Remove trainer class?");
             if (!sure) return;
             error = VM.RemoveLastClass();

@@ -374,7 +374,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 if (!location.PointersAgree)
                 {
                     await DialogHelper.ShowInfoAsync(
-                        "The game keeps more than one pointer to the camera table and they disagree.\n" +
+                        "The game's camera table pointers disagree.\n" +
                         "Camera values might be wrong.",
                         "Possible errors");
                 }

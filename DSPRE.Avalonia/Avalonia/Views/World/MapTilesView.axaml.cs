@@ -260,7 +260,7 @@ namespace DSPRE.Avalonia.Views.World
             if (replaced > 0)
             {
                 bool replace = await DSPRE.Avalonia.DialogHelper.AskYesNoAsync(
-                    $"Rebuilding the terrain replaces {replaced} of this map's plates over the squares you changed. Replace them?",
+                    $"Rebuilding replaces {replaced} plates over the changed squares. Replace them?",
                     "Rebuild terrain");
                 // Closing the window while asked cancels the Apply.
                 if (VM != vm) return;

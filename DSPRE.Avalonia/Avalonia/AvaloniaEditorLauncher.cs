@@ -510,7 +510,7 @@ namespace DSPRE.Avalonia
             try
             {
                 await OpenBehindCardAsync("Opening Wild Pokémon editor…", "Reading this game's encounter files.",
-                    () => DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.Encounters, DirNames.MonIcons }), BuildWild);
+                    IWildEditor.UnpackArchives, BuildWild);
             }
             catch (System.Exception ex)
             {
@@ -808,7 +808,7 @@ namespace DSPRE.Avalonia
             if (Refused("FlyEditorView")) return;
             if (RomInfo.FlyTableUnverified)
             {
-                _ = DialogHelper.ShowErrorAsync("The Fly / warp editor doesn't support Japanese Pearl yet, so it can't open.", "Fly / warp editor");
+                _ = DialogHelper.ShowErrorAsync("The Fly / warp editor doesn't support Japanese Pearl yet.", "Fly / warp editor");
                 return;
             }
             new FlyEditorView(HeaderLabels.Friendly().ToList()).ShowManaged();

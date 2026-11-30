@@ -136,7 +136,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             _editor.MapTilesetIndex = row.Pack;
             _pack = row.Pack;
             CheckTextures();
-            PackNote = $"Map textures are now pack {row.Pack}, for every header on area {_areaId}. Save the map to keep it.";
+            PackNote = $"Area {_areaId} now uses texture pack {row.Pack}, saved with the map";
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

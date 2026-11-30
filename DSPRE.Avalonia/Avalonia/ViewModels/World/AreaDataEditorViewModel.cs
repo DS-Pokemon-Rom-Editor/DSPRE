@@ -265,7 +265,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void OnSavedElsewhere(object sender, int id)
         {
             if (ReferenceEquals(sender, this) || id != _selectedIndex) return;
-            if (_dirty) { StatusText = $"Area data {id} was saved in another window. Save or discard here to see it."; return; }
+            if (_dirty) { StatusText = $"Area data {id} was saved elsewhere: save or discard to see it"; return; }
             LoadArea(id);
             StatusText = "";
         }
@@ -385,7 +385,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             int last = AreaNames.Count - 1;
             if (last <= 0) { await DialogHelper.ShowErrorAsync("There has to be at least one area data entry.", "Area data editor"); return; }
-            if (!await DialogHelper.AskYesNoAsync($"Remove area data {last}? Only the last entry can be removed. Ctrl+Z puts it back.", "Remove area data?"))
+            if (!await DialogHelper.AskYesNoAsync($"Remove area data {last}? Ctrl+Z puts it back.", "Remove area data?"))
                 return;
             if (_selectedIndex == last && _dirty) SetClean();
             _removedAreas.Push(_archive.Read(last));

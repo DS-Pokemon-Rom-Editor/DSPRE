@@ -172,7 +172,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
                 if (_suppress || !CiHasRecord || value < 0 || value >= _faceSets.Count || value == CiFaceIndex) return;
                 int[] set = _faceSets[value];
                 if (CiIsGym && set.Any(m => m > byte.MaxValue)) { StatusText = "A gym leader record can only hold file numbers up to 255."; Raise(nameof(CiFaceIndex)); return; }
-                if (CiIsLeague && !set.SequenceEqual(LeagueFace(set[0]))) { StatusText = "An Elite Four portrait has to be four files in a row: palette, tiles, cells, animation."; Raise(nameof(CiFaceIndex)); return; }
+                if (CiIsLeague && !set.SequenceEqual(LeagueFace(set[0]))) { StatusText = "Elite Four portraits need four consecutive files: palette, tiles, cells, animation."; Raise(nameof(CiFaceIndex)); return; }
                 // The face is tinted with a class's sprite colours and named after a trainer. When those still match the
                 // record the old face came from, they follow the new face's record; anything set by hand stays.
                 VsIntroTables.Record before = StockRecordWithFace(CiIsGym ? CiRow.GymPortrait : LeagueFace(CiRow.LeaguePortrait));

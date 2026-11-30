@@ -82,8 +82,9 @@
                 <Button.Flyout>
                   <Flyout Placement="BottomEdgeAlignedRight">
                     <StackPanel Spacing="6" Width="300">
-                      <TextBlock TextWrapping="Wrap"
-                                 Text="Arriving by door, Fly or a loaded save can black-screen when the weather leaves too little memory for the area. Walking in from the next map is fine."/>
+                      <TextBlock TextWrapping="Wrap" Text="Too little memory for this weather."/>
+                      <TextBlock TextWrapping="Wrap" Text="Door, Fly or loading can black-screen."/>
+                      <TextBlock TextWrapping="Wrap" Text="Arriving from the next map is fine."/>
                       <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Editor.Subtle}"
                                  Text="Estimated from the area data. Platinum only."/>
                       <TextBlock TextWrapping="Wrap" Text="{Binding WeatherRoomDetail}" IsVisible="{Binding WeatherRoomDetail, Converter={x:Static ObjectConverters.IsNotNull}}"/>
@@ -107,7 +108,7 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
               <controls:IdNameSelector Width="260" Maximum="{Binding BattleBackgroundMax}" Value="{Binding BattleBackground}" Names="{Binding BattleBackgroundNames}"/>
               <Button x:Name="OpenBattleSceneryButton" Content="Open" controls:Icon.Key="OpenLink" Click="OpenBattleScenery_Click" Padding="8,2"
-                      ToolTip.Tip="Show this scenery and every place that uses it"/>
+                      ToolTip.Tip="Scenery and where it's used"/>
             </StackPanel>
           </StackPanel>
           <!-- The header's camera and weather at the top screen's own size, 256 by 192. -->
@@ -171,9 +172,9 @@
             <CheckBox Content="Run"         IsChecked="{Binding Flag1}"/>
             <CheckBox Content="Escape rope" IsChecked="{Binding Flag2}"/>
             <CheckBox Content="Fly"         IsChecked="{Binding Flag3}"/>
-            <CheckBox Content="Outgoing calls" IsChecked="{Binding Flag4}" IsVisible="{Binding ShowHgssOnly}" ToolTip.Tip="Whether the player can make outgoing Pokégear phone calls on this map."/>
-            <CheckBox Content="Incoming calls" IsChecked="{Binding Flag5}" IsVisible="{Binding ShowHgssOnly}" ToolTip.Tip="Whether the player can receive incoming Pokégear phone calls on this map."/>
-            <CheckBox Content="Radio" IsChecked="{Binding Flag6}" IsVisible="{Binding ShowHgssOnly}" ToolTip.Tip="Whether the player can pick up Pokégear radio signal on this map."/>
+            <CheckBox Content="Outgoing calls" IsChecked="{Binding Flag4}" IsVisible="{Binding ShowHgssOnly}"/>
+            <CheckBox Content="Incoming calls" IsChecked="{Binding Flag5}" IsVisible="{Binding ShowHgssOnly}"/>
+            <CheckBox Content="Radio" IsChecked="{Binding Flag6}" IsVisible="{Binding ShowHgssOnly}" ToolTip.Tip="Pokégear radio on this map"/>
           </WrapPanel>
           <Grid x:Name="HgssGroup" ColumnDefinitions="*,16,*" RowDefinitions="Auto,8,Auto" IsVisible="{Binding ShowHgssOnly}">
             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
@@ -190,7 +191,7 @@
               <ComboBox HorizontalAlignment="Left" Width="160" ItemsSource="{Binding FollowModeItems}" SelectedIndex="{Binding FollowModeIndex}"/>
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.Column="0" Spacing="2">
-              <TextBlock Classes="fieldlabel" Text="Mom's call" world:HeaderFieldCopy.Key="MomCall" ToolTip.Tip="Which line Mom opens with when called from this map."/>
+              <TextBlock Classes="fieldlabel" Text="Mom's call" world:HeaderFieldCopy.Key="MomCall" ToolTip.Tip="Mom's opening line from here"/>
               <NumericUpDown Width="90" HorizontalAlignment="Left" Minimum="0" Maximum="15" Value="{Binding MomCallIntroParam}"/>
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.Column="2" Spacing="2">

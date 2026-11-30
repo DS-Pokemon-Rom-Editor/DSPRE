@@ -67,16 +67,16 @@
       <StackPanel Spacing="6">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="Treasures per wall" VerticalAlignment="Center"/>
-          <NumericUpDown Classes="n" Value="{Binding TreasureMin}" Minimum="1" Maximum="{Binding MaxTreasures}" ToolTip.Tip="A wall holds 4 treasures at most"/>
+          <NumericUpDown Classes="n" Value="{Binding TreasureMin}" Minimum="1" Maximum="{Binding MaxTreasures}" ToolTip.Tip="4 at most per wall"/>
           <TextBlock Text="to" VerticalAlignment="Center"/>
-          <NumericUpDown Classes="n" Value="{Binding TreasureMax}" Minimum="1" Maximum="{Binding MaxTreasures}" ToolTip.Tip="A wall holds 4 treasures at most"/>
+          <NumericUpDown Classes="n" Value="{Binding TreasureMax}" Minimum="1" Maximum="{Binding MaxTreasures}" ToolTip.Tip="4 at most per wall"/>
           <TextBlock Text="First ever dig" VerticalAlignment="Center" Margin="16,0,0,0"/>
           <NumericUpDown Classes="n" Value="{Binding FirstDig}" Minimum="1" Maximum="{Binding MaxTreasures}"/>
           <TextBlock Text="Rock placement tries" VerticalAlignment="Center" Margin="16,0,0,0"/>
-          <NumericUpDown Classes="n" Value="{Binding Tries}" Minimum="1" Maximum="255" ToolTip.Tip="More tries fill more of the wall with rocks"/>
+          <NumericUpDown Classes="n" Value="{Binding Tries}" Minimum="1" Maximum="255" ToolTip.Tip="More tries, more rocks"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasOrbBonus}">
-          <TextBlock Text="Once the player has the Adamant or Lustrous Orb:" VerticalAlignment="Center"/>
+          <TextBlock Text="After the Adamant or Lustrous Orb:" VerticalAlignment="Center"/>
           <TextBlock Text="{Binding OrbNameB}" VerticalAlignment="Center"/>
           <NumericUpDown Classes="n" Value="{Binding OrbBonusB}" Minimum="0" Maximum="255"/>
           <TextBlock Text="{Binding OrbNameA}" VerticalAlignment="Center" Margin="8,0,0,0"/>

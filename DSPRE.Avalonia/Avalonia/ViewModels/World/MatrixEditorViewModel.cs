@@ -380,7 +380,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void OnSavedElsewhere(object sender, int id)
         {
             if (ReferenceEquals(sender, this) || id != _selectedIndex) return;
-            if (_dirty) { StatusText = $"Matrix {id} was saved in another window. Save or discard here to see it."; return; }
+            if (_dirty) { StatusText = $"Matrix {id} was saved elsewhere: save or discard to see it"; return; }
             LoadMatrix(id);
             StatusText = "";
         }
@@ -452,7 +452,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public async System.Threading.Tasks.Task RemoveHeaderSectionAsync()
         {
             if (_matrix == null || !_matrix.HasHeadersSection) return;
-            if (!await DialogHelper.AskYesNoAsync("Remove this matrix's header section? Every cell will then use the header that loads the matrix.",
+            if (!await DialogHelper.AskYesNoAsync("Remove the header section? Cells then use the loading header.",
                                              "Remove header section?", _owner)) return;
             _matrix.HasHeadersSection = false;
             MarkDirty();
@@ -463,7 +463,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public async System.Threading.Tasks.Task RemoveHeightsSectionAsync()
         {
             if (_matrix == null || !_matrix.HasHeightsSection) return;
-            if (!await DialogHelper.AskYesNoAsync("Remove this matrix's height section? Every map will then sit at height 0.",
+            if (!await DialogHelper.AskYesNoAsync("Remove the height section? Every map then sits at height 0.",
                                              "Remove height section?", _owner)) return;
             _matrix.HasHeightsSection = false;
             MarkDirty();

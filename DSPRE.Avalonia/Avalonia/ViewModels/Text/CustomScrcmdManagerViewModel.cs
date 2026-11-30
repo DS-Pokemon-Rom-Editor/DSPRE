@@ -127,14 +127,14 @@ namespace DSPRE.Avalonia.ViewModels.Text
         {
             if (!AvaloniaEditorLauncher.IsRomLoaded)
             {
-                await DialogHelper.ShowInfoAsync("No ROM is loaded. The new database will be used on the next ROM load.", "Reload skipped");
+                await DialogHelper.ShowInfoAsync("No ROM loaded. The new database applies on the next load.", "Reload skipped");
                 return;
             }
 
             // Reloading would apply another ROM's database to this one and rewrite that ROM's name files.
             if (!DSPRE.ROMFiles.ScriptFile.IsCurrentRomDatabaseFolder(Path.GetDirectoryName(databasePath)))
             {
-                await DialogHelper.ShowInfoAsync("That database belongs to another ROM. It will be used when that ROM is loaded.", "Reload skipped");
+                await DialogHelper.ShowInfoAsync("That database is another ROM's. It applies when that ROM loads.", "Reload skipped");
                 return;
             }
 

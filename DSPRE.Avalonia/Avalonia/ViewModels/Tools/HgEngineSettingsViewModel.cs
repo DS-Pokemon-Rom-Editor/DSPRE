@@ -165,7 +165,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             }
             Load();
             SaveNotice.Saved(UnsavedChangesDescription);
-            StatusText = "Saved. Compile the ROM to apply them.";
+            StatusText = "Saved, applied on the next ROM compile";
             return true;
         }
 

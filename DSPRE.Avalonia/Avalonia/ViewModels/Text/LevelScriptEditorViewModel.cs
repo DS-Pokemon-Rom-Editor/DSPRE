@@ -353,7 +353,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             ScriptFile onDisk = new ScriptFile(_selScript, readFunctions: false, readActions: false);
             if (ScriptSources.IsOrdinaryScript(_selScript) || (!onDisk.IsLevelScript && !onDisk.HasNoScripts))
             {
-                _ = DialogHelper.ShowErrorAsync($"File {_selScript} holds ordinary scripts, so it wasn't saved as a level script.", "Level script editor");
+                _ = DialogHelper.ShowErrorAsync($"Not saved: file {_selScript} holds ordinary scripts, not level scripts.", "Level script editor");
                 return;
             }
             try

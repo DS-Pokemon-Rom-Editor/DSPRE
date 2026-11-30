@@ -49,7 +49,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public ScriptCommandGuideViewModel(bool isAnimation)
         {
             Title = isAnimation ? "Move animation commands" : "Move effect-sequence commands";
-            Hint = "Type arguments as label=value, such as slot=0; unlabelled numbers fill the remaining arguments in order";
+            Hint = "label=value, like slot=0, or plain numbers in order";
             _all = new List<GuideEntry>(isAnimation ? ScriptCommandGuide.ForWest() : ScriptCommandGuide.ForWazaSeq());
             Refresh();
         }

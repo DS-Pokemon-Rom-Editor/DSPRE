@@ -113,7 +113,7 @@
             </StackPanel>
           </StackPanel>
         </GroupBox>
-        <GroupBox Header="Shift" IsVisible="{Binding $parent[UserControl].((vm:CameraEditorViewModel)DataContext).IsHgss}" ToolTip.Tip="Moves the camera and its view together">
+        <GroupBox Header="Shift" IsVisible="{Binding $parent[UserControl].((vm:CameraEditorViewModel)DataContext).IsHgss}" ToolTip.Tip="Camera and view move together">
           <StackPanel Spacing="8">
             <StackPanel Spacing="2">
               <TextBlock Classes="fieldlabel" Text="X"/>
@@ -151,7 +151,7 @@
         <vc:CameraPreview x:Name="CameraPreviewBox"/>
       </Border>
       <ComboBox ItemsSource="{Binding PreviewPlaces}" SelectedIndex="{Binding PreviewPlaceIndex}" Width="384"
-                ToolTip.Tip="Where the preview stands"/>
+                ToolTip.Tip="Preview position"/>
       <ComboBox ItemsSource="{Binding PreviewWeather.Names}" SelectedIndex="{Binding PreviewWeatherIndex}" Width="384"
                 ToolTip.Tip="Weather"/>
     </StackPanel>

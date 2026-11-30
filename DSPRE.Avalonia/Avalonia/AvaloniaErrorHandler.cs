@@ -46,8 +46,7 @@ namespace DSPRE.Avalonia
             {
                 string path = CrashReporter.LogHandled(ex);
                 await DialogHelper.ShowErrorAsync(
-                    "An unexpected error occurred, but the app is still running and your other open " +
-                    "editors are unaffected.\n\n" + (Cause(ex)?.Message ?? "Unknown error.") +
+                    "An unexpected error occurred. DSPRE and other open editors keep running.\n\n" + (Cause(ex)?.Message ?? "Unknown error.") +
                     (path != null ? "\n\nA detailed report was saved to:\n" + path : ""),
                     "Unexpected error",
                     ex?.ToString());
