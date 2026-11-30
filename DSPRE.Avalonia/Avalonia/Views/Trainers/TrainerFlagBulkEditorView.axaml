@@ -36,7 +36,7 @@
 
     <Grid ColumnDefinitions="480,*">
       <TreeView Grid.Column="0" Margin="4" ItemsSource="{Binding Tree}"
-                ToolTip.Tip="Tick a trainer or class to set the flag for it">
+                ToolTip.Tip="Ticked ones get the flag">
         <TreeView.DataTemplates>
           <TreeDataTemplate DataType="models:TrainerFlagGroupNode" ItemsSource="{Binding Children}">
             <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}"/>

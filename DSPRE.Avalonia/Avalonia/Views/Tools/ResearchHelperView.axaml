@@ -15,7 +15,7 @@
   <DockPanel>
     <controls:EditorToolbar>
         <Button Content="Reload" controls:Icon.Key="reload" Click="Reload_Click" IsEnabled="{Binding !IsLoading}"
-                ToolTip.Tip="Read the project again, after editing scripts or events."/>
+                ToolTip.Tip="After editing scripts or events"/>
     </controls:EditorToolbar>
     <!-- Status bar -->
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,4">

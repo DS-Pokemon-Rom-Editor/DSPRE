@@ -50,8 +50,8 @@
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemFile_Click"/>
         <Button x:Name="ImportButton" Content="Import…" controls:Icon.Key="import" Click="ImportFile_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="ExportFile_Click"/>
-        <Button Content="Repair all" controls:Icon.Key="wrench" Click="RepairAll_Click" ToolTip.Tip="Reset corrupted fields in every encounter file to defaults"/>
-        <Button x:Name="SlotOddsButton" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Edit the chance of each slot, shared by every encounter file"/>
+        <Button Content="Repair all" controls:Icon.Key="wrench" Click="RepairAll_Click" ToolTip.Tip="Resets corrupted fields in every file"/>
+        <Button x:Name="SlotOddsButton" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Slot chances, shared by every file"/>
     </controls:EditorToolbar>
     <Border DockPanel.Dock="Top" Padding="8,3" Margin="10,8,10,0" Background="#2D6A4F" IsVisible="{Binding ShowHgEngineBanner}">
       <TextBlock Text="{Binding HgEngineBanner}" Foreground="White" FontSize="12"/>
@@ -65,7 +65,7 @@
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
             <TextBlock Text="Walk rate" Classes="lbl"/>
             <NumericUpDown Value="{Binding WalkingRate}" Minimum="0" Maximum="255" Width="100"
-                           ToolTip.Tip="0 means nothing appears in the grass"/>
+                           ToolTip.Tip="0: nothing in the grass"/>
           </StackPanel>
           <DataGrid ItemsSource="{Binding WalkingRows}" AutoGenerateColumns="False" CanUserResizeColumns="True">
             <DataGrid.Columns>

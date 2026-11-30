@@ -29,11 +29,11 @@
                                Width="100" FormatString="0"/>
                 <Button x:Name="ExportButton" Click="Export_Click" Content="Export…" controls:Icon.Key="export"/>
                 <Button x:Name="ImportButton" Click="Import_Click" Content="Import…" controls:Icon.Key="import"
-                        ToolTip.Tip="Read an exported item data file into this item"/>
+                        ToolTip.Tip="An exported item data file"/>
                 <Button Content="Open in All graphics" controls:Icon.Key="OpenLink" Click="OpenInGraphics_Click"
-                        ToolTip.Tip="Open this item's icon in All graphics, where it can be painted by hand."/>
+                        ToolTip.Tip="Paint this item's icon"/>
                 <Button x:Name="AddItemButton" Content="Add…" controls:Icon.Key="addIcon" IsVisible="{Binding ShowHgEngineBanner}"
-                        ToolTip.Tip="Add a new item to the hg-engine checkout"/>
+                        ToolTip.Tip="New item in the hg-engine checkout"/>
         </controls:EditorToolbar>
         <TextBlock DockPanel.Dock="Top" Margin="8,3" Text="{Binding SharedDataNote}" IsVisible="{Binding HasSharedDataNote}"
                    Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap"/>

@@ -36,7 +36,7 @@
           </Border>
           <StackPanel Spacing="6" VerticalAlignment="Center">
             <Button Content="Import…" controls:Icon.Key="import" Click="ImportIcon_Click"
-                    ToolTip.Tip="Replace the icon with a 32×32 PNG of up to 15 colours."/>
+                    ToolTip.Tip="32×32 PNG, up to 15 colours"/>
             <Button Content="Export…" controls:Icon.Key="export" Click="ExportIcon_Click" ToolTip.Tip="PNG image"/>
             <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="32×32 px, 15 colours and see-through" FontSize="11"/>
           </StackPanel>

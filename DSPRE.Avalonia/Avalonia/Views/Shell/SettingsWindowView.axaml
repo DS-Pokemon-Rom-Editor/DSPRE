@@ -28,7 +28,7 @@
 			<CheckBox Content="Show welcome"                 IsChecked="{Binding ShowWelcomeOnStartup}"/>
 			<CheckBox Content="Ask before switching project" IsChecked="{Binding AskBeforeSwitchingProject}"/>
 			<CheckBox Content="Show the guided tours again" IsChecked="{Binding ShowGuidedTourNextLoad}"
-			          ToolTip.Tip="You can replay them from Tools > Guided tour."/>
+			          ToolTip.Tip="Also in Tools > Guided tour"/>
 			<Button Content="Open welcome &amp; tutorial" controls:Icon.Key="OpenLink" HorizontalAlignment="Left" Click="ShowWelcome_Click"/>
 
 			<TextBlock Text="Text editor" FontWeight="SemiBold" Margin="0,8,0,0"/>
@@ -96,8 +96,11 @@
 			</StackPanel>
 
 			<StackPanel Spacing="4" IsEnabled="{Binding HasProject}"
-			            ToolTip.Tip="Build and run offers to start the game from this save. BizHawk and melonDS only.">
-			  <TextBlock Text="Save for this project" FontWeight="SemiBold"/>
+			            ToolTip.Tip="Build and run starts from it">
+			  <StackPanel Orientation="Horizontal" Spacing="4">
+				<TextBlock Text="Save for this project" FontWeight="SemiBold"/>
+				<controls:HelpTip Margin="0,-3,0,0" Text="Build and run offers to start the game from this save. BizHawk and melonDS only."/>
+			  </StackPanel>
 			  <Grid ColumnDefinitions="*,Auto,Auto">
 				<TextBox Grid.Column="0" Text="{Binding TestSavePath}" IsReadOnly="True"/>
 				<Button Grid.Column="1" Content="Choose…" controls:Icon.Key="folder" Margin="4,0,0,0" Click="ChooseTestSave_Click"/>

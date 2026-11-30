@@ -16,7 +16,7 @@
     <controls:EditorToolbar>
         <TextBlock Text="Scope" VerticalAlignment="Center"/>
         <RadioButton Content="This project" GroupName="scope" IsChecked="{Binding !GlobalScope}" ToolTip.Tip="Saved in this ROM's project folder"/>
-        <RadioButton Content="Global"       GroupName="scope" IsChecked="{Binding GlobalScope}" ToolTip.Tip="Every ROM you open on this machine"/>
+        <RadioButton Content="Global"       GroupName="scope" IsChecked="{Binding GlobalScope}" ToolTip.Tip="Every ROM on this machine"/>
         <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
@@ -56,7 +56,7 @@
                                Foreground="{DynamicResource Editor.Subtle}" TextTrimming="CharacterEllipsis"/>
                   <ComboBox    Grid.Column="3" ItemsSource="{Binding AttrOptions}" SelectedIndex="{Binding AttrIndex}"
                                IsVisible="{Binding HasAttr}" HorizontalAlignment="Stretch"
-                               ToolTip.Tip="What this method's parameter means (level / item / move / species / beauty)"/>
+                               ToolTip.Tip="Level, item, move, species or beauty"/>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

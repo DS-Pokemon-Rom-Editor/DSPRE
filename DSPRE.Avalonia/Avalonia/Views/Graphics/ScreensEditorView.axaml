@@ -134,7 +134,7 @@
           <StackPanel Margin="12" Spacing="6" HorizontalAlignment="Center">
             <TextBlock Text="{Binding PictureName}" Classes="screenCaption"/>
             <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Width="514" Height="386">
-              <Panel Background="Transparent" PointerPressed="Picture_PointerPressed" ToolTip.Tip="Click a spot to see the files that draw it">
+              <Panel Background="Transparent" PointerPressed="Picture_PointerPressed" ToolTip.Tip="Click to see what draws it">
                 <Image Source="{Binding Picture}" Width="512" Height="384" RenderOptions.BitmapInterpolationMode="None"/>
                 <Image Source="{Binding Outline}" Width="512" Height="384" RenderOptions.BitmapInterpolationMode="None"
                        IsHitTestVisible="False"/>

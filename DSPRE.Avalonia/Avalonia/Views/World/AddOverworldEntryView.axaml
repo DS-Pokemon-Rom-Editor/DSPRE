@@ -34,9 +34,9 @@
       <TextBlock Text="Image (optional, pick first)" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,6,0,0"/>
       <Grid ColumnDefinitions="*,4,*,4,Auto">
         <Button Grid.Column="0" Content="Choose PNG…" Click="ChoosePng_Click" HorizontalAlignment="Stretch"
-                ToolTip.Tip="A normal image file. It's converted into the ROM's native texture format on Add."/>
+                ToolTip.Tip="Converted to a texture on Add"/>
         <Button Grid.Column="2" Content="Choose raw texture…" Click="ChooseRawBtx_Click" HorizontalAlignment="Stretch"
-                ToolTip.Tip="A texture already in the game's format, copied as it is."/>
+                ToolTip.Tip="Already in game format, copied"/>
         <Button Grid.Column="4" Content="Clear" controls:Icon.Key="Cross" Click="ClearImage_Click" IsEnabled="{Binding HasImage}"/>
       </Grid>
 
@@ -45,8 +45,7 @@
                 ToolTip.Tip="{Binding SlotSectionTooltip}"/>
 
       <TextBlock Text="Copy settings from" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,4,0,0"/>
-      <ComboBox ItemsSource="{Binding CloneOptions}" SelectedItem="{Binding SelectedCloneSource}" HorizontalAlignment="Stretch"
-                ToolTip.Tip="The overworld whose settings the new one copies."/>
+      <ComboBox ItemsSource="{Binding CloneOptions}" SelectedItem="{Binding SelectedCloneSource}" HorizontalAlignment="Stretch"/>
     </StackPanel>
     <DockPanel Grid.Column="2">
       <TextBlock DockPanel.Dock="Bottom" Text="{Binding ImageInfoText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"

@@ -28,7 +28,7 @@
     </Border>
 
     <StackPanel x:Name="AreaFields" Margin="14" Spacing="10" MaxWidth="440" HorizontalAlignment="Left">
-      <GroupBox Header="Texture packs" ToolTip.Tip="Which texture sets the map and its buildings use.">
+      <GroupBox Header="Texture packs" ToolTip.Tip="For the map and its buildings">
         <Grid ColumnDefinitions="160,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
           <TextBlock Grid.Row="0" Grid.Column="0" Text="Map textures" VerticalAlignment="Center"/>
           <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="65535" Value="{Binding MapTileset}" Margin="2"/>

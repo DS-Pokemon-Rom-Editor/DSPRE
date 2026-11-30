@@ -19,7 +19,7 @@
     <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
               AutoGenerateColumns="False" IsReadOnly="True"
               GridLinesVisibility="All" DoubleTapped="Row_DoubleTapped"
-              ToolTip.Tip="Double-click a row to pick its DV">
+              ToolTip.Tip="Double-click a row to pick">
       <DataGrid.Columns>
         <DataGridTextColumn Header="DV"     Binding="{Binding DV}"     Width="70"/>
         <DataGridTextColumn Header="IV"     Binding="{Binding IV}"     Width="70"/>

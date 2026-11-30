@@ -21,7 +21,7 @@
         <TextBlock Text="Texture pack" VerticalAlignment="Center"/>
         <ComboBox Width="150" ItemsSource="{Binding Textures}" SelectedIndex="{Binding SelectedTextureIndex}"/>
         <Button controls:EditorToolbar.Slot="Import" Content="Import…" controls:Icon.Key="import" Click="Import_Click"
-                ToolTip.Tip="An NSBMD model, or an OBJ mesh turned into one"/>
+                ToolTip.Tip="NSBMD, or OBJ converted to it"/>
         <Button controls:EditorToolbar.Slot="Export" Content="Export" controls:Icon.Key="export">
           <Button.Flyout>
             <MenuFlyout>

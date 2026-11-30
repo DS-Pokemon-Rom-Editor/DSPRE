@@ -17,7 +17,7 @@
         <controls:HeadersButton controls:EditorToolbar.Slot="Picker" Source="Script" FileId="{Binding SelectedScriptIndex}"/>
         <Button Content="Add" controls:Icon.Key="addIcon" Click="Add_Click" IsEnabled="{Binding CanAdd}"/>
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemoveLast_Click" IsEnabled="{Binding CanRemoveLast}"
-                ToolTip.Tip="Deletes the highest-numbered script file, unless a header still uses it"/>
+                ToolTip.Tip="Unless a header still uses it"/>
         <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding CanSave}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click" IsEnabled="{Binding IsEditable}"/>
@@ -113,7 +113,7 @@
         <TabItem Header="Outline">
           <DockPanel>
           <TextBox x:Name="ScriptNumberBox" DockPanel.Dock="Top" Margin="0,0,0,5" PlaceholderText="Script #"
-                   KeyDown="ScriptNumber_KeyDown" ToolTip.Tip="Type a script number and press Enter"/>
+                   KeyDown="ScriptNumber_KeyDown" ToolTip.Tip="Script number, then Enter"/>
           <ListBox x:Name="OutlineList"
                    ItemsSource="{Binding Outline}"
                    Tapped="Outline_Tapped"

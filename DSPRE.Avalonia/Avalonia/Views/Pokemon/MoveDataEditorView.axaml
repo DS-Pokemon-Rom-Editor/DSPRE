@@ -37,7 +37,7 @@
 		<Button Content="Export CSV…" controls:Icon.Key="export" Click="Export_Click" Margin="12,0,0,0"/>
 		<Button Content="Import CSV…" controls:Icon.Key="import" Click="Import_Click"/>
 		<Button Content="Add…" controls:Icon.Key="addIcon" Click="AddMove_Click" IsVisible="{Binding ShowHgEngineBanner}"
-				ToolTip.Tip="Add a new move to the hg-engine checkout"/>
+				ToolTip.Tip="New move in the hg-engine checkout"/>
 	</controls:EditorToolbar>
 
 	<DockPanel LastChildFill="True" Margin="10">
@@ -81,7 +81,7 @@
 	  <GroupBox x:Name="EffectBox" Grid.Row="2" Grid.Column="0" Header="Battle sequence">
 		<controls:FusionAutoCompleteBox ItemsSource="{Binding BattleSeqItems}" SelectedIndex="{Binding BattleSeqIndex}"
 										HorizontalAlignment="Stretch" VerticalAlignment="Top"
-										ToolTip.Tip="Type a number or part of the description to search"/>
+										ToolTip.Tip="Search by number or description"/>
 	  </GroupBox>
 
 	  <!-- Description -->

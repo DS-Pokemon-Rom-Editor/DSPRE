@@ -37,9 +37,9 @@
       <TextBlock Text="{Binding Summary}" Classes="hint"/>
       <TextBox Text="{Binding Search}" PlaceholderText="Search by archive or file number"/>
       <CheckBox Content="With art only" IsChecked="{Binding DrawableOnly}"
-                ToolTip.Tip="An animation needs a layout and a sheet of tiles before anything can be shown"/>
+                ToolTip.Tip="Needs a layout and tiles"/>
       <CheckBox Content="Include sprites with their own editor" IsChecked="{Binding IncludeSpecialised}"
-                ToolTip.Tip="Trainer and Pokémon sprites are edited in their own editors."/>
+                ToolTip.Tip="Trainer and Pokémon sprites"/>
     </StackPanel>
 
     <ListBox ItemsSource="{Binding Found}" SelectedIndex="{Binding SelectedIndex}"

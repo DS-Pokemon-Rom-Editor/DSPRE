@@ -36,7 +36,7 @@
                   ToolTip.Tip="{Binding SavePictureHelp}"/>
           <Button Content="Export file…" controls:Icon.Key="export" Click="SaveRaw_Click"
                   IsEnabled="{Binding HasSelection}"
-                  ToolTip.Tip="The whole entry exactly as it sits in the ROM, keeping everything a PNG would drop."/>
+                  ToolTip.Tip="Exactly as stored in the ROM"/>
           <CheckBox Content="Shiny" IsChecked="{Binding ShowShiny, Mode=TwoWay}"
                     IsEnabled="{Binding CanShowShiny}" VerticalAlignment="Center"
                     Margin="10,0,4,0" FontSize="12" ToolTip.Tip="{Binding ShinyHelp}"/>
@@ -151,7 +151,7 @@
             <ScrollViewer IsVisible="{Binding ShowsPalette}" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Margin="16" Spacing="8">
                 <ItemsControl ItemsSource="{Binding PaletteColours}" HorizontalAlignment="Left"
-                              ToolTip.Tip="Every picture using these colours changes too">
+                              ToolTip.Tip="Changes every picture using them">
                   <!-- Sixteen across, so each row is one bank of colours. -->
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="16"/></ItemsPanelTemplate>

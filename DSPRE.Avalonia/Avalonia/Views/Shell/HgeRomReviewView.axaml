@@ -11,7 +11,7 @@
       <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
       <controls:UndoRedoButtons/>
       <Button Content="Repair member order" Click="Repair_Click" IsEnabled="{Binding CanRepair}" Margin="12,2,6,2"
-              ToolTip.Tip="Drops the members earlier builds left behind. Written when you save."/>
+              ToolTip.Tip="Drops old build leftovers, on save"/>
   </controls:EditorToolbar>
 
   <TabControl Margin="6">

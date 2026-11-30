@@ -19,7 +19,7 @@
         <Button Content="Add" controls:Icon.Key="addIcon" Click="AddFile_Click" IsEnabled="{Binding CanAdd}"
                 ToolTip.Tip="{Binding AddTip}" ToolTip.ShowOnDisabled="True"/>
         <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemoveFile_Click"
-                ToolTip.Tip="Deletes the last script file, unless a header still uses it"/>
+                ToolTip.Tip="Unless a header still uses it"/>
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click"/>
         <Button Content="Show file" controls:Icon.Key="folder" Click="ShowFile_Click" ToolTip.Tip="The level script as last saved"/>

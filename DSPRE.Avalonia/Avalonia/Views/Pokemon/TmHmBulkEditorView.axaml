@@ -28,9 +28,9 @@
         <Button Content="{Binding SelectNoneLabel}" Click="SelectNone_Click" Margin="0,0,12,4"/>
 
         <Button x:Name="SyncUnionButton" Content="Share across family" Click="SyncUnion_Click" IsEnabled="{Binding IsByPokemonMode}" Margin="0,0,6,4"
-                ToolTip.Tip="Gives every family member each machine any of them can learn (union)"/>
+                ToolTip.Tip="Any member's machines to all"/>
         <Button Content="Keep shared only" Click="SyncIntersect_Click" IsEnabled="{Binding IsByPokemonMode}" Margin="0,0,12,4"
-                ToolTip.Tip="Keeps only the machines every family member shares (intersection)"/>
+                ToolTip.Tip="Only machines all members share"/>
         <Button Content="Copy compatibility to…" controls:Icon.Key="copy" Click="CopyTo_Click" IsEnabled="{Binding IsByPokemonMode}" Margin="0,0,12,4"/>
         <Button Content="Clear all" Click="ClearAll_Click" Margin="0,0,12,4" ToolTip.Tip="Untick every Pokémon's TMs and HMs"/>
 
@@ -39,7 +39,7 @@
 
     <Grid ColumnDefinitions="360,*">
       <TreeView x:Name="SpeciesTree" Grid.Column="0" Margin="4" ItemsSource="{Binding Tree}"
-                ToolTip.Tip="Tick a Pokémon to let it learn the machine">
+                ToolTip.Tip="Ticked Pokémon learn the machine">
         <TreeView.DataTemplates>
           <TreeDataTemplate DataType="models:SpeciesGroupNode" ItemsSource="{Binding Children}">
             <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}"/>

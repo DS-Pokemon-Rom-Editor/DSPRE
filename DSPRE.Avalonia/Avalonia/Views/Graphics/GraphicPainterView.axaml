@@ -16,7 +16,7 @@
         <WrapPanel x:Name="PainterButtons" Classes="toolbar" Orientation="Horizontal">
           <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click"
                   IsEnabled="{Binding CanPaint}"
-                  ToolTip.Tip="Write this back into the ROM. Save the ROM afterwards to keep it."/>
+                  ToolTip.Tip="Writes it back, save ROM after"/>
           <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
           <Button Content="Change this colour" controls:Icon.Key="pencil" Click="ChangeColour_Click"
                   IsEnabled="{Binding CanChangeColour}"
@@ -24,6 +24,8 @@
           <Button Content="Undo" controls:Icon.Key="undo" Click="Undo_Click"
                   IsEnabled="{Binding CanUndo}"
                   ToolTip.Tip="{Binding UndoHelp}"/>
+          <Button Content="Redo" controls:Icon.Key="redo" Click="Redo_Click"
+                  IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"/>
           <Button Content="Close" Click="Close_Click"/>
         </WrapPanel>
         <WrapPanel x:Name="ViewBar" Classes="toolbar" Orientation="Horizontal" IsVisible="{Binding CanPaint}">
@@ -31,7 +33,7 @@
                      IsVisible="{Binding HasFrames}"/>
           <ComboBox ItemsSource="{Binding Frames}" SelectedIndex="{Binding FrameIndex, Mode=TwoWay}"
                     IsVisible="{Binding HasFrames}" MinWidth="120" FontSize="12" Margin="0,0,10,0"
-                    ToolTip.Tip="Which picture in this file to paint.">
+                    ToolTip.Tip="Picture to paint">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:GraphicPainterViewModel+Frame">
                 <TextBlock Text="{Binding Name}"/>
@@ -111,6 +113,7 @@
                HorizontalAlignment="Center" VerticalAlignment="Center"
                PointerPressed="Canvas_PointerPressed"
                PointerMoved="Canvas_PointerMoved"
+               PointerReleased="Canvas_PointerReleased"
                PointerExited="Canvas_PointerExited"
                LayoutUpdated="CanvasHost_LayoutUpdated"
                PointerWheelChanged="Canvas_PointerWheelChanged">

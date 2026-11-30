@@ -64,7 +64,7 @@
 				<Button Content="Auto palette"
 						Click="AutoPaletteButton_Click"
 						IsEnabled="{Binding PalettesKnown}"
-						ToolTip.Tip="Set palette based on the selected move's type."
+						ToolTip.Tip="From the move's type"
 						HorizontalAlignment="Stretch"/>
 
 				<!-- Type / Palette selector -->
@@ -78,7 +78,7 @@
 				<Button Content="Auto palette all"
 						Click="AutoPaletteAllButton_Click"
 						IsEnabled="{Binding PalettesKnown}"
-						ToolTip.Tip="Set every TM and HM palette from its move's type."
+						ToolTip.Tip="Every machine from its move's type"
 						HorizontalAlignment="Stretch"/>
 
 			</StackPanel>

@@ -58,9 +58,9 @@
 		  <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="{Binding CommandLocation}" VerticalAlignment="Center"
 					 IsVisible="{Binding HasCommandLocation}"/>
 		  <Button Content="Manage…" Click="Manage_Click"
-				  ToolTip.Tip="Choose which give-a-Pokémon command the editor treats as the starter"/>
+				  ToolTip.Tip="Command that gives the starter"/>
 		  <TextBlock Foreground="{DynamicResource Editor.Warn}" Text="Scripts changed" VerticalAlignment="Center" IsVisible="{Binding CommandsHaveChanged}"
-					 ToolTip.Tip="The scripts changed after this command was picked"/>
+					 ToolTip.Tip="Changed since the command was picked"/>
 		</StackPanel>
 	  </StackPanel>
 	</Border>

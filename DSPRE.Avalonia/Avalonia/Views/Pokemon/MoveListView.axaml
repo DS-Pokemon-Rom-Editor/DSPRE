@@ -7,6 +7,6 @@
     <TextBlock DockPanel.Dock="Bottom" x:Name="CountText" FontSize="11" Margin="0,6,0,0"
                Foreground="{DynamicResource Editor.Subtle}"/>
     <ListBox x:Name="Moves" DoubleTapped="Moves_DoubleTapped" KeyDown="Moves_KeyDown"
-             ToolTip.Tip="Double-click or press Enter to open a move"/>
+             ToolTip.Tip="Double-click or Enter opens it"/>
   </DockPanel>
 </Window>
