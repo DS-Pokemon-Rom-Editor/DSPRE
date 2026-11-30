@@ -58,7 +58,7 @@ namespace DSPRE.Graphics
                 What = "The buildings as seen from the outside on the world map.",
                 DeepEditor = "Building editor" },
             new Archive { Dir = DirNames.InteriorBuildingModels, Title = "Indoor buildings", TextureArchive = DirNames.BuildingTextures, AnimationArchive = DirNames.BuildingAnimations, Indoor = true, In = Group.Buildings,
-                What = "The insides of buildings you can walk into.", DeepEditor = "Building editor" },
+                What = "The insides of buildings the player can enter.", DeepEditor = "Building editor" },
             new Archive { Dir = DirNames.BuildingTextures, Title = "Building textures", In = Group.Buildings,
                 What = "The pictures painted onto the buildings.", DeepEditor = "Map & building textures" },
             new Archive { Dir = DirNames.BuildingAnimations, Title = "Building animations", In = Group.Buildings,

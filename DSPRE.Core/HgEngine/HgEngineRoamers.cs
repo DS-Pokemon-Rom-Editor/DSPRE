@@ -240,7 +240,7 @@ namespace DSPRE.HgEngine
             if (!TryRead(out List<Slot> current, out _, out error)) return false;
             if (!TryLoad(out Parsed p, out error)) return false;
             if (slots.Count != current.Count) { error = "hg-engine's roamer count is set by its code; DSPRE edits the existing ones."; return false; }
-            if (slots.GroupBy(s => s.Species).Any(g => g.Count() > 1)) { error = "Two roamers can't be the same species: the game finds the one you battled by species."; return false; }
+            if (slots.GroupBy(s => s.Species).Any(g => g.Count() > 1)) { error = "Two roamers can't be the same species: the game tells them apart by species."; return false; }
             HgEngineSymbolTable species = HgEngineSymbolTable.Load(SpeciesH);
             string Name(int sp) => species.TryGetNameWithPrefix(sp, "SPECIES_", out string n) ? n : sp.ToString();
 

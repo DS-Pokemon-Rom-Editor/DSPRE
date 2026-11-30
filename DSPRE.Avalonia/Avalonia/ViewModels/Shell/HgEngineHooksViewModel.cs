@@ -226,7 +226,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             int clashes = Rows.Count(r => r.HasClash);
             int off = all.Count(x => x.Entry.Built == false);
             StatusText = Plural.Of(Rows.Count, "entry", "entries") +
-                (off > 0 ? $", {off} off in your config{(BuiltOnly ? " and hidden" : "")}" : "") +
+                (off > 0 ? $", {off} off in the config{(BuiltOnly ? " and hidden" : "")}" : "") +
                 (clashes > 0 ? $", {clashes} overlapping another" : "") +
                 (_pending.Count > 0 ? $", {_pending.Count} not saved" : "") + ".";
         }

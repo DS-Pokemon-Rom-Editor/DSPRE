@@ -57,7 +57,7 @@ namespace DSPRE.Sound
         /// </summary>
         public const string HowItWorks =
             "Every cry plays the same short sequence with a different sample for each Pokémon. Exporting a cry gives "
-            + "you that sample as ordinary sound.";
+            + "that sample as ordinary sound.";
 
         /// <summary>The prefix the sound archive puts on the name of every bank that holds a cry.</summary>
         public const string CryBankPrefix = "BANK_PV";
@@ -617,7 +617,7 @@ namespace DSPRE.Sound
             if (rule == null || !rule.ReplacesWholeArchive) return false;
 
             problem = $"hg-engine builds the {rule.Label} from {rule.SourceDirRelPath} on every build, "
-                    + "so anything changed here is overwritten the next time you compile.";
+                    + "so anything changed here is overwritten on the next compile.";
             return true;
         }
 

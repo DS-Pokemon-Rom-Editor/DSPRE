@@ -748,7 +748,7 @@ namespace DSPRE.Graphics
                 DeepEditor = "Header editor" },
             // One drawing and its colours per banner style, numbered one below the header's area icon.
             new Archive { Dir = DirNames.AreaWindowGraphics, Title = "Location banner", In = Group.Places,
-                What = "The banner shown when you walk into a new place.", DeepEditor = "Header editor",
+                What = "The banner shown on entering a new place.", DeepEditor = "Header editor",
                 ColourEntry = i => i | 1,
                 BuildUnits = n => GraphicUnits.AreaWindows(All.First(x => x.Dir == DirNames.AreaWindowGraphics), n) },
 
@@ -763,12 +763,12 @@ namespace DSPRE.Graphics
             new Archive { Dir = DirNames.DungeonCutinGraphics, Title = "Place splash screens", In = Group.Places,
                 BuildUnits = n => DungeonCutinUnits.UnitsFor(
                     All.First(x => x.Dir == DirNames.DungeonCutinGraphics), n),
-                What = "The picture shown when you enter a dungeon. HeartGold and SoulSilver only." },
+                What = "The picture shown on entering a dungeon. HeartGold and SoulSilver only." },
 
             // What is on the bottom screen while you walk around. The nearest-palette rule lands right
             // for both of the HGSS archives: the cursor's own colours sit immediately before it.
             new Archive { Dir = DirNames.FieldTouchMenu, Title = "Field touch menu", In = Group.BottomScreen,
-                What = "The menu panel on the bottom screen while you walk around, with its seven icons, "
+                What = "The menu panel on the bottom screen in the field, with its seven icons, "
                      + "the registered item slots, the running shoes and the A button. "
                      + "HeartGold and SoulSilver only.",
                 DeepEditor = "Bottom screen" },
@@ -781,7 +781,7 @@ namespace DSPRE.Graphics
 
             new Archive { Dir = DirNames.Poketch, Title = "Pokétch", In = Group.BottomScreen,
                 What = "The Pokétch on the bottom screen: its casing in both colours, every application's "
-                     + "screen and sprites, and the Poké Ball picture shown before you are given one. "
+                     + "screen and sprites, and the Poké Ball picture shown before the player gets one. "
                      + "Diamond, Pearl and Platinum.",
                 DeepEditor = "Bottom screen",
                 // Nearly everything here is painted with the theme colours in member 0, which is nowhere
@@ -874,7 +874,7 @@ namespace DSPRE.Graphics
             byte[] d = b;
             if (b.Length > 4 && (b[0] == 0x10 || b[0] == 0x11))
             {
-                try { byte[] u = NitroBgCodec.Inflate(b, probing: true); if (u != null && u.Length >= 4) d = u; } catch { }   // data that doesn't inflate is identified as it is stored
+                try { byte[] u = NitroBgCodec.Inflate(b, probing: true); if (u != null && u.Length >= 4) d = u; } catch { /* data that doesn't inflate is identified as it is stored */ }
             }
             if (d.Length < 4) return Kind.Empty;
             switch (System.Text.Encoding.ASCII.GetString(d, 0, 4))

@@ -13,9 +13,9 @@ namespace DSPRE.ROMFiles
         public GreatMarshEncounterFile(byte[] data) : base(SlotCount, new[]
         {
             new SpeciesSlotGroup("Post-National Dex",
-                "Pokémon you can find once you have the National Pokédex, mostly from other regions.", PostNationalDexFileIndex),
+                "Pokémon found after the National Pokédex, mostly from other regions.", PostNationalDexFileIndex),
             new SpeciesSlotGroup("Pre-National Dex",
-                "Pokémon you can find before you have the National Pokédex, all from Sinnoh.", PreNationalDexFileIndex),
+                "Pokémon found before the National Pokédex, all from Sinnoh.", PreNationalDexFileIndex),
         }, data) { }
 
         public static GreatMarshEncounterFile Load() =>

@@ -69,7 +69,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             + SoundArchive.HowItWorks + "\n\n"
             + CryFiles.AcceptedFormat + "\n\n"
             + "It's compressed as the game compresses its cries, so the sound file stays about the same size. "
-            + "That loses a little detail, so import from your own source each time instead of exporting and "
+            + "That loses a little detail, so import from the original source each time instead of exporting and "
             + "importing the same cry again.\n\n"
             + "The ROM's sound file is written straight away.";
 
@@ -371,7 +371,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
 
         public bool HasPendingSpecies => _pendingSpecies != null;
         public bool CanAddSpecies => _pendingSpecies == null;
-        public string PendingSpeciesBanner => _pendingSpecies != null ? $"{_pendingSpecies.DisplayName} is created when you save." : null;
+        public string PendingSpeciesBanner => _pendingSpecies != null ? $"{_pendingSpecies.DisplayName} is created on save." : null;
 
         /// <summary>hg-engine-only: adds a brand new base species ("fakemon"; a new form of an existing
         /// species is not supported here). Nothing is written until Save All; Discard drops it.</summary>

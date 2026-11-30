@@ -283,7 +283,7 @@ namespace DSPRE.Avalonia.Views.Shell
                 : remote == null || !remote.Contains("github.com", StringComparison.OrdinalIgnoreCase) ? "The changes folder isn't on GitHub" : null;
             string vanilla = VanillaDumps.NameOf(tracker.Manifest.BaseSha1);
             string source = TrackingSetup.SourceRom();
-            string xdeltaBase = vanilla == null ? "This project's base ROM isn't vanilla, so you'll pick one."
+            string xdeltaBase = vanilla == null ? "This project's base ROM isn't vanilla, so pick one."
                 : "From the vanilla ROM: " + vanilla + (source != null ? "\n" + Path.GetFileName(source) : "");
             ReleaseWindow.Choice choice = await ReleaseWindow.ShowAsync(owner, noGitHub, tracker, xdeltaBase);
             if (choice == null) return;
@@ -378,7 +378,7 @@ namespace DSPRE.Avalonia.Views.Shell
             IReadOnlyList<UnsavedChangesDialog.UnsavedEditorInfo> unsaved = OpenEditors.GetUnsavedEditors(owner as MainWindowView);
             if (unsaved.Count > 0)
             {
-                await DialogHelper.ShowErrorAsync("Save or discard your edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Applying would replace what they show.",
+                await DialogHelper.ShowErrorAsync("Save or discard the edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Applying would replace what they show.",
                     "Patch not applied", owner);
                 return;
             }
@@ -423,7 +423,7 @@ namespace DSPRE.Avalonia.Views.Shell
             IReadOnlyList<UnsavedChangesDialog.UnsavedEditorInfo> unsaved = OpenEditors.GetUnsavedEditors(owner as MainWindowView);
             if (unsaved.Count > 0)
             {
-                await DialogHelper.ShowErrorAsync("Save or discard your edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Undoing would replace what they show.",
+                await DialogHelper.ShowErrorAsync("Save or discard the edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Undoing would replace what they show.",
                     "Apply not undone", owner);
                 return;
             }
@@ -537,7 +537,7 @@ namespace DSPRE.Avalonia.Views.Shell
             IReadOnlyList<UnsavedChangesDialog.UnsavedEditorInfo> unsaved = OpenEditors.GetUnsavedEditors(owner as MainWindowView);
             if (unsaved.Count > 0)
             {
-                await DialogHelper.ShowErrorAsync("Save or discard your edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Applying would replace what they show.",
+                await DialogHelper.ShowErrorAsync("Save or discard the edits in " + string.Join(", ", unsaved.Select(u => u.EditorName).Distinct()) + " first. Applying would replace what they show.",
                     "Changes not applied", owner);
                 return;
             }
@@ -690,7 +690,7 @@ namespace DSPRE.Avalonia.Views.Shell
     {
         public static async Task<bool> AskAsync(Window owner)
         {
-            string name = await DialogHelper.PromptTextAsync("git puts a name on each commit. Your name:", "Commit name", "", owner);
+            string name = await DialogHelper.PromptTextAsync("git puts a name on each commit. Name:", "Commit name", "", owner);
             if (string.IsNullOrWhiteSpace(name)) return false;
             string email = await DialogHelper.PromptTextAsync("And an email (GitHub's noreply address works):", "Commit email", "", owner);
             if (string.IsNullOrWhiteSpace(email)) return false;

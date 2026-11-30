@@ -17,7 +17,7 @@
         <ComboBox Width="170" ItemsSource="{Binding Fields}" SelectedIndex="{Binding FieldIndex}"/>
         <ComboBox Width="150" ItemsSource="{Binding Operators}" SelectedIndex="{Binding OperatorIndex}"/>
         <TextBox x:Name="ValueBox" Width="180" Text="{Binding ValueText}" PlaceholderText="Value"/>
-        <CheckBox Content="Auto" IsChecked="{Binding AutoSearch}" ToolTip.Tip="Search as you type"/>
+        <CheckBox Content="Auto" IsChecked="{Binding AutoSearch}" ToolTip.Tip="Search while typing"/>
         <Button Content="Search" controls:Icon.Key="lens" Click="Search_Click"/>
     </controls:EditorToolbar>
 

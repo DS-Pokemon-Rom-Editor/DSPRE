@@ -28,8 +28,8 @@ namespace DSPRE.Avalonia
 
             string ownFolder = ProjectUnpackedFolderFor(narcPath);
             if (ownFolder != null && !await DialogHelper.AskYesNoAsync(
-                    "This is one of the open project's archives, and DSPRE already keeps it unpacked here:" + Br + Br + ownFolder + Br + Br
-                    + "That folder has the changes made in DSPRE. The archive only gets them when the ROM is saved." + Br + Br
+                    "DSPRE already keeps this archive unpacked here:" + Br + Br + ownFolder + Br + Br
+                    + "That folder has the DSPRE changes. The archive gets them on ROM save." + Br + Br
                     + "Unpack the archive anyway?", "Already unpacked by DSPRE", owner))
                 return;
 
@@ -162,13 +162,19 @@ namespace DSPRE.Avalonia
 
             string ownFolder = ProjectUnpackedFolderFor(dest);
             if (ownFolder != null && !await DialogHelper.AskYesNoAsync(
-                    "This is one of the open project's archives. DSPRE builds it from this folder when the ROM is saved:" + Br + Br + ownFolder + Br + Br
-                    + "Putting the files in that folder instead is usually what you want. "
-                    + "If you replace the archive, DSPRE asks which copy to keep the next time it checks it." + Br + Br
+                    "DSPRE builds this archive from this folder on ROM save:" + Br + Br + ownFolder + Br + Br
+                    + "Putting the files in that folder is usually better. "
+                    + "A replaced archive makes DSPRE ask which copy to keep." + Br + Br
                     + "Replace the archive anyway?", "DSPRE builds this archive", owner))
                 return;
 
-            Narc.FromFolder(folder).Save(dest);
+            try { Narc.FromFolder(folder).Save(dest); }
+            catch (System.Exception ex)
+            {
+                CrashReporter.LogHandled(ex);
+                await DialogHelper.ShowErrorAsync("Couldn't save \"" + dest + "\":\n" + ex.Message, "Archive not packed", owner);
+                return;
+            }
             SaveNotice.Exported(dest);
         }
 
@@ -258,7 +264,7 @@ namespace DSPRE.Avalonia
             if (header < 0) return;
             if (header == NSBUtils.NsbmdHasTexture)
             {
-                if (!await DialogHelper.AskYesNoAsync("This model already has textures.\nDo you want to replace them?", "Textures found"))
+                if (!await DialogHelper.AskYesNoAsync("This model already has textures.\nReplace them?", "Textures found"))
                 {
                     return;
                 }

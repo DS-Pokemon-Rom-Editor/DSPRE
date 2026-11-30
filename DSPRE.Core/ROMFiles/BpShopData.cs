@@ -110,9 +110,9 @@ namespace DSPRE.ROMFiles
             (byte[] data, int offset, int where) left = Resolve(BitConverter.ToUInt32(arm9, _sites.ListPointers + 4), 2, arm9, null, 0, synth, "item counter list");
             uint priceRam = BitConverter.ToUInt32(ov7, _sites.PriceLiteral);
             if (BitConverter.ToUInt32(ov7, _sites.PriceLiteral + 4) != priceRam + 2)
-                throw new InvalidDataException("The Battle Point price code doesn't look like Platinum's; it may have been patched.");
+                throw new InvalidDataException("The Battle Point price code doesn't look like Platinum's. It may have been patched.");
             if (ov7[_sites.PriceCountCompare + 1] != 0x2A)
-                throw new InvalidDataException("The Battle Point price lookup doesn't look like Platinum's; it may have been patched.");
+                throw new InvalidDataException("The Battle Point price lookup doesn't look like Platinum's. It may have been patched.");
             int rows = ov7[_sites.PriceCountCompare];
             (byte[] data, int offset, int where) prices = Resolve(priceRam, rows * 4, arm9, ov7, ov7Base, synth, "price table");
 
@@ -278,7 +278,7 @@ namespace DSPRE.ROMFiles
                 Where = "moved to the expanded ARM9 area";
             }
             else if (_inPlace || _blockStart >= 0)
-                throw new InvalidOperationException("The Battle Point lists don't fit where they are; apply the \"Battle Point list expansion\" patch in the ROM patch toolbox.");
+                throw new InvalidOperationException("The Battle Point lists don't fit where they are. Apply the \"Battle Point list expansion\" patch in the ROM patch toolbox.");
             else throw new InvalidOperationException("The Battle Point lists were moved by a patch DSPRE doesn't know, so it won't write them.");
 
             // No retail script reads the script command's copy; keep it matching while it fits.
@@ -315,7 +315,7 @@ namespace DSPRE.ROMFiles
         private void LoadDiamond()
         {
             byte[] arm9 = File.ReadAllBytes(Arm9Path);
-            if (!SplitLooksVanilla(arm9)) throw new InvalidDataException("The Battle Point exchange code doesn't look like Diamond's; it may have been patched.");
+            if (!SplitLooksVanilla(arm9)) throw new InvalidDataException("The Battle Point exchange code doesn't look like Diamond's. It may have been patched.");
             _split = arm9[_sites.ExchangeSplit];
             if (_split < 1 || _split >= ExchangeRows) throw new InvalidDataException("The Battle Point exchange split is outside its table.");
             for (int i = 0; i < ExchangeRows; i++) (i < _split ? Left : Right).Add(Row(arm9, i));
@@ -333,7 +333,7 @@ namespace DSPRE.ROMFiles
         private void SaveDiamond()
         {
             byte[] arm9 = File.ReadAllBytes(Arm9Path);
-            if (!SplitLooksVanilla(arm9)) throw new InvalidOperationException("The Battle Point exchange code changed since the lists were read; reopen the editor.");
+            if (!SplitLooksVanilla(arm9)) throw new InvalidOperationException("The Battle Point exchange code changed since the lists were read. Reopen the editor.");
             WriteExchangeRows(arm9);
             DSUtils.WriteWholeFile(Arm9Path, arm9);
         }
@@ -365,7 +365,7 @@ namespace DSPRE.ROMFiles
             else
             {
                 if (Left.Count != _split || Right.Count != ExchangeRows - _split)
-                    return $"Diamond and Pearl keep {_split} items and {ExchangeRows - _split} TMs. You can change items but not add or remove them.";
+                    return $"Diamond and Pearl keep {_split} items and {ExchangeRows - _split} TMs. Items can be changed, not added or removed.";
             }
             return null;
         }

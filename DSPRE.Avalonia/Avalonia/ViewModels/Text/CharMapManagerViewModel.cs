@@ -406,7 +406,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         private static async Task<MergeStrategy?> AskMergeStrategyAsync()
         {
             DialogHelper.MsgResult mode = await DialogHelper.AskThreeWayAsync(
-                "Merge your custom map with the built-in one, or replace the built-in map with only your characters and aliases?",
+                "Merge the custom map with the built-in one, or replace the built-in map with only the custom characters and aliases?",
                 "Update from the built-in map", "Merge", "Replace");
             if (mode == DialogHelper.MsgResult.Cancel) return null;
             if (mode == DialogHelper.MsgResult.No) return MergeStrategy.ReplaceBase;

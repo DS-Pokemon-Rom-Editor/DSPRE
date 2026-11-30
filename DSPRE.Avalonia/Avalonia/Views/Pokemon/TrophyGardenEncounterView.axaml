@@ -21,7 +21,7 @@
         <controls:UndoRedoButtons/>
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click" ToolTip.Tip="Export encounters to an external file."/>
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click" ToolTip.Tip="Import encounters from an external file."/>
-        <Button Content="Show files" controls:Icon.Key="folder" Click="Locate_Click" ToolTip.Tip="Open the folder containing the encounter files."/>
+        <Button Content="Show files" controls:Icon.Key="folder" Click="Locate_Click" ToolTip.Tip="Opens the encounter files' folder"/>
         <Button Content="?" Click="Help_Click" ToolTip.Tip="Trophy Garden help"/>
     </controls:EditorToolbar>
 
@@ -44,7 +44,7 @@
         <StackPanel Grid.Column="1" Margin="16" Spacing="8">
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="Replaces walking slots 7 and 8" VerticalAlignment="Center"/>
-            <controls:HelpTip Text="5% each, once you have the National Pokédex."/>
+            <controls:HelpTip Text="5% each, after the National Pokédex."/>
           </StackPanel>
           <Border Width="64" Height="64" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"
                   Background="{DynamicResource Editor.PanelBg}" HorizontalAlignment="Left">

@@ -401,7 +401,7 @@ namespace DSPRE.ROMFiles
                     State.SetVar(q.Number, value);
                     _relation = Compare(value, _pendingLeft);
                     Add(ScriptStepKind.Branch,
-                        $"You said {q.Subject} is {value}, so the script treats it as {Describe(_relation.Value)} {_pendingLeft}.",
+                        $"{q.Subject} is {value}, so the script treats it as {Describe(_relation.Value)} {_pendingLeft}.",
                         CommandName(_waitingOn));
                     break;
 
@@ -410,25 +410,25 @@ namespace DSPRE.ROMFiles
                     if (q.Number >= 0) State.SetFlag(q.Number, value != 0);
                     _relation = value != 0 ? Relation.Equal : Relation.Less;
                     Add(ScriptStepKind.Branch,
-                        $"You said {q.Subject} is {(value != 0 ? "set" : "not set")}.", CommandName(_waitingOn));
+                        $"{q.Subject} is {(value != 0 ? "set" : "not set")}.", CommandName(_waitingOn));
                     break;
 
                 case ScriptQuestion.QuestionKind.YesNo:
                     if (_pendingVar >= 0) State.SetVar(_pendingVar, value);
-                    Add(ScriptStepKind.Branch, $"You answered {(value == YesValue ? "yes" : "no")}.", CommandName(_waitingOn));
+                    Add(ScriptStepKind.Branch, $"Answered {(value == YesValue ? "yes" : "no")}.", CommandName(_waitingOn));
                     break;
 
                 case ScriptQuestion.QuestionKind.Fact:
                     if (_pendingVar >= 0) State.SetVar(_pendingVar, value);
                     if (q.FactKey != null) State.SetFact(q.FactKey, value);
                     string said = q.Options.FirstOrDefault(o => o.Value == value).Label ?? value.ToString();
-                    Add(ScriptStepKind.Branch, $"You said: {said}.", CommandName(_waitingOn));
+                    Add(ScriptStepKind.Branch, $"Answered: {said}.", CommandName(_waitingOn));
                     break;
 
                 case ScriptQuestion.QuestionKind.Menu:
                     if (_pendingVar >= 0) State.SetVar(_pendingVar, value);
                     string label = q.Options.FirstOrDefault(o => o.Value == value).Label ?? value.ToString();
-                    Add(ScriptStepKind.Branch, $"You picked {label}.", CommandName(_waitingOn));
+                    Add(ScriptStepKind.Branch, $"Picked {label}.", CommandName(_waitingOn));
                     break;
             }
 
@@ -1059,7 +1059,7 @@ namespace DSPRE.ROMFiles
             {
                 State.SetVar(into, known);
                 string label = options.FirstOrDefault(o => o.Item2 == known).Item1 ?? known.ToString();
-                Add(ScriptStepKind.Branch, $"{prompt} You said: {label}.", name);
+                Add(ScriptStepKind.Branch, $"{prompt} Answered: {label}.", name);
                 _index++;
                 return;
             }

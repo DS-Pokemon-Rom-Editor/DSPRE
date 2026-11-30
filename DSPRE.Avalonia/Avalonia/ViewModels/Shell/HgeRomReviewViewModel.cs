@@ -261,7 +261,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
                 ScriptNarc fromCheckout = new ScriptNarc(DirNames.PokemonBattleSprites);
                 if (fromCheckout.Available && fromCheckout.Count > 0)
                 {
-                    _spriteSourceNote = "From your checkout's build of pokegra.narc.";
+                    _spriteSourceNote = "From the checkout's build of pokegra.narc.";
                     return _spriteArchive = fromCheckout;
                 }
                 _spriteSourceNote = "From the ROM; the checkout's pokegra.narc couldn't be read";

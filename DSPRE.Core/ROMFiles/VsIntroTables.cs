@@ -622,7 +622,7 @@ namespace DSPRE.ROMFiles
             if (_classRows == null) return "Only HeartGold and SoulSilver keep their class rules in a table.";
             if (FromSource) return "hg-engine builds the class table from src/music_tables.c.";
             if (ClassTableMoved) return "The class table has already been given room.";
-            if (HasChanges) return "Save or discard your changes first.";
+            if (HasChanges) return "Save or discard changes first.";
             if (!SyntheticOverlaySpace.Available()) return "Apply the ARM9 expansion first.";
             // cmp r2, #count: the count is the low byte, 0x2A the opcode.
             byte[] cmp = ARM9.ReadBytes(VsTrainerEntryTableOffsetToSizeLimiter, 2);

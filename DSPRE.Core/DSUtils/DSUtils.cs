@@ -996,7 +996,7 @@ namespace DSPRE
                     else
                     {
 
-                        AppMessages.Info("Conversion cancelled. Your ndstool project remains unchanged.\n\nBackup available at:\n" + backupPath,
+                        AppMessages.Info("Conversion cancelled.\n\nBackup available at:\n" + backupPath,
                             "Conversion cancelled");
                         return 0;
                     }

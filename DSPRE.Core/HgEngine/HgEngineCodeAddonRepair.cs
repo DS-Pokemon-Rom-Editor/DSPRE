@@ -53,7 +53,7 @@ namespace DSPRE.HgEngine
             int kept = layout.Members.Count - layout.StaleMembers.Count;
             return $"Drops {layout.StaleMembers.Count} members left over from earlier builds and keeps {kept}, "
                  + "which puts hg-engine's tables back where its code reads them. The ROM itself only changes "
-                 + "when you save it.";
+                 + "on save.";
         }
     }
 }

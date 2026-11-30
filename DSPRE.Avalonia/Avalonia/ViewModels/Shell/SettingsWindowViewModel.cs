@@ -425,7 +425,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             if (!path.EndsWith("DSPRE_contents"))
             {
                 bool proceed = await DialogHelper.AskYesNoAsync(
-                    "That folder doesn't look like a DSPRE project folder (..._DSPRE_contents). Use it anyway?",
+                    "Not a DSPRE project folder (..._DSPRE_contents). Use it anyway?",
                     "Warning");
                 if (!proceed) return;
             }
@@ -450,7 +450,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             if (!dirty) return true;
 
             return await DialogHelper.AskYesNoAsync(
-                "You have unsaved changes. Close without saving?",
+                "Unsaved changes. Close without saving?",
                 "Exit");
         }
     }

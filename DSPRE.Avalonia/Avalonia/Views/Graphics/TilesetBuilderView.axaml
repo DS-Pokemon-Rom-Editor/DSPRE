@@ -33,8 +33,6 @@
     <controls:EditorToolbar>
         <Button Content="Open a PNG…" controls:Icon.Key="folder" Click="Open_Click"/>
         <TextBlock Text="{Binding PictureName}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-        <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasNoPicture}"
-                   Text="Nothing is written until you save."/>
     </controls:EditorToolbar>
 
     <!-- What it costs, and what will not fit -->
@@ -57,7 +55,7 @@
       <ScrollViewer x:Name="OptionsPanel" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12" Spacing="12">
 
-          <TextBlock Text="How it is drawn" Classes="head"/>
+          <TextBlock Text="Drawing" Classes="head"/>
           <RadioButton GroupName="depth" Content="Sixteen banks of sixteen colours"
                        IsChecked="{Binding !EightBit}"/>
           <RadioButton GroupName="depth" Content="One list of 256 colours"

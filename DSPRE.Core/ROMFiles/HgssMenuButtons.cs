@@ -88,7 +88,7 @@ namespace DSPRE.ROMFiles
             return GridMenuButtons.Read(sites.Overlay, PcPages(At).Select(LockMenu).ToArray());
         }
 
-        private const string Column = "Goes back to the column you came from";
+        private const string Column = "Goes back to the previous column";
         private const string ListMath = "The game works out the rows from this area";
 
         /// <summary>The Pokédex search pages, or null when this ROM's tables aren't known.</summary>

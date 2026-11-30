@@ -770,23 +770,23 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         public async Task AddVsPokemonRowAsync()
         {
             if (!CanAddVsPokemonRows) return;
-            if (HasUnsavedChanges) { StatusText = "Save or discard your changes first."; return; }
+            if (HasUnsavedChanges) { StatusText = "Save or discard changes first."; return; }
             int species = Math.Max(0, _pokemonIndex), combo = Math.Max(0, _pokemonComboIndex);
             (bool saved, string error) = await HgEngineSave.RunAsync(() => HgEngineMusicTables.TryAddSpeciesRow(species, combo, out string e) ? null : e);
             if (!saved) { if (error != null) StatusText = error; return; }
             ReloadVsPokemon(_vsPokemonList.Count);
-            StatusText = $"Row added to {HgEngineMusicTables.SourceRelPath}. Compile the ROM to apply it.";
+            StatusText = $"Row added to {HgEngineMusicTables.SourceRelPath}, applied on the next compile";
         }
 
         public async Task RemoveVsPokemonRowAsync()
         {
             int row = _vsPokemonSelectedIndex;
             if (!CanAddVsPokemonRows || row < 0 || row >= _vsPokemonList.Count) return;
-            if (HasUnsavedChanges) { StatusText = "Save or discard your changes first."; return; }
+            if (HasUnsavedChanges) { StatusText = "Save or discard changes first."; return; }
             (bool saved, string error) = await HgEngineSave.RunAsync(() => HgEngineMusicTables.TryRemoveSpeciesRow(row, out string e) ? null : e);
             if (!saved) { if (error != null) StatusText = error; return; }
             ReloadVsPokemon(Math.Min(row, _vsPokemonList.Count - 2));
-            StatusText = $"Row removed from {HgEngineMusicTables.SourceRelPath}. Compile the ROM to apply it.";
+            StatusText = $"Row removed from {HgEngineMusicTables.SourceRelPath}, applied on the next compile";
         }
 
         private void ReloadVsPokemon(int select)

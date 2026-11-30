@@ -171,7 +171,7 @@ public class GameCamera
         }
         catch (EndOfStreamException)
         {
-            AppMessages.Info("Diamond, Pearl and Platinum cameras don't have the last three fields, so fill those in yourself.", "Camera from Diamond, Pearl or Platinum");
+            AppMessages.Info("Diamond, Pearl and Platinum cameras don't have the last three fields. Fill those in by hand.", "Camera from Diamond, Pearl or Platinum");
         }
     }
     public byte[] ToByteArray()

@@ -1870,7 +1870,7 @@ namespace DSPRE.ROMFiles
         {
             if (callCount >= 30)
             {
-                AppMessages.Error("The script couldn't be saved. Copy its code somewhere safe before you go on.", "Script not saved");
+                AppMessages.Error("The script couldn't be saved. Copy its code somewhere safe first.", "Script not saved");
                 return false;
             }
 

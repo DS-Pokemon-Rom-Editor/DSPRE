@@ -415,7 +415,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             if (_tradeDirty || _textDirty)
             {
                 DialogHelper.MsgResult result = await DialogHelper.AskYesNoCancelAsync(
-                    "Save your changes before switching trades?",
+                    "Save changes before switching trades?",
                     "Unsaved changes");
 
                 if (result == DialogHelper.MsgResult.Yes)

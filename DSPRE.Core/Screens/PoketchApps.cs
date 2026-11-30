@@ -142,7 +142,7 @@ namespace DSPRE.Screens
                                       (32, 160, 64, 8, 4), (128, 160, 64, 8, 4) } },
             new App { Id = 5,  Name = "Friendship Checker", Tiles = 7, Sprites = 35, Cells = 36, Animation = 37,
                       TilesUsed = 4, SpriteTilesUsed = 224, UsesPokemonIcons = true,
-                      Warning = "The background is four flat tiles; the whole screen is tile 0 repeated." },
+                      Warning = "The background is four flat tiles. The whole screen is tile 0 repeated." },
             new App { Id = 6,  Name = "Dowsing Machine", Tiles = 39, Arrangement = 38, Sprites = 42,
                       Cells = 40, Animation = 41, TilesUsed = 64, SpriteTilesUsed = 101,
                       Warning = "Two of its cells ask for sprite colours 13 and 14, which the game builds as "
@@ -299,7 +299,7 @@ namespace DSPRE.Screens
         {
             List<string> names = new List<string>
             {
-                "the screen before you have a Pokétch", "egg hatching", "evolution", "Frontier records",
+                "the screen before the Pokétch is given", "egg hatching", "evolution", "Frontier records",
                 "dress-up photos", "record mixing", "the Spear Pillar scene", "Spin Trade",
             };
             if (member == 12) names.Add("the naming screen");

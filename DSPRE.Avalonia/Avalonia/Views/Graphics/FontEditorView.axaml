@@ -38,15 +38,13 @@
         <Button Content="Undo" controls:Icon.Key="undo" Click="Undo_Click" IsEnabled="{Binding CanUndo}" ToolTip.Tip="Undo (Ctrl+Z)"/>
         <Button Content="Redo" controls:Icon.Key="redo" Click="Redo_Click" IsEnabled="{Binding CanRedo}" ToolTip.Tip="Redo (Ctrl+Y)"/>
         <Button Content="Export PNG…" controls:Icon.Key="export" Click="ExportPng_Click" IsEnabled="{Binding CanUsePictureCommand}"
-                ToolTip.Tip="Write this letter, or the whole font, out as a PNG"/>
+                ToolTip.Tip="This letter or the whole font"/>
         <Button Content="Import PNG…" controls:Icon.Key="import" Click="ImportPng_Click" IsEnabled="{Binding CanUsePictureCommand}"
-                ToolTip.Tip="Read a PNG over this letter, or over the whole font"/>
+                ToolTip.Tip="Onto this letter or whole font"/>
         <CheckBox Content="Whole font" IsChecked="{Binding WholeFontForPictures}" VerticalAlignment="Center"
                   ToolTip.Tip="Every letter as one sheet"/>
         <Button Content="Save this font" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
-        <TextBlock Classes="hint" VerticalAlignment="Center"
-                   Text="Nothing is written until you save."/>
     </controls:EditorToolbar>
 
     <!-- Every letter in the font -->

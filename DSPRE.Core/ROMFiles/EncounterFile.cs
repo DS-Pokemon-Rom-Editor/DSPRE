@@ -127,7 +127,7 @@ namespace DSPRE.ROMFiles
             }
             fullError += errorSections;
 
-            fullError += Environment.NewLine + "Check them before you save again.";
+            fullError += Environment.NewLine + "Check them before saving again.";
             
             if (errorSections.Contains(MsgFixed))
             {

@@ -103,8 +103,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                     Routes.Add(row);
                 }
                 if (_data.Regions is { Length: 2 } g)
-                    RoutesNote = $"Roamers 1 and 2 roam the routes in rows {g[0].Start + 1} to {g[0].Start + g[0].Count}. " +
-                                 $"The others roam rows {g[1].Start + 1} to {g[1].Start + g[1].Count}.";
+                    RoutesNote = $"Roamers 1 and 2 use rows {RowSpan(g[0])}, the others rows {RowSpan(g[1])}.";
             }
             _saved = Snapshot();
             foreach (string n in new[] { nameof(PokemonNames), nameof(HeaderNames), nameof(Loaded), nameof(RoutesEditable), nameof(RoutesNote), nameof(HasRoutesNote) }) Raise(n);
@@ -112,6 +111,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             Raise(nameof(CanUndo)); Raise(nameof(CanRedo));
             Changed();
         }
+
+        private static string RowSpan((int Start, int Count) region) => $"{region.Start + 1} to {region.Start + region.Count}";
 
         private ByteStateUndo _undo;
         public bool CanUndo => _undo?.CanUndo == true;
@@ -194,7 +195,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 if (_fromSource)
                 {
                     if (_hgeRoutes && ReadHgeRoutes(out _, out _) is string routeProblem) return routeProblem;
-                    if (Slots.GroupBy(s => s.Species).Any(g => g.Count() > 1)) return "Two roamers can't be the same species: the game finds the one you battled by species.";
+                    if (Slots.GroupBy(s => s.Species).Any(g => g.Count() > 1)) return "Two roamers can't be the same species: the game tells them apart by species.";
                     return Slots.FirstOrDefault(s => s.Level < 1 || s.Level > 100) is SlotRow bad ? $"{bad.Name}'s level must be 1 to 100." : "";
                 }
                 return Apply() ?? "";

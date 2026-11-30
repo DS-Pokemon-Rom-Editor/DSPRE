@@ -14,7 +14,7 @@
     </StackPanel>
     <Grid ColumnDefinitions="Auto,24,*">
     <StackPanel Grid.Column="0" Spacing="6">
-      <TextBlock Text="What do you want to change?" FontWeight="SemiBold"/>
+      <TextBlock Text="Change" FontWeight="SemiBold"/>
       <RadioButton GroupName="mode" Content="Replace the image only" IsChecked="True" Click="ModeImage_Click"/>
       <RadioButton GroupName="mode" Content="Replace the palette only" Click="ModePalette_Click"/>
       <RadioButton GroupName="mode" Content="Image and palette" Click="ModeFull_Click"/>

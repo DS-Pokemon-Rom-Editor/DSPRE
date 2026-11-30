@@ -203,7 +203,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
                     "BufferNumber is the number specified in the script command's buffer parameter.\n" +
                     "The final 0 can be ignored.\n\n" +
                     "Tips\n" +
-                    "• Replace ? with your buffer number (0, 1, 2, etc.). Buffer numbers must match between the script command and message.\n" +
+                    "• Replace ? with the buffer number (0, 1, 2, etc.). Buffer numbers must match between the script command and message.\n" +
                     "• See the script command database for how each command is used.\n" +
                     "• Check vanilla scripts for real-world examples."),
                 new StrVarHelpSection("Examples", examples: BuildExamples()),

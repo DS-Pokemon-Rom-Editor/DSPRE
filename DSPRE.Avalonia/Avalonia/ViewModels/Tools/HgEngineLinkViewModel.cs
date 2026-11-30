@@ -34,7 +34,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
 
         public string MountSpeedNote => HgEngineProject.Shell == HgEngineShell.Native
             ? "This checkout is on a Windows drive, so make reads every file over /mnt and will be noticeably "
-              + "slower than a checkout in your Linux home folder."
+              + "slower than a checkout in the Linux home folder."
             : "This checkout is on a Windows drive but builds through WSL, so make runs over /mnt and "
               + "will be noticeably slower than a checkout inside WSL. Building it with MSYS2 instead, "
               + "or moving the checkout into WSL, avoids that.";
@@ -58,8 +58,8 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         public async Task BrowseAsync(Window owner)
         {
             string path = await DialogHelper.OpenFolderAsync(owner, HgEngineProject.HostIsPosix
-                ? "Select your hg-engine checkout"
-                : "Select your hg-engine checkout (a WSL folder, e.g. \\\\wsl.localhost\\Ubuntu\\home\\you\\hg-engine)");
+                ? "Select the hg-engine checkout"
+                : "Select the hg-engine checkout (a WSL folder, e.g. \\\\wsl.localhost\\Ubuntu\\home\\user\\hg-engine)");
             if (string.IsNullOrEmpty(path)) return;
 
             if (!HgEngineProject.TryLink(path, out string error))
@@ -85,7 +85,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
                 path + "\n\nThis checkout is on a Windows drive. Which toolchain builds it?\n\n"
                 + "MSYS2 is the setup hg-engine's README describes for Windows, and builds natively.\n\n"
                 + "WSL also works, reaching the folder through /mnt, but make will be noticeably slower.",
-                "How is this checkout built?", "MSYS2", "WSL");
+                "Build toolchain", "MSYS2", "WSL");
 
             if (choice == DialogHelper.MsgResult.Yes) return HgEngineShell.Msys2;
             if (choice == DialogHelper.MsgResult.No) return HgEngineShell.Wsl;

@@ -188,8 +188,8 @@ namespace DSPRE.Avalonia
                 : "These archives were changed outside DSPRE since it last unpacked them. Editors and Save ROM use the "
                   + "unpacked folder, so keeping it overwrites the outside change. Which side is newer?";
             if (saving)
-                intro += "\n\nSaving continues once each one is answered. A newer archive is unpacked first, and you "
-                         + "can look it over before anything is written.";
+                intro += "\n\nSaving continues once each one is answered. A newer archive is unpacked first "
+                         + "so it can be checked before anything is written.";
             string[] options = saving
                 ? new[] { "Unpacked folder is newer", "Archive is newer" }
                 : new[] { "Unpacked folder is newer", "Archive is newer", "Ask me later" };
@@ -214,7 +214,7 @@ namespace DSPRE.Avalonia
                     ItemsSource = options,
                     // Nothing is picked for the user while Save ROM waits; the guess could cost their work.
                     SelectedIndex = saving ? -1 : 2,
-                    PlaceholderText = "Which is newer?",
+                    PlaceholderText = "Pick the newer copy",
                     Width = 220,
                 };
                 boxes.Add(box);

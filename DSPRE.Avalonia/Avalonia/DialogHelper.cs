@@ -184,7 +184,7 @@ namespace DSPRE.Avalonia
 
         /// <summary>Asked by every Discard button: a discard cannot be undone.</summary>
         public static async Task<bool> ConfirmDiscardAsync(global::Avalonia.Visual from)
-            => await ShowMsgAsync("Discard your unsaved changes?", "Discard", MsgButtons.YesNo,
+            => await ShowMsgAsync("Discard unsaved changes?", "Discard", MsgButtons.YesNo,
                              owner: TopLevel.GetTopLevel(from) as Window, labels: ("Discard", "Keep", null)) == MsgResult.Yes;
 
         /// <summary>Three-way question whose buttons say what they do instead of Yes and No.</summary>

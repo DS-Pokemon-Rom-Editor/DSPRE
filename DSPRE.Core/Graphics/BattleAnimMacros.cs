@@ -61,7 +61,7 @@ namespace DSPRE.Graphics
             new BattleAnimMacro
             {
                 Name = "AddExtraPokemonCopyInSlot",
-                Summary = "Drops one more copy of a Pokémon, into a copy slot you choose.",
+                Summary = "Drops one more copy of a Pokémon into a chosen copy slot.",
                 Settings = new[] { "who", "drawn as", "copy", "graphics" },
                 Steps = new[] { S("LoadPokemonSpriteDummyResources", D), S("AddPokemonSprite", A, 0, C, D), S("CreatePokemonCopy", B, 0, C) },
             },

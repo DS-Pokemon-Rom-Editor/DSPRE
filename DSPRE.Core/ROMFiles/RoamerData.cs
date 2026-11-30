@@ -331,7 +331,7 @@ namespace DSPRE.ROMFiles
             }
             // The battled roamer is found by its species.
             IGrouping<int, Slot> dup = Slots.GroupBy(s => s.Species).FirstOrDefault(g => g.Count() > 1);
-            if (dup != null) return "Two roamers can't be the same species: the game finds the one you battled by species.";
+            if (dup != null) return "Two roamers can't be the same species: the game tells them apart by species.";
             for (int r = 0; r < Routes.Count; r++)
             {
                 if (Routes[r] < 0 || Routes[r] >= mapCount) return $"Route {r + 1} points at a header that doesn't exist.";

@@ -75,7 +75,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             set { if (Set(ref _globalScope, value)) { OnPropertyChanged(nameof(ScopeText)); ReloadEntries(); } }
         }
         public string ScopeText => _globalScope
-            ? "Every ROM you open on this machine"
+            ? "Every ROM on this machine"
             : "Saved in this ROM's project folder";
 
         private bool _dirty;

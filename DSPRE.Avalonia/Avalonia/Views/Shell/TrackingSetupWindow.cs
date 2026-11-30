@@ -17,7 +17,7 @@ namespace DSPRE.Avalonia.Views.Shell
     /// <summary>Help me set it up: git, then GitHub sign-in, then a repo. Steps already done show as done.</summary>
     public sealed class TrackingSetupWindow : Window
     {
-        private const string RepoNotFound = "That repo wasn't found, or you don't have access to it.";
+        private const string RepoNotFound = "That repo wasn't found, or this account can't access it.";
 
         private static TrackingSetupWindow _open;
 
@@ -88,7 +88,7 @@ namespace DSPRE.Avalonia.Views.Shell
 
             _steps.Children.Clear();
             _steps.Children.Add(Step(git != null && identity != null, "git",
-                git == null ? "git isn't installed, or DSPRE can't find it." : identity == null ? $"git {git}. Commits need your name and email." : $"git {git}, committing as {identity.Value.Name}.",
+                git == null ? "git isn't installed, or DSPRE can't find it." : identity == null ? $"git {git}. Commits need a name and email." : $"git {git}, committing as {identity.Value.Name}.",
                 git == null
                     ? new Control[] { Link("Get git", "https://git-scm.com/downloads"), Locate("Locate git…", "git", p => SettingsManager.Settings.GitPath = p), Again() }
                     : identity == null ? new Control[] { Action("Set name and email…", async () => await IdentityDialog.AskAsync(this)) } : Array.Empty<Control>()));
@@ -102,7 +102,7 @@ namespace DSPRE.Avalonia.Views.Shell
             }
             else if (_account == null)
             {
-                ghText = _code == null ? "Opens your browser to sign in." : $"Enter the code {_code} in your browser.";
+                ghText = _code == null ? "Opens the browser to sign in." : $"Enter the code {_code} in the browser.";
                 List<Control> list = new List<Control> { Action("Sign in", SignInAsync) };
                 if (_code != null) list.Add(Action("Copy code", async () => { if (Clipboard != null) await Clipboard.SetTextAsync(_code); }));
                 ghButtons = list.ToArray();
@@ -292,12 +292,12 @@ namespace DSPRE.Avalonia.Views.Shell
             try { repos = await GitHubCli.ListReposAsync(); }
             catch (InvalidOperationException ex)
             {
-                await DialogHelper.ShowErrorAsync(ex.Message, "Your repos", owner);
+                await DialogHelper.ShowErrorAsync(ex.Message, "Repos", owner);
                 return null;
             }
             TaskCompletionSource<GitHubCli.Repo> result = new TaskCompletionSource<GitHubCli.Repo>();
             Window win = new Window { Title = "Choose a repo", Width = 560, Height = 520, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            TextBox search = new TextBox { PlaceholderText = "Search your repos", Margin = new global::Avalonia.Thickness(12, 12, 12, 6) };
+            TextBox search = new TextBox { PlaceholderText = "Search repos", Margin = new global::Avalonia.Thickness(12, 12, 12, 6) };
             string defaultName = Path.GetFileName(vm.FolderPath ?? TrackingSetup.DefaultFolder()).Replace(' ', '-');
             TextBox newName = new TextBox { Text = defaultName, Width = 260 };
             CheckBox isPrivate = new CheckBox { Content = "Private", IsChecked = true };

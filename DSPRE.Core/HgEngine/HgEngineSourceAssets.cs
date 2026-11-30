@@ -114,7 +114,7 @@ namespace DSPRE.HgEngine
             HgEngineOwnedFile file = SourceFor(dir, index);
             if (file != null)
             {
-                return $"hg-engine builds this from {file.RelPath} in your checkout, so a picture put "
+                return $"hg-engine builds this from {file.RelPath} in the checkout, so a picture put "
                      + "here would be replaced on the next compile. Edit that file instead.";
             }
 

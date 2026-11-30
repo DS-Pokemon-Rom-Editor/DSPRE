@@ -68,7 +68,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
             foreach (SealChoice choice in Seals) ShownSeals.Add(choice);
 
-            CapsuleNames.Add("Your design");
+            CapsuleNames.Add("Custom design");
             if (TrainerCapsules.Available)
             {
                 _trainerCapsules = TrainerCapsules.ReadAll();
@@ -87,7 +87,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             StartUndo();
         }
 
-        // Your design first, then each trainer capsule.
         private IEnumerable<BallCapsule> AllCapsules() => new[] { _design }.Concat(_trainerCapsules);
 
         private static byte[] Pack(IEnumerable<BallCapsule> capsules) => ByteStateUndo.Pack(w =>

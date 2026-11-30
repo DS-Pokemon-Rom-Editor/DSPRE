@@ -176,7 +176,7 @@ namespace DSPRE.HgEngine
             string from = rule.Ownership == HgEngineOwnership.Generated
                 ? "its own data"
                 : rule.SourceDirRelPath ?? "its own source";
-            return $"hg-engine rebuilds the {rule.Label} from {from} every time you compile, so changes made here " +
+            return $"hg-engine rebuilds the {rule.Label} from {from} on every compile, so changes made here " +
                 "would be lost.";
         }
 

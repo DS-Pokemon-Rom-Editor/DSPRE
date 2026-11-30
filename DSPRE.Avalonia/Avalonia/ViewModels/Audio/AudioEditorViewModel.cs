@@ -375,7 +375,7 @@ namespace DSPRE.Avalonia.ViewModels.Audio
             + SoundArchive.HowItWorks + "\n\n"
             + CryFiles.AcceptedFormat + "\n\n"
             + "It's compressed as the game compresses its sounds, so it takes about the same room. That loses "
-            + "a little detail, so import from your own source each time instead of exporting and importing "
+            + "a little detail, so import from the original source each time instead of exporting and importing "
             + "the same sound again.\n\n"
             + "Cries and the sounds on the Sounds tab can be replaced this way. Music, fanfares and sound "
             + "effects can't: they're notes, not sound, and what they play is on the Sounds tab.";
@@ -738,8 +738,8 @@ namespace DSPRE.Avalonia.ViewModels.Audio
             : Selected.IsCry
                 ? "A cry is a recording, not notes, so it can't be saved as MIDI. Save it as a WAV instead."
                 : "Saves the notes as a MIDI for other music programs, with exact notes and timing. The game "
-                  + "plays them on samples a MIDI can't carry, so your program picks its own instruments; "
-                  + "save the SoundFont too and load both to hear it as the game does.";
+                  + "plays them on samples a MIDI can't carry, so the music program picks its own instruments. "
+                  + "Save the SoundFont too and load both to hear it as the game does.";
 
         // ── the instruments, as a SoundFont ─────────────────────────────────────────
 

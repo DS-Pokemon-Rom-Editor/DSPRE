@@ -380,20 +380,13 @@ namespace DSPRE.ROMFiles
         {
             input = input.Trim('[', ']').Replace(" ", "").ToLower();
 
-            var closest = possibilities
-                .Select(x => new
-                {
-                    Name = x,
-                    Distance = CoreExtensions.Levenshtein(
-                        input,
-                        x.Replace(" ", "").ToLower()
-                    )
-                })
+            (string Name, int Distance) closest = possibilities
+                .Select(x => (Name: x, Distance: CoreExtensions.Levenshtein(input, x.Replace(" ", "").ToLower())))
                 .Where(x => x.Distance <= threshold)
                 .OrderBy(x => x.Distance)
                 .FirstOrDefault();
 
-            return closest?.Name;
+            return closest.Name;
         }
 
         private string CheckAndCompareParam(string parameter)
@@ -446,37 +439,37 @@ namespace DSPRE.ROMFiles
             string closestItem = FindClosestMatch(parameter, ScriptDatabase.ItemNames.Values);
             if (!string.IsNullOrWhiteSpace(closestItem))
             {
-                throw new ArgumentException($"'{parameter}' isn't an item.\nDid you mean {closestItem}?");
+                throw new ArgumentException($"'{parameter}' isn't an item.\nClosest match: {closestItem}");
             }
             string closestPokemon = FindClosestMatch(parameter, ScriptDatabase.PokemonNames.Values);
             if (!string.IsNullOrWhiteSpace(closestPokemon))
             {
-                throw new ArgumentException($"'{parameter}' isn't a Pokémon.\nDid you mean {closestPokemon}?");
+                throw new ArgumentException($"'{parameter}' isn't a Pokémon.\nClosest match: {closestPokemon}");
             }
             string closestMove = FindClosestMatch(parameter, ScriptDatabase.MoveNames.Values);
             if (!string.IsNullOrWhiteSpace(closestMove))
             {
-                throw new ArgumentException($"'{parameter}' isn't a move.\nDid you mean {closestMove}?");
+                throw new ArgumentException($"'{parameter}' isn't a move.\nClosest match: {closestMove}");
             }
             string closestSound = FindClosestMatch(parameter, ScriptDatabase.SoundNames.Values);
             if (!string.IsNullOrWhiteSpace(closestSound))
             {
-                throw new ArgumentException($"'{parameter}' isn't a sound.\nDid you mean {closestSound}?");
+                throw new ArgumentException($"'{parameter}' isn't a sound.\nClosest match: {closestSound}");
             }
             string closestTrainer = FindClosestMatch(parameter, ScriptDatabase.TrainerNames.Values);
             if (!string.IsNullOrWhiteSpace(closestTrainer))
             {
-                throw new ArgumentException($"'{parameter}' isn't a trainer.\nDid you mean {closestTrainer}?");
+                throw new ArgumentException($"'{parameter}' isn't a trainer.\nClosest match: {closestTrainer}");
             }
             string closestClass = FindClosestMatch(parameter, ScriptDatabase.TrainerClassNames.Values);
             if (!string.IsNullOrWhiteSpace(closestClass))
             {
-                throw new ArgumentException($"'{parameter}' isn't a trainer class.\nDid you mean {closestClass}?");
+                throw new ArgumentException($"'{parameter}' isn't a trainer class.\nClosest match: {closestClass}");
             }
             string closestTrade = FindClosestMatch(parameter, ScriptDatabase.NpcTradeNames.Values);
             if (!string.IsNullOrWhiteSpace(closestTrade))
             {
-                throw new ArgumentException($"'{parameter}' isn't a trade.\nDid you mean {closestTrade}?");
+                throw new ArgumentException($"'{parameter}' isn't a trade.\nClosest match: {closestTrade}");
             }
 
             return parameter;
