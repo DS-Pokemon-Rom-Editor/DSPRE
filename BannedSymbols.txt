@@ -10,3 +10,4 @@ M:System.IO.File.Move(System.String,System.String,System.Boolean);Game files thr
 T:System.Drawing.Bitmap;No GDI: the app runs on Windows and Linux
 T:System.Drawing.Graphics;No GDI: the app runs on Windows and Linux
 T:System.Drawing.Image;No GDI: the app runs on Windows and Linux
+T:System.ThreadStaticAttribute;Use Scoped<T>
