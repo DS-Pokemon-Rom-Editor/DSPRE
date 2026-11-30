@@ -226,7 +226,7 @@ namespace DSPRE.Screens
             if (!plan.Fits) return plan;
 
             int tiles = placed.NewTiles.Select(t => t.Slot + 1).DefaultIfEmpty(0).Max();
-            plan.Sheet = tiles > _fileRoom ? Grown(_sheet, tiles) : (byte[])_sheet.Clone();
+            plan.Sheet = tiles > _fileRoom ? NitroBgCodec.Grown(_sheet, tiles, _eightBit) : (byte[])_sheet.Clone();
             foreach ((int slot, byte[][] sheets) in placed.NewTiles) TileFit.Put(plan.Sheet, _tilesAt, slot, sheets[0], _eightBit);
             plan.Screen = (byte[])_screen.Clone();
             for (int i = 0; i < squares.Count; i++)
@@ -252,22 +252,6 @@ namespace DSPRE.Screens
 
         private static bool Shows(ushort[] colours, int row, int number, int colour, int rowSize) =>
             row * rowSize + number < colours.Length && (colours[row * rowSize + number] & 0x7FFF) == colour;
-
-        // The drawing with room for this many tiles. The headers count the new length.
-        private byte[] Grown(byte[] sheet, int tiles)
-        {
-            NitroBgCodec.DrawingHeader head = NitroBgCodec.ReadDrawingHeader(sheet).Value;
-            byte[] data = new byte[tiles * (_eightBit ? 64 : 32)];
-            Array.Copy(sheet, head.DataAt, data, 0, Math.Min(data.Length, Math.Min(head.DataSize, sheet.Length - head.DataAt)));
-            byte[] grown = NitroBgCodec.WithCharacterData(sheet, head, data);
-            // A drawing that records its size in tiles keeps 32 across.
-            if (head.TilesAcross > 0 && head.TilesDown > 0)
-            {
-                BitConverter.GetBytes((short)((tiles + 31) / 32)).CopyTo(grown, head.SectionAt + 0x08);
-                BitConverter.GetBytes((short)32).CopyTo(grown, head.SectionAt + 0x0A);
-            }
-            return grown;
-        }
 
         private static int[] SquarePixels(byte[] rgba, int width, int tx, int ty)
         {

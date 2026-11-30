@@ -311,6 +311,21 @@ namespace DSPRE.ROMFiles
             return put;
         }
 
+        /// <summary>Copies the tile sheet with room for this many tiles and fixes the headers.</summary>
+        public static byte[] Grown(byte[] sheet, int tiles, bool eightBit)
+        {
+            DrawingHeader head = ReadDrawingHeader(sheet).Value;
+            byte[] data = new byte[tiles * (eightBit ? 64 : 32)];
+            Array.Copy(sheet, head.DataAt, data, 0, Math.Min(data.Length, Math.Min(head.DataSize, sheet.Length - head.DataAt)));
+            byte[] grown = WithCharacterData(sheet, head, data);
+            if (head.TilesAcross > 0 && head.TilesDown > 0)
+            {
+                BitConverter.GetBytes((short)((tiles + 31) / 32)).CopyTo(grown, head.SectionAt + 0x08);
+                BitConverter.GetBytes((short)32).CopyTo(grown, head.SectionAt + 0x0A);
+            }
+            return grown;
+        }
+
         /// <summary>A drawing with its pixel data replaced by <paramref name="data"/>. The section and file lengths count the new size.</summary>
         public static byte[] WithCharacterData(byte[] ncgr, DrawingHeader head, byte[] data)
         {

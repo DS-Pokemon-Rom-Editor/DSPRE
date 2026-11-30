@@ -91,7 +91,9 @@ namespace DSPRE.ROMFiles
 
             /// <param name="locked">Numbers something else shows, which can't change.</param>
             /// <param name="keep">Colours to give a number first when the row runs out.</param>
-            public RowColours(ushort[] colours, ushort[] original, int row, bool[] locked, IReadOnlyCollection<ushort> keep = null)
+            /// <param name="shareLocked">A locked number's colour can be reused.</param>
+            public RowColours(ushort[] colours, ushort[] original, int row, bool[] locked, IReadOnlyCollection<ushort> keep = null,
+                              bool shareLocked = true)
             {
                 _colours = colours;
                 _original = original;
@@ -99,9 +101,12 @@ namespace DSPRE.ROMFiles
                 _keep = keep ?? Array.Empty<ushort>();
                 _taken = (bool[])locked.Clone();
                 _size = locked.Length;
-                for (int n = locked.Length - 1; n >= 1; n--)
+                _foreign = shareLocked ? new bool[_size] : (bool[])locked.Clone();
+                for (int n = locked.Length - 1; n >= 1 && shareLocked; n--)
                     if (locked[n]) _numbers[(ushort)(colours[row * locked.Length + n] & 0x7FFF)] = n;
             }
+
+            private readonly bool[] _foreign;
 
             public void Want(int colour)
             {
@@ -157,7 +162,7 @@ namespace DSPRE.ROMFiles
             }
 
             private int Nearest(ushort colour) =>
-                Enumerable.Range(1, _size - 1).OrderBy(n => Distance(Shows(n), colour)).First();
+                Enumerable.Range(1, _size - 1).Where(n => !_foreign[n]).OrderBy(n => Distance(Shows(n), colour)).DefaultIfEmpty(0).First();
 
             /// <summary>The number for a colour. A colour without one gets the number of the nearest colour.</summary>
             public int Number(int colour) => _numbers.TryGetValue((ushort)colour, out int n) ? n : Nearest((ushort)colour);

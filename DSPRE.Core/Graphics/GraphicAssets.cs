@@ -1093,7 +1093,7 @@ namespace DSPRE.Graphics
                 // Draw it once to find the crop, so the pieces go back against the full canvas.
                 RawImage whole = CellRenderer.Draw(ncer, 0, openDrawing, colours, CellCanvas, CellCanvas);
                 if (whole.IsEmpty) return "This sprite couldn't be put together.";
-                (byte[] _, int shownW, int shownH) = CropToPieces(ToRgba(whole), whole.Width, whole.Height, ncer.Cells[0],
+                (byte[] _, int shownW, int shownH) = CropToPieces(whole.ToRgba(), whole.Width, whole.Height, ncer.Cells[0],
                                                        out int cutLeft, out int cutTop);
 
                 // The picture has to be the one this sprite is drawn at, or every piece would be read
@@ -1289,8 +1289,8 @@ namespace DSPRE.Graphics
                     RawImage cell = CellRenderer.Draw(ncer, 0, openDrawing, colours, CellCanvas, CellCanvas);
                     // These are laid out on a whole screen and most use a corner of it, so show only the pieces.
                     (byte[] crop, int cw, int ch) = ncer.Cells.Count > 0
-                        ? CropToPieces(ToRgba(cell), cell.Width, cell.Height, ncer.Cells[0], out _, out _)
-                        : TrimBlank(ToRgba(cell), cell.Width, cell.Height);
+                        ? CropToPieces(cell.ToRgba(), cell.Width, cell.Height, ncer.Cells[0], out _, out _)
+                        : TrimBlank(cell.ToRgba(), cell.Width, cell.Height);
                     return new Preview { Rgba = crop, Width = cw, Height = ch, Kind = kind };
                 }
 
@@ -1380,21 +1380,6 @@ namespace DSPRE.Graphics
             for (int y = 0; y < nh; y++)
                 Array.Copy(rgba, ((top + y) * w + left) * 4, outp, y * nw * 4, nw * 4);
             return (outp, nw, nh);
-        }
-
-        private static byte[] ToRgba(RawImage img)
-        {
-            int w = img.Width, h = img.Height;
-            byte[] outp = new byte[w * h * 4];
-            byte[] src = img.Bgra;
-            for (int i = 0; i < w * h && i * 4 + 3 < src.Length; i++)
-            {
-                outp[i * 4] = src[i * 4 + 2];
-                outp[i * 4 + 1] = src[i * 4 + 1];
-                outp[i * 4 + 2] = src[i * 4];
-                outp[i * 4 + 3] = src[i * 4 + 3];
-            }
-            return outp;
         }
 
         /// <summary>The first entry in an archive that holds colours, or -1 if none does. Used where the

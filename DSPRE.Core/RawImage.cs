@@ -28,6 +28,14 @@ namespace DSPRE
 
         public int Stride => Width * 4;
 
+        public byte[] ToRgba()
+        {
+            byte[] rgba = new byte[Width * Height * 4];
+            for (int i = 0; i < Width * Height && i * 4 + 3 < Bgra.Length; i++)
+                (rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]) = (Bgra[i * 4 + 2], Bgra[i * 4 + 1], Bgra[i * 4], Bgra[i * 4 + 3]);
+            return rgba;
+        }
+
         /// <summary>Sets one pixel (bounds-unchecked). Channels are 0-255, straight alpha.</summary>
         public void SetPixel(int x, int y, byte r, byte g, byte b, byte a)
         {
