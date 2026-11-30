@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using DSPRE.ROMFiles;
 using global::Avalonia;
@@ -106,7 +107,41 @@ namespace DSPRE.Avalonia.Gl
             _movedPartsDirty = true;
             RequestNextFrameRendering();
         }
-        private bool _movedPartsDirty;
+        private bool _movedPartsDirty, _verticesDirty;
+
+        /// <summary>A rebuild of the same model; only its vertices are re-uploaded.</summary>
+        public void SetVertices(NsbmdRenderModel model)
+        {
+            if (_uploadPending || _model == null || model == null || !SameParts(_model, model)) { SetModel(model, keepView: true); return; }
+            _model = model;
+            _verticesDirty = true;
+            RequestNextFrameRendering();
+        }
+
+        private static bool SameParts(NsbmdRenderModel a, NsbmdRenderModel b) =>
+            a.Parts.Count == b.Parts.Count && a.Parts.Zip(b.Parts).All(p => p.First.MaterialIndex == p.Second.MaterialIndex
+                && p.First.NodeIndex == p.Second.NodeIndex && (p.First.VertexCount == 0) == (p.Second.VertexCount == 0));
+
+        private void UploadVertices()
+        {
+            _verticesDirty = false;
+            int at = 0;
+            foreach (NsbmdMeshPart part in _model.Parts)
+            {
+                if (part.VertexCount == 0) continue;
+                GpuPart gpu = _parts[at];
+                _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, gpu.Vbo);
+                GCHandle h = GCHandle.Alloc(part.Vertices, GCHandleType.Pinned);
+                try
+                {
+                    _f.BufferData(GlFunctions.GL_ARRAY_BUFFER, (IntPtr)(part.Vertices.Length * sizeof(float)),
+                        h.AddrOfPinnedObject(), GlFunctions.GL_DYNAMIC_DRAW);
+                }
+                finally { h.Free(); }
+                gpu.VertexCount = part.VertexCount;
+                _parts[at++] = gpu;
+            }
+        }
 
         // Materials that fade in and out. The renderer already has a per-part alpha, so this just
         // replaces it for the frame.
@@ -542,6 +577,9 @@ namespace DSPRE.Avalonia.Gl
 
         /// <summary>What shows where nothing is drawn.</summary>
         public (float r, float g, float b) ClearColour { get; set; } = (0.12f, 0.12f, 0.14f);
+
+        /// <summary>Background alpha. At 0, empty areas are see-through.</summary>
+        public float ClearAlpha { get; set; } = 1f;
 
         /// <summary>Recentres the camera pivot.</summary>
         public void ResetView() { _targetX = _targetY = _targetZ = 0f; RequestNextFrameRendering(); }
@@ -1137,7 +1175,7 @@ namespace DSPRE.Avalonia.Gl
         {
             StepFieldAnimations();
             if (_f == null || _program == 0) return;
-            if (_uploadPending) Upload();
+            if (_uploadPending) Upload(); else if (_verticesDirty) UploadVertices();
             if (_movedPartsDirty) UploadMovedParts();
 
             double scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
@@ -1145,7 +1183,7 @@ namespace DSPRE.Avalonia.Gl
             int ph = Math.Max(1, (int)(Bounds.Height * scaling));
 
             _f.Viewport(0, 0, pw, ph);
-            _f.ClearColor(ClearColour.r, ClearColour.g, ClearColour.b, 1f);
+            _f.ClearColor(ClearColour.r, ClearColour.g, ClearColour.b, ClearAlpha);
             _f.Enable(GlFunctions.GL_DEPTH_TEST);
             _f.Clear(GlFunctions.GL_COLOR_BUFFER_BIT | GlFunctions.GL_DEPTH_BUFFER_BIT);
 

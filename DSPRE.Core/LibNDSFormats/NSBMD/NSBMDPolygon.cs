@@ -38,6 +38,7 @@ namespace LibNDSFormats.NSBMD
 
         /// <summary>How many <see cref="NSBMDModel.NodeOrder"/> entries had run when this shape was drawn; -1 when unknown.</summary>
         public int NodesBefore { get; set; } = -1;
+        public int Seq { get; set; }
 
         #endregion Properties 
     }

@@ -45,9 +45,9 @@ namespace DSPRE.Avalonia.Gl
         public static int FromPolyAttrib(uint attr, uint mask) =>
             (mask & 0xC0) == 0 ? None : (int)((attr >> 6) & 3);
 
-        /// <summary>Modulate mode with no lights, where the DS multiplies the texel by the vertex colour.</summary>
-        public static bool Modulates(uint attr, uint mask) =>
-            ((mask & 0x30) == 0 || ((attr >> 4) & 3) == 0) && ((mask & 0xF) == 0 || (attr & 0xF) == 0);
+        /// <summary>Texel times vertex colour; lit materials count only when lighting is drawn.</summary>
+        public static bool Modulates(uint attr, uint mask, bool lit = false) =>
+            ((mask & 0x30) == 0 || ((attr >> 4) & 3) == 0) && ((mask & 0xF) == 0 || (attr & 0xF) == 0 || lit);
     }
 
     /// <summary>A model ready for GL: per-material triangle parts + decoded textures.</summary>
@@ -271,6 +271,21 @@ namespace DSPRE.Avalonia.Gl
             if (ms == 0f) ms = 1f;
             float s = ms / 64f;
             return Mat4.Scale(s, s, s);
+        }
+
+        public const int SceneKeyStride = 1000;
+
+        /// <summary>Placed models in one scene; model i's keys start at i * SceneKeyStride.</summary>
+        public static NsbmdRenderModel BuildModels(IReadOnlyList<(NSBMDModel Model, Func<int, NSBMDObject, float[]> Joints, float[] Transform)> models,
+            NsbmdRenderModel placeLike = null, DsLighting lighting = null)
+        {
+            NsbmdRenderModel result = new NsbmdRenderModel();
+            Dictionary<(int Material, int Node), List<float>> byNodeAndMat = new Dictionary<(int Material, int Node), List<float>>();
+            for (int i = 0; i < models.Count; i++)
+                Accumulate(models[i].Model, models[i].Transform, i * SceneKeyStride, result, null, models[i].Joints, byNodeAndMat, false, lighting);
+            Finalize(result, byNodeAndMat);
+            NormalizePositions(result, placeLike);
+            return result;
         }
 
         /// <summary>Builds one model. A joint animation can replace its parts' matrices for a frame, so doors swing and windmills
@@ -682,25 +697,71 @@ namespace DSPRE.Avalonia.Gl
             return result;
         }
 
+        // Scale compensation and NODEMIX follow SbcMachine.java in github.com/turtleisaac/Nds4j.
+        private static float[] CompensateScale(float[] mtx, int node, NSBMDObject obj, float[][] parentInverse)
+        {
+            float[] m = (float[])mtx.Clone();
+            float[] scale = new float[3];
+            for (int i = 0; i < 3; i++) scale[i] = MathF.Sqrt(m[i * 4] * m[i * 4] + m[i * 4 + 1] * m[i * 4 + 1] + m[i * 4 + 2] * m[i * 4 + 2]);
+            float[] inverse = (obj.SscFlags & 1) != 0 && obj.ParentID >= 0 && obj.ParentID < parentInverse.Length ? parentInverse[obj.ParentID] : null;
+            if (inverse != null)
+                for (int i = 0; i < 3; i++)
+                    for (int c = 0; c < 3; c++) m[i * 4 + c] *= inverse[c];
+            if ((obj.SscFlags & 2) != 0 && node < parentInverse.Length)
+                parentInverse[node] = scale.All(s => MathF.Abs(s - 1f) < 1e-5f) ? null : scale.Select(s => s == 0f ? 0f : 1f / s).ToArray();
+            return m;
+        }
+
+        private static MTX44 Blend(NSBMDMix mix, MTX44[] stack, float[][] inverseBinds)
+        {
+            float[] sum = new float[16];
+            for (int t = 0; t < mix.Slots.Length; t++)
+            {
+                MTX44 inverse = new MTX44();
+                float[] bind = inverseBinds != null && mix.Joints[t] < inverseBinds.Length ? inverseBinds[mix.Joints[t]] : null;
+                if (bind != null) inverse.SetValues(bind); else inverse.LoadIdentity();
+                float[] term = stack[mix.Slots[t]].MultMatrix(inverse).Floats;
+                for (int i = 0; i < 16; i++) sum[i] += term[i] * mix.Weights[t];
+            }
+            MTX44 blended = new MTX44();
+            blended.SetValues(sum);
+            return blended;
+        }
+
+        private static (float X, float Y, float Z) WorldNormal(int packed, MTX44 cur, float[] scene)
+        {
+            float x = NSBMDGlRenderer.Sign(packed & 0x3ff, 10) / 512f, y = NSBMDGlRenderer.Sign(packed >> 10 & 0x3ff, 10) / 512f, z = NSBMDGlRenderer.Sign(packed >> 20 & 0x3ff, 10) / 512f;
+            (float, float, float) Turn(Func<int, float> m, float a, float b, float c) => (m(0) * a + m(4) * b + m(8) * c, m(1) * a + m(5) * b + m(9) * c, m(2) * a + m(6) * b + m(10) * c);
+            (x, y, z) = Turn(i => cur[i], x, y, z);
+            if (scene != null) (x, y, z) = Turn(i => scene[i], x, y, z);
+            float l = MathF.Sqrt(x * x + y * y + z * z);
+            return l > 0 ? (x / l, y / l, z / l) : (0, 1, 0);
+        }
+
         private static void Accumulate(NSBMDModel model, float[] sceneTransform, int matOffset,
             NsbmdRenderModel target, Dictionary<int, List<float>> byMat,
             Func<int, NSBMDObject, float[]> jointMatrix = null,
-            Dictionary<(int Material, int Node), List<float>> byNodeAndMat = null, bool showMissingTextures = false)
+            Dictionary<(int Material, int Node), List<float>> byNodeAndMat = null, bool showMissingTextures = false, DsLighting lighting = null)
         {
             if (model == null || model.Polygons.Count == 0) return;
 
-            MTX44[] stack = new MTX44[32];
+            // Nodes with no stack slot are numbered past 32, so the stack grows to fit them.
+            int slots = Math.Max(32, model.Objects.Select(o => o.StackID + 1).Append(0).Max());
+            MTX44[] stack = new MTX44[slots];
             for (int i = 0; i < stack.Length; i++) { stack[i] = new MTX44(); stack[i].LoadIdentity(); }
             MTX44 running = new MTX44(); running.LoadIdentity();
             // Nodes and shapes interleave in the render commands, so each shape uses the matrix stack as it stood then.
             List<int> order = model.NodeOrder.Count > 0 ? model.NodeOrder : Enumerable.Range(0, model.Objects.Count).ToList();
+            float[][] parentInverse = new float[model.Objects.Count][];
+            bool Due(int nodesBefore, int step) => nodesBefore == step || (step == order.Count && (nodesBefore < 0 || nodesBefore > order.Count));
             for (int step = 0; step <= order.Count; step++)
             {
-                foreach (NSBMDPolygon poly in model.Polygons)
+                IEnumerable<(int Seq, NSBMDPolygon Poly, NSBMDMix Mix)> due = model.Polygons.Where(p => Due(p.NodesBefore, step))
+                    .Select(p => (p.Seq, p, (NSBMDMix)null)).Concat(model.Mixes.Where(m => Due(m.NodesBefore, step)).Select(m => (m.Seq, (NSBMDPolygon)null, m)));
+                foreach ((int _, NSBMDPolygon poly, NSBMDMix mix) in due.OrderBy(e => model.Mixes.Count == 0 ? 0 : e.Seq))
                 {
-                    bool now = poly.NodesBefore == step
-                        || (step == order.Count && (poly.NodesBefore < 0 || poly.NodesBefore > order.Count));
-                    if (now) AccumulatePolygon(poly);
+                    if (mix != null) stack[mix.Dest] = running = Blend(mix, stack, model.InverseBinds);
+                    else AccumulatePolygon(poly);
                 }
                 if (step == order.Count) break;
 
@@ -715,11 +776,12 @@ namespace DSPRE.Avalonia.Gl
                         // A joint animation replaces a part's own matrix for this frame, keeping
                         // whatever the model says about anything the animation does not touch.
                         float[] mtx = jointMatrix?.Invoke(node, obj) ?? obj.Materix;
+                        if (model.ScalingRule == 1) mtx = CompensateScale(mtx, node, obj, parentInverse);
                         MTX44 b = new MTX44(); b.SetValues(mtx);
                         running = running.MultMatrix(b);
                     }
                     else { running = running.Clone(); running.Zero(); }
-                    stack[obj.StackID & 0x1f] = running.Clone();
+                    stack[obj.StackID] = running.Clone();
                 }
             }
 
@@ -748,13 +810,13 @@ namespace DSPRE.Avalonia.Gl
                     list = new List<float>();
                     byMat[key] = list;
                 }
-                bool coloured = InterpretPolyData(poly.PolyData, poly.StackID, stack, model.ModelScale, mat, sceneTransform, list, r, g, b);
+                bool coloured = InterpretPolyData(poly.PolyData, poly.StackID, stack, model.ModelScale, mat, sceneTransform, list, r, g, b, lighting);
 
                 if (mat != null)
                 {
                     // The material's own diffuse counts only when it really sets the vertex colour, not the grey stand-in.
                     bool sets = coloured || (mat.HasDiffuseColor && c.R + c.G + c.B >= 0.05f * 255);
-                    if (sets && NsbmdCull.Modulates(mat.PolyAttrib, mat.PolyAttribMask)) target.MaterialShadeByKey[key] = true;
+                    if (sets && NsbmdCull.Modulates(mat.PolyAttrib, mat.PolyAttribMask, lighting != null)) target.MaterialShadeByKey[key] = true;
 
                     // Translucent materials such as h_kage shadows, puddles and windows draw with their NSBMD alpha.
                     if (!target.MaterialAlphaByKey.ContainsKey(key))
@@ -860,10 +922,14 @@ namespace DSPRE.Avalonia.Gl
 
         /// <returns>Whether the list set its own vertex colour.</returns>
         private static bool InterpretPolyData(byte[] poly, int polyStackId, MTX44[] stack, float modelScale,
-            NSBMDMaterial mat, float[] sceneTransform, List<float> outVerts, float cr, float cg, float cb)
+            NSBMDMaterial mat, float[] sceneTransform, List<float> outVerts, float cr, float cg, float cb, DsLighting lighting = null)
         {
             if (poly == null || poly.Length == 0) return false;
             bool coloured = false;
+            (float R, float G, float B) Rgb(System.Drawing.Color c) => (c.R / 255f, c.G / 255f, c.B / 255f);
+            (float R, float G, float B) Bgr(int c) => ((c & 0x1f) / 31f, (c >> 5 & 0x1f) / 31f, (c >> 10 & 0x1f) / 31f);
+            (float R, float G, float B) dif = Rgb(mat?.DiffuseColor ?? default), amb = Rgb(mat?.AmbientColor ?? default),
+                spe = Rgb(mat?.SpecularColor ?? default), emi = Rgb(mat?.EmissionColor ?? default);
 
             float texW = mat != null && mat.Width > 0 ? mat.Width : 1f;
             float texH = mat != null && mat.Height > 0 ? mat.Height : 1f;
@@ -872,7 +938,7 @@ namespace DSPRE.Avalonia.Gl
 
             MTX44 cur = new MTX44(); cur.LoadIdentity();
             int stackId = polyStackId;
-            if (stackId >= 0 && stackId < stack.Length) stack[stackId & 0x1f].CopyValuesTo(cur);
+            if (stackId >= 0 && stackId < stack.Length) stack[stackId].CopyValuesTo(cur);
 
             float[] v = new float[3];
             float u = 0f, w = 0f;                 // current texcoord
@@ -921,7 +987,14 @@ namespace DSPRE.Avalonia.Gl
                                 coloured = true;
                                 break;
                             }
-                        case 0x21: idx += 4; break;   // NORMAL (lighting deferred)
+                        case 0x21:
+                            {
+                                int n = S32(poly, ref idx);
+                                if (lighting == null || mat == null || (mat.PolyAttrib & 0xF) == 0) break;
+                                (vr, vg, vb) = lighting.Light(WorldNormal(n, cur, sceneTransform), (int)(mat.PolyAttrib & 0xF), dif, amb, spe, emi);
+                                coloured = true;
+                                break;
+                            }
                         case 0x22:                    // TEXCOORD
                             {
                                 int p = S32(poly, ref idx);
@@ -984,6 +1057,7 @@ namespace DSPRE.Avalonia.Gl
                         case 0x30:                    // DIF_AMB: bit 15 makes the diffuse the vertex colour
                             {
                                 int difAmb = S32(poly, ref idx);
+                                (dif, amb) = (Bgr(difAmb), Bgr(difAmb >> 16));
                                 if ((difAmb & 0x8000) == 0) break;
                                 vr = (difAmb & 0x1f) / 31f;
                                 vg = ((difAmb >> 5) & 0x1f) / 31f;
@@ -991,7 +1065,11 @@ namespace DSPRE.Avalonia.Gl
                                 coloured = true;
                                 break;
                             }
-                        case 0x31: case 0x32: case 0x33: idx += 4; break;
+                        case 0x31:
+                                int speEmi = S32(poly, ref idx);
+                                (spe, emi) = (Bgr(speEmi), Bgr(speEmi >> 16));
+                                break;
+                        case 0x32: case 0x33: idx += 4; break;
                         case 0x34: idx += 0x80; break;
                         case 0x50: case 0x60: idx += 4; break;
                         case 0x70: idx += 12; break;

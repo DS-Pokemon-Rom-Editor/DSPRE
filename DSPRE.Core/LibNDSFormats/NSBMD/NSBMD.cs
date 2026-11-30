@@ -238,6 +238,36 @@ namespace LibNDSFormats.NSBMD
         }
 
 
+        // Inverse binds, 84 bytes a node, from Model.java in github.com/turtleisaac/Nds4j.
+        private static float[][] ReadInverseBinds(Stream stream, EndianBinaryReader reader, long at, long end, int nodes, float modelscale)
+        {
+            float[][] binds = new float[nodes][];
+            for (int n = 0; n < nodes; n++)
+            {
+                if (at + (n + 1) * 84 > Math.Min(end, stream.Length)) break;
+                stream.Seek(at + n * 84, SeekOrigin.Begin);
+                float[] m = new float[16];
+                for (int i = 0; i < 12; i++) m[i / 3 * 4 + i % 3] = reader.ReadInt32() / 4096f / (i >= 9 ? modelscale : 1f);
+                m[15] = 1f;
+                binds[n] = m;
+            }
+            return binds;
+        }
+
+        // NODEMIX terms: slot, joint, weight.
+        private static NSBMDMix ReadMix(BinaryReader reader, int dest, int terms, int nodesBefore, int seq)
+        {
+            NSBMDMix mix = new NSBMDMix { Dest = dest & 31, NodesBefore = nodesBefore, Seq = seq,
+                                          Slots = new int[terms], Joints = new int[terms], Weights = new float[terms] };
+            for (int l = 0; l < terms; l++)
+            {
+                mix.Slots[l] = reader.ReadByte() & 31;
+                mix.Joints[l] = reader.ReadByte();
+                mix.Weights[l] = reader.ReadByte() / 256f;
+            }
+            return mix;
+        }
+
         /// <summary>
         /// Decode objects.
         /// </summary>
@@ -253,7 +283,7 @@ namespace LibNDSFormats.NSBMD
             int polyStack = -1;
             int polystack2 = -1;
             int curjoint = -1;
-            int matid = -1;
+            int matid = -1, seq = 0, restoreNext = -1;
             int emptystack = maxstack - 1;
             stream.Seek(codeoffset, SeekOrigin.Begin);
             while (codeptr < codelimit)
@@ -273,8 +303,9 @@ namespace LibNDSFormats.NSBMD
                         codeptr += 4;
                         //curjoint = d;
                         mod.Objects[d].ParentID = e;
+                        mod.Objects[d].SscFlags = f;
                         mod.Objects[d].StackID = stackID = polystack2 = emptystack = emptystack + 1;//stackID + 1;//-1;
-                        mod.Objects[d].RestoreID = -1;
+                        mod.Objects[d].RestoreID = restoreNext; restoreNext = polyStack = -1;
                         mod.NodeOrder.Add(d);
                         break;
                     case 0x26: //NodeDesc[001]
@@ -286,8 +317,9 @@ namespace LibNDSFormats.NSBMD
                         codeptr += 5;
                         //curjoint = d;
                         mod.Objects[d].ParentID = e;
+                        mod.Objects[d].SscFlags = f;
                         mod.Objects[d].StackID = stackID = polystack2 = g;
-                        mod.Objects[d].RestoreID = -1;
+                        mod.Objects[d].RestoreID = restoreNext; restoreNext = polyStack = -1;
                         mod.NodeOrder.Add(d);
                         break;
                     case 0x46: // 4 bytes follow
@@ -299,8 +331,9 @@ namespace LibNDSFormats.NSBMD
                         codeptr += 5;
                         //curjoint = d;
                         mod.Objects[d].ParentID = e;
+                        mod.Objects[d].SscFlags = f;
                         mod.Objects[d].StackID = stackID = polystack2 = emptystack = emptystack + 1; //stackID + 1;
-                        mod.Objects[d].RestoreID = stackID = g;
+                        mod.Objects[d].RestoreID = stackID = g; restoreNext = polyStack = -1;
                         mod.NodeOrder.Add(d);
                         break;
                     case 0x66: //NodeDesc[011]
@@ -313,8 +346,9 @@ namespace LibNDSFormats.NSBMD
                         codeptr += 6;
                         //curjoint = d;
                         mod.Objects[d].ParentID = e;
+                        mod.Objects[d].SscFlags = f;
                         mod.Objects[d].StackID = stackID = polystack2 = g;
-                        mod.Objects[d].RestoreID = h;
+                        mod.Objects[d].RestoreID = h; restoreNext = polyStack = -1;
                         mod.NodeOrder.Add(d);
                         break;
                     ////////////////////////////////////////////
@@ -331,23 +365,19 @@ namespace LibNDSFormats.NSBMD
                     ////////////////////////////////////////////
                     // stackID for polygon
                     case 0x03: //Mtx
-                        polyStack = reader.ReadByte();
+                        polyStack = restoreNext = reader.ReadByte();
                         codeptr += 2;
                         break;
                     ////////////////////////////////////////////
                     // unknown
-                    case 0x07://NodeDesc_BB[000]
+                    case 0x07: case 0x27: case 0x47: case 0x67: // BB and BBY: node, then dest if 0x20, then src if 0x40
+                    case 0x08: case 0x28: case 0x48: case 0x68:
                         d = reader.ReadByte();
                         mod.Objects[d].IsBillboard = true;
-                        //			printf( "DEBUG: %08x: %02x\n", codeptr, c );
-                        codeptr += 2;
-                        break;
-                    case 0x08:
-                        d = reader.ReadByte();
-                        mod.Objects[d].IsBillboard = true;
-                        mod.Objects[d].IsYBillboard = true;
-                        //			printf( "DEBUG: %08x: %02x\n", codeptr, c );
-                        codeptr += 2;
+                        mod.Objects[d].IsYBillboard = (c & 0x0F) == 0x08;
+                        if ((c & 0x20) != 0) reader.ReadByte();
+                        if ((c & 0x40) != 0) polyStack = restoreNext = reader.ReadByte();
+                        codeptr += 2u + (uint)((c >> 5) & 1) + (uint)((c >> 6) & 1);
                         break;
                     case 0x09://NodeMix[000] Weight
                         d = reader.ReadByte();
@@ -355,13 +385,8 @@ namespace LibNDSFormats.NSBMD
                         e = reader.ReadByte();
                         codeptr += 2;
 
-                        for (int l = 0; l < e; l++)
-                        {
-                            int var0 = reader.ReadByte();
-                            int var1 = reader.ReadByte();
-                            int var2 = reader.ReadByte() & 0xff;
-                            codeptr += 3;
-                        }
+                        mod.Mixes.Add(ReadMix(reader, d, e, mod.NodeOrder.Count, seq++)); restoreNext = -1;
+                        codeptr += (uint)(3 * e);
                         codeptr += 1;
                         break;
                     ////////////////////////////////////////////
@@ -405,15 +430,17 @@ namespace LibNDSFormats.NSBMD
                         }
                         mod.Polygons[d].JointID = curjoint;
                         mod.Polygons[d].NodesBefore = mod.NodeOrder.Count;
+                        mod.Polygons[d].Seq = seq++;
                         mod.Objects[curjoint].Childs.Add(d);
                         matid = -1;
                         codeptr += 2;
                         break;
                     case 0x0C://EnvMap
-                        d = reader.ReadByte();
-                        mod.Materials[d].IsEnvironmentMap = true;
-                        codeptr += 2;
+                        mod.Materials[d = reader.ReadByte()].IsEnvironmentMap = true;
+                        reader.ReadByte();
+                        codeptr += 3;
                         break;
+                    case 0x0D: reader.ReadUInt16(); codeptr += 3; break; // PRJMAP: material and flags
                     ////////////////////////////////////////////
                     case 0x01: //Ret
                         //			printf( "DEBUG: %08x: %02x\n", codeptr, c );
@@ -491,7 +518,7 @@ namespace LibNDSFormats.NSBMD
             uint polyoffset_base = reader.ReadUInt32();
             uint polyend_base = reader.ReadUInt32();
             reader.ReadByte();                       // sbcType
-            reader.ReadByte();                       // scalingRule
+            byte scalingRule = reader.ReadByte();
             byte texMtxMode = reader.ReadByte();
             reader.ReadByte();                       // numNode
             uint matnum = reader.ReadByte(); // no. of material
@@ -506,7 +533,7 @@ namespace LibNDSFormats.NSBMD
             int quadcount = reader.ReadInt16();
 
             model[0].Laststackid = laststack;
-            model[0].ModelScale = modelscale;
+            (model[0].ModelScale, model[0].ScalingRule) = (modelscale, scalingRule);
             model[0].TexMtxMode = texMtxMode;
             model[0].BoundScale = boundscale;
             model[0].BoundXmin = (float)NSBMDGlRenderer.Sign(reader.ReadInt16(), 16) / 4096f;
@@ -525,8 +552,7 @@ namespace LibNDSFormats.NSBMD
 
                 stream.Seek(modelOffset[i], SeekOrigin.Begin);
                 uint codeoffset;
-                UInt32 texpaloffset;
-                UInt32 polyoffset;
+                UInt32 texpaloffset, polyoffset;
                 long texoffset;
                 long paloffset;
 
@@ -594,6 +620,7 @@ namespace LibNDSFormats.NSBMD
                     stream.Seek(objdataoffset[j], SeekOrigin.Begin);
                     ParseNsbmdObject(reader, mod.Objects[j], modelscale);
                 }
+                mod.InverseBinds = polyend_base == 0 ? null : ReadInverseBinds(stream, reader, polyend, totalsize, (int)objnum, modelscale);
 
                 ////////////////////////////////////////////////
                 // material section

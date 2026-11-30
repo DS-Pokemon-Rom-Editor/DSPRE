@@ -24,6 +24,7 @@ namespace LibNDSFormats.NSBMD
         public int StackID = -1;
 
         public bool Visible = true;
+        public int SscFlags;
 
         public List<int> Childs = new List<int>();
 

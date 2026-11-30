@@ -295,16 +295,20 @@ namespace DSPRE.Avalonia.Gl
 
             IReadOnlyList<TexturePatternAnimation> patterns = BuildingAnimationSet.PatternsFor(modelId, indoor);
             if (patterns.Count == 0) return;
+            Dictionary<string, NsbmdTextureData> decoded = SwapTextures(file, patterns, $"Building {modelId}");
+            if (decoded.Count > 0) into[modelId] = decoded;
+        }
 
+        public static Dictionary<string, NsbmdTextureData> SwapTextures(NSBMD file, IEnumerable<TexturePatternAnimation> patterns, string label)
+        {
+            Dictionary<string, NsbmdTextureData> decoded = new Dictionary<string, NsbmdTextureData>();
+            if (file?.Models == null || file.Models.Length == 0) return decoded;
             NSBMDModel model = file.Models[0];
             Dictionary<string, string> wanted = new Dictionary<string, string>();       // texture name → palette name
             foreach (TexturePatternAnimation anim in patterns)
                 for (int m = 0; m < anim.MaterialNames.Count; m++)
                     foreach (TexturePatternAnimation.Swap swap in anim.AllSwaps(m))
                         if (swap.IsSet) wanted[swap.TextureName] = swap.PaletteName;
-            if (wanted.Count == 0) return;
-
-            Dictionary<string, NsbmdTextureData> decoded = new Dictionary<string, NsbmdTextureData>();
             foreach (KeyValuePair<string, string> kv in wanted)
             {
                 try
@@ -333,9 +337,9 @@ namespace DSPRE.Avalonia.Gl
                     NsbmdTextureData data = NsbmdTextureDecoder.Decode(stand_in);
                     if (data != null) decoded[kv.Key] = data;
                 }
-                catch (Exception ex) { AppLogger.Error($"Building {modelId} texture {kv.Key} failed: {ex.Message}"); }
+                catch (Exception ex) { AppLogger.Error($"{label} texture {kv.Key} failed: {ex.Message}"); }
             }
-            if (decoded.Count > 0) into[modelId] = decoded;
+            return decoded;
         }
 }
 }

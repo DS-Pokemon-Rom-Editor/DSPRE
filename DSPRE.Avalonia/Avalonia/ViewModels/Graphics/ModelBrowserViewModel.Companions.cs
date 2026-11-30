@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using DSPRE.Avalonia.Data;
+using DSPRE.Avalonia.Gl;
 using DSPRE.ROMFiles;
 
 namespace DSPRE.Avalonia.ViewModels.Graphics
@@ -340,44 +341,17 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             MaterialColours = null;
             if (Model3D == null) return;
 
-            if (_slide != null)
-            {
-                Dictionary<int, float[]> mats = new Dictionary<int, float[]>();
-                foreach (KeyValuePair<int, string> kv in Model3D.MaterialNameByKey)
-                {
-                    int m = _slide.IndexOf(kv.Value);
-                    if (m >= 0)
-                        mats[kv.Key] = _slide.Evaluate(m, frame % Math.Max(1, _slide.FrameCount)).ToMatrix3();
-                }
-                if (mats.Count > 0) TextureMatrices = mats;
-            }
+            Dictionary<int, float[]> mats = new Dictionary<int, float[]>();
+            ModelAnimationFrame.AddTextureMatrices(Model3D, _slide, frame, mats);
+            if (mats.Count > 0) TextureMatrices = mats;
 
-            if (_swap != null)
-            {
-                Dictionary<int, string> swaps = new Dictionary<int, string>();
-                foreach (KeyValuePair<int, string> kv in Model3D.MaterialNameByKey)
-                {
-                    int m = _swap.IndexOf(kv.Value);
-                    if (m < 0) continue;
-                    TexturePatternAnimation.Swap s = _swap.Evaluate(m, frame % Math.Max(1, _swap.FrameCount));
-                    if (s.IsSet) swaps[kv.Key] = s.TextureName;
-                }
-                if (swaps.Count > 0) TextureSwaps = swaps;
-            }
+            Dictionary<int, string> swaps = new Dictionary<int, string>();
+            ModelAnimationFrame.AddTextureSwaps(Model3D, _swap, frame, swaps);
+            if (swaps.Count > 0) TextureSwaps = swaps;
 
             Dictionary<int, float> fades = new Dictionary<int, float>();
             Dictionary<int, (float r, float g, float b)> colours = new Dictionary<int, (float r, float g, float b)>();
-            if (_colour != null)
-                foreach (KeyValuePair<int, string> kv in Model3D.MaterialNameByKey)
-                {
-                    int m = _colour.IndexOf(kv.Value);
-                    if (m < 0) continue;
-                    int at = frame % Math.Max(1, _colour.FrameCount);
-                    float? v = _colour.Evaluate(m, at);
-                    if (v.HasValue) fades[kv.Key] = v.Value;
-                    (float r, float g, float b)? c = _colour.ColourAt(m, at);
-                    if (c.HasValue) colours[kv.Key] = c.Value;
-                }
+            ModelAnimationFrame.AddColours(Model3D, _colour, frame, fades, colours);
             MaterialColours = colours.Count > 0 ? colours : null;
 
             // A hidden part is left out, not drawn see-through; the two differ when something is behind it.

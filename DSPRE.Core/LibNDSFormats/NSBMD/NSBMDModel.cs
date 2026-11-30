@@ -57,6 +57,17 @@ namespace LibNDSFormats.NSBMD
         /// 2 3ds Max, 3 XSI. The field models are Maya.</summary>
         public byte TexMtxMode;
         public int Laststackid;
-        #endregion Properties 
+        public byte ScalingRule;
+        public readonly List<NSBMDMix> Mixes = new List<NSBMDMix>();
+        // Translations in node-matrix units, like NSBMDObject.Materix.
+        public float[][] InverseBinds;
+        #endregion Properties
+    }
+
+    public sealed class NSBMDMix
+    {
+        public int Dest, NodesBefore, Seq;
+        public int[] Slots, Joints;
+        public float[] Weights;
     }
 }
