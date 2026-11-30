@@ -1,4 +1,4 @@
-﻿using DSPRE.ROMFiles;
+using DSPRE.ROMFiles;
 using Ekona.Images;
 using Images;
 using System;
@@ -188,8 +188,9 @@ namespace DSPRE.Editors
         private void WriteTrainerTextTable(List<TrainerTextTableEntry> trainerTextEntries)
         {
             DSUtils.TryUnpackNarcs(new List<RomInfo.DirNames>() { RomInfo.DirNames.trainerTextTable, RomInfo.DirNames.trainerTextOffset });
-            var writer = new DSUtils.EasyWriter(trainerTextTablePath);
-            var offsetWriter = new DSUtils.EasyWriter(trainerTextOffsetPath);
+            int existingOffsetCount = File.Exists(trainerTextOffsetPath) ? (int)(new FileInfo(trainerTextOffsetPath).Length / 2) : 0;
+            var writer = new DSUtils.EasyWriter(trainerTextTablePath, 0, FileMode.Create);
+            var offsetWriter = new DSUtils.EasyWriter(trainerTextOffsetPath, 0, FileMode.Create);
 
             try
             {
@@ -231,11 +232,11 @@ namespace DSPRE.Editors
                 var tempArchive = new TextArchive(RomInfo.trainerMessageTextNumber, messages);
                 tempArchive.SaveToExpandedDir(RomInfo.trainerMessageTextNumber, false);
 
-                // Write the offsets for each trainer ID
-                foreach (var kvp in trainerIdToOffset)
+                int maxEntryTrainerCount = trainerIdToOffset.Count > 0 ? (int)trainerIdToOffset.Keys.Max() + 1 : 0;
+                int offsetEntryCount = Math.Max(Math.Max(existingOffsetCount, trainerComboBox.Items.Count), maxEntryTrainerCount);
+                for (uint trainerId = 0; trainerId < offsetEntryCount; trainerId++)
                 {
-                    offsetWriter.Seek((int) kvp.Key * 2, SeekOrigin.Begin);
-                    offsetWriter.Write(kvp.Value);
+                    offsetWriter.Write(trainerIdToOffset.TryGetValue(trainerId, out ushort offset) ? offset : (ushort)0);
                 }
                 
                 if (error)
@@ -493,7 +494,9 @@ namespace DSPRE.Editors
             WriteTrainerTextTable(trainerTextEntries);
             SetDirty(false);
 
-            // Reload everything to ensure offsets are correct and there are no issues with the new data
+            localTrainerMessageArchive = new TextArchive(RomInfo.trainerMessageTextNumber);
+            SetUpTrainerTextEntries();
+            currentTextEntries = null;
             trainerIDUpDown_ValueChanged(null, null);
 
             return true;
