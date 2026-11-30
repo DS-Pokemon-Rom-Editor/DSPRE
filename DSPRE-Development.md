@@ -281,7 +281,8 @@ through `ArchiveMembers`, `ArchiveFiles`, `ScriptNarc`, `ModelAssets` or `Pendin
 files through `PlainFiles`.
 
 A static in `DSPRE.Avalonia` that holds ROM data keeps the last ROM's when another opens. Keep it on the instance,
-or clear it when the ROM changes.
+hold it in a `PerLoad<T>`, which rebuilds it after each load, or clear it with `ProjectSession.ClearOnLoad` when
+something else sets it.
 
 ### Unsaved changes
 
@@ -406,14 +407,14 @@ In `MainWindowView.axaml` the menu item binds `IsVisible` to `Shown[MyEditorView
 | DSPRE's own folders, logging | `AppPaths`, `AppLogger` (Core) |
 | Pixels in Core | `RawImage`, `TileOrder` |
 | Number lists | `NumberListText` (Core) |
-| Counts in text ("1 map", "3 maps") | `Plural.Of` (Core) |
+| Counts in text ("3 maps") | `Plural.Of` (Core) |
 | A tab that loads when first shown | `TabSetup.OnFirstShow` in the tab view's constructor |
 | Thumb `movs`/`cmp`/`adds`/`subs` immediates | `ThumbImm8` (Core) |
 | Thumb `adds rd, rn, #n` and `lsls` | `ThumbImm3`, `ThumbLsls` (Core) |
 | Thumb `bl` and `blx` calls | `ThumbBl` (Core) |
 | Screen data kept in game code, for previews | `ScreenCodeData` (Core) |
 | Screen spot tables | `ScreenSpots.Entry`, `ScreenSpots.ShiftEntry` (Core) |
-| Undo when a `using` ends | `OnDispose` (Core) |
+| Undo when a `using` ends | `OnDispose`, `Scoped<T>` (Core) |
 | Paths | `ProjectPaths` (Core) |
 | File hashes | `FileHash` (Core) |
 | Changed byte runs | `ByteRanges.Changed` (Core) |

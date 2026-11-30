@@ -36,18 +36,13 @@ namespace DSPRE
             public Action<DirNames, int, byte[]> Write;
         }
 
-        [ThreadStatic] private static Staging _staging;
+        private static readonly Scoped<Staging> InUse = new();
+
+        /// <summary>An entry's unsaved bytes in the staging this thread uses, or null when it has none.</summary>
+        public static byte[] Staged(DirNames dir, int id) => InUse.Value?.Read(dir, id);
 
         /// <summary>Routes this thread's reads and writes through <paramref name="staging"/> until disposed.</summary>
-        /// <summary>An entry's unsaved bytes in the staging this thread uses, or null when it has none.</summary>
-        public static byte[] Staged(DirNames dir, int id) => _staging?.Read(dir, id);
-
-        public static IDisposable Use(Staging staging)
-        {
-            Staging before = _staging;
-            _staging = staging;
-            return new OnDispose(() => _staging = before);
-        }
+        public static IDisposable Use(Staging staging) => InUse.Use(staging);
 
         // Pending entries every thread reads, for an editor whose reads are spread over background work.
         private static Func<DirNames, int, byte[]>[] _overlays = Array.Empty<Func<DirNames, int, byte[]>>();
@@ -155,7 +150,7 @@ namespace DSPRE
             Ensure();
             if (_path == null) return null;
             if (_fromPacked) return FromPacked(id);
-            if (_staging?.Read(_dir, id) is byte[] staged) return (byte[])staged.Clone();
+            if (InUse.Value?.Read(_dir, id) is byte[] staged) return (byte[])staged.Clone();
             foreach (Func<DirNames, int, byte[]> overlay in _overlays)
                 if (overlay(_dir, id) is byte[] pending) return (byte[])pending.Clone();
             return FromUnpacked(id);
@@ -186,7 +181,7 @@ namespace DSPRE
             if (_fromPacked) return;   // read-only view of the ROM's own bytes
             if (_path == null) return;
             if (_dir == DirNames.BattleBg) data = DSPRE.ROMFiles.BattlePressFrames.KeepingFrames(id, data, Get(id));
-            if (_staging != null) { _staging.Write(_dir, id, (byte[])data.Clone()); return; }
+            if (InUse.Value is Staging staging) { staging.Write(_dir, id, (byte[])data.Clone()); return; }
             ArchiveMembers.Put(_dir, id, data);
         }
     }

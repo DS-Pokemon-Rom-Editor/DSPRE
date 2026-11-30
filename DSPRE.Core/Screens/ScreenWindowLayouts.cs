@@ -12,43 +12,32 @@ namespace DSPRE.Screens
         private static string _rom;
 
         // A Layout view's unsaved layout and panels, used instead of the ROM's on this thread.
-        [ThreadStatic] private static (string Screen, ScreenWindowLayout Layout, PartyPanelLayout Panels) _using;
+        private static readonly Scoped<(string Screen, ScreenWindowLayout Layout, PartyPanelLayout Panels)> InUse = new();
 
         /// <summary>Previews drawn on this thread use these until the result is disposed.</summary>
         public static IDisposable Use(string screen, ScreenWindowLayout layout, PartyPanelLayout panels)
-        {
-            (string, ScreenWindowLayout, PartyPanelLayout) before = _using;
-            _using = (screen, layout, panels);
-            return new OnDispose(() => _using = before);
-        }
+            => InUse.Use((screen, layout, panels));
 
-        [ThreadStatic] private static (bool Item, int[] Windows)? _usingMenu;
+        private static readonly Scoped<(bool Item, int[] Windows)?> MenuInUse = new();
 
         /// <summary>Sets the party menu the Cursor tab draws on this thread, and each option's window, until disposed.</summary>
         public static IDisposable UseMenu((bool Item, int[] Windows)? menu)
-        {
-            (bool, int[])? before = _usingMenu;
-            _usingMenu = menu;
-            return new OnDispose(() => _usingMenu = before);
-        }
+            => MenuInUse.Use(menu);
 
-        internal static (bool Item, int[] Windows)? Menu => _usingMenu;
+        internal static (bool Item, int[] Windows)? Menu => MenuInUse.Value;
 
-        [ThreadStatic] private static IScreenButtons _usingButtons;
+        private static readonly Scoped<IScreenButtons> ButtonsInUseNow = new();
 
         /// <summary>Previews drawn on this thread read these unsaved touch buttons until the result is disposed.</summary>
         public static IDisposable UseButtons(IScreenButtons buttons)
-        {
-            IScreenButtons before = _usingButtons;
-            _usingButtons = buttons;
-            return new OnDispose(() => _usingButtons = before);
-        }
+            => ButtonsInUseNow.Use(buttons);
 
-        internal static T ButtonsInUse<T>() where T : class, IScreenButtons => _usingButtons as T;
+        internal static T ButtonsInUse<T>() where T : class, IScreenButtons => ButtonsInUseNow.Value as T;
 
         public static ScreenWindowLayout For(string screen)
         {
-            if (_using.Layout != null && _using.Screen == screen) return _using.Layout;
+            (string Screen, ScreenWindowLayout Layout, PartyPanelLayout Panels) inUse = InUse.Value;
+            if (inUse.Layout != null && inUse.Screen == screen) return inUse.Layout;
             if (_rom != ProjectSession.LoadId) { _rom = ProjectSession.LoadId; Read.Clear(); }
             if (!Read.TryGetValue(screen, out ScreenWindowLayout read)) Read[screen] = read = ScreenWindowLayout.Read(screen);
             return read;
@@ -62,22 +51,18 @@ namespace DSPRE.Screens
         }
 
         // A Layout view's unsaved party fonts, used instead of the ROM's on this thread.
-        [ThreadStatic] private static IReadOnlyDictionary<string, int> _usingFonts;
+        private static readonly Scoped<IReadOnlyDictionary<string, int>> FontsInUse = new();
         private static Dictionary<string, int> _readFonts;
         private static string _fontsRom;
 
         /// <summary>Previews drawn on this thread use these party fonts until the result is disposed.</summary>
         public static IDisposable UseFonts(IReadOnlyDictionary<string, int> fonts)
-        {
-            IReadOnlyDictionary<string, int> before = _usingFonts;
-            _usingFonts = fonts;
-            return new OnDispose(() => _usingFonts = before);
-        }
+            => FontsInUse.Use(fonts);
 
         /// <summary>The font number a party window part prints in, or 0 (the game's font) when the patch hasn't set one.</summary>
         public static int PartyFont(string part)
         {
-            IReadOnlyDictionary<string, int> fonts = _usingFonts;
+            IReadOnlyDictionary<string, int> fonts = FontsInUse.Value;
             if (fonts == null)
             {
                 if (_fontsRom != ProjectSession.LoadId)
@@ -97,7 +82,7 @@ namespace DSPRE.Screens
         /// <summary>The ROM's panels, or a Layout view's inside <see cref="Use"/>; null when unknown.</summary>
         public static PartyPanelLayout Panels()
         {
-            if (_using.Panels != null) return _using.Panels;
+            if (InUse.Value.Panels is PartyPanelLayout panels) return panels;
             if (_panelsRom != ProjectSession.LoadId) { _panelsRom = ProjectSession.LoadId; _readPanels = PartyPanelLayout.Read(); }
             return _readPanels;
         }

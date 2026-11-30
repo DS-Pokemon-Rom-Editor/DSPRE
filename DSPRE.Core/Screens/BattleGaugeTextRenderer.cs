@@ -69,17 +69,13 @@ namespace DSPRE.Screens
         public static void Reset() { _palette = null; _paletteFor = null; _nameFontFor = null; BattleGaugeText.Reset(); }
 
         // An editor's unsaved name font wins over the ROM's on this thread.
-        [ThreadStatic] private static int? _usingNameFont;
+        private static readonly Scoped<int?> NameFontInUse = new();
         private static int _nameFont = -1;
         private static string _nameFontFor;
 
         /// <summary>Names drawn on this thread use <paramref name="font"/> (a font number) until the result is disposed.</summary>
         public static IDisposable UseNameFont(int font)
-        {
-            int? before = _usingNameFont;
-            _usingNameFont = font;
-            return new OnDispose(() => _usingNameFont = before);
-        }
+            => NameFontInUse.Use(font);
 
         /// <summary>Loads the font for HP bar names: the system font, unless the HP bar fonts patch picked another.</summary>
         internal static FieldFont LoadNameFont()
@@ -90,7 +86,7 @@ namespace DSPRE.Screens
 
         private static int NameFont()
         {
-            if (_usingNameFont is int chosen) return chosen;
+            if (NameFontInUse.Value is int chosen) return chosen;
             string rom = ProjectSession.LoadId;
             if (_nameFontFor == rom) return _nameFont;
             _nameFontFor = rom;

@@ -465,23 +465,22 @@ namespace DSPRE
         // Answered conflicts and folders replaced by a build are kept apart, so builds can't push out a conflict's backup.
         private const string ConflictBackups = "archives", BuildBackups = "rebuilt";
 
-        [ThreadStatic] private static Dictionary<string, string> _run;
+        private static readonly Scoped<Dictionary<string, string>> Run = new();
 
         /// <summary>Until disposed, puts every backup in one folder per kind.</summary>
         public static IDisposable BackupRun()
         {
-            if (_run != null) return new OnDispose(null);
-            _run = new Dictionary<string, string>();
-            return new OnDispose(() => _run = null);
+            return Run.Value != null ? new OnDispose(null) : Run.Use(new Dictionary<string, string>());
         }
 
         private static string BackupsFolder(string kind)
         {
-            if (_run != null && _run.TryGetValue(kind, out string open)) return open;
+            Dictionary<string, string> run = Run.Value;
+            if (run != null && run.TryGetValue(kind, out string open)) return open;
             string root = ProjectBackups.Folder(DspreDir, kind);
             string folder = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
             Directory.CreateDirectory(folder);
-            if (_run != null) _run[kind] = folder;
+            if (run != null) run[kind] = folder;
             // Only build backups are pruned: a conflict's backup is kept until the user removes it.
             if (kind != BuildBackups) return folder;
             try

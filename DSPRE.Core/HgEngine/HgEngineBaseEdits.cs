@@ -57,7 +57,7 @@ namespace DSPRE.HgEngine
         private static bool _listening;
 
         // Per thread, so a save on another thread during a write-back is still kept.
-        [ThreadStatic] private static bool _restoring;
+        private static readonly Scoped<bool> Restoring = new();
 
         /// <summary>Starts recording DSPRE's writes. Safe to call more than once.</summary>
         public static void Listen()
@@ -100,7 +100,7 @@ namespace DSPRE.HgEngine
         private static void OnCodeWritten(string path, IReadOnlyList<(long Offset, int Length)> ranges, string by)
         {
             string checkout = Checkout;
-            if (checkout == null || _restoring) return;
+            if (checkout == null || Restoring.Value) return;
             string relative = Relative(checkout, path);
             if (relative == null) return;
             try
@@ -146,7 +146,7 @@ namespace DSPRE.HgEngine
         private static void OnWritten(string path)
         {
             string checkout = Checkout;
-            if (checkout == null || _restoring) return;
+            if (checkout == null || Restoring.Value) return;
             string relative = Relative(checkout, path);
             if (relative == null) return;
             // Code is kept as spans and archives as unpacked folders.
@@ -228,18 +228,14 @@ namespace DSPRE.HgEngine
                 long baseCreated = BaseCreated(checkout);
                 if (mode == Mode.Check && journal.BaseCreated != 0 && journal.BaseCreated == baseCreated) return report;
                 bool changed = false;
-                _restoring = mode == Mode.Restore;
-                try
+                using (Restoring.Use(mode == Mode.Restore))
+                using (ProjectWrites.By("hg-engine: DSPRE's base/ edits written back"))
                 {
-                    using (ProjectWrites.By("hg-engine: DSPRE's base/ edits written back"))
-                    {
-                        foreach ((string relative, List<CodeSpan> spans) in journal.Code)
-                            changed |= Guarded(relative, report, () => CompareCode(checkout, relative, spans, mode, report));
-                        foreach (string relative in journal.Files.Keys.ToList())
-                            changed |= Guarded(relative, report, () => CompareFile(checkout, relative, journal, mode, report));
-                    }
+                    foreach ((string relative, List<CodeSpan> spans) in journal.Code)
+                        changed |= Guarded(relative, report, () => CompareCode(checkout, relative, spans, mode, report));
+                    foreach (string relative in journal.Files.Keys.ToList())
+                        changed |= Guarded(relative, report, () => CompareFile(checkout, relative, journal, mode, report));
                 }
-                finally { _restoring = false; }
 
                 // Records this base/ as checked, so the same differences aren't offered until make's next extract.
                 // A file still compressed or unreadable is checked again later.

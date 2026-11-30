@@ -467,11 +467,11 @@ namespace DSPRE.Screens
         private static string BoxText(int usBank, int id, FieldFont font) => Box(TextBank(usBank), id, font);
 
         // The item named in a screen's messages, such as the item picked in the bag, or 0 for the generic word.
-        [ThreadStatic] private static int _sampleItem;
+        private static readonly Scoped<int> SampleItem = new();
 
         public static string SampleWord(int family, int kind, int buffer)
         {
-            if (kind == 8 && _sampleItem > 0) return Text(392, _sampleItem);
+            if (kind == 8 && SampleItem.Value > 0) return Text(392, SampleItem.Value);
             string word = FieldStringVars.SuggestFor(kind, buffer, null);
             if (!word.StartsWith("strvar", StringComparison.Ordinal)) return word;
             // Month names are family 34 in HGSS; any other unknown placeholder shows as a dash.
@@ -708,7 +708,7 @@ namespace DSPRE.Screens
             s.SetPalette(13, SystemColours);
             // The Preview shows the patched screen. The Buttons tab passes its own screen, drawn as it is.
             OptionsMenuPatch.ScreenLayout patch = screen == null ? OptionsLayout() : null;
-            byte[] shownMap = screen ?? (patch != null ? _optionsShown?.Map : null);
+            byte[] shownMap = screen ?? (patch != null ? OptionsInUse.Value?.Map : null);
             Layer(s, m, 2, 2, 0, 7, shownMap != null ? -1 : patch != null ? OptionsMenuPatch.MapMember() : 17);
             if (shownMap != null) s.LoadMap(2, NitroBgCodec.ReadMap(shownMap).Entries, DsBgScreen.MapSide);
             s.InitLayer(0, 0, 0);
@@ -753,17 +753,13 @@ namespace DSPRE.Screens
         /// <summary>The Extra tab's unsaved Options settings: the layout, and on HGSS the screen built from it.</summary>
         public sealed record OptionsShown(OptionsMenuPatch.ScreenLayout Layout, byte[] Map);
 
-        [ThreadStatic] private static OptionsShown _optionsShown;
+        private static readonly Scoped<OptionsShown> OptionsInUse = new();
 
         /// <summary>Options previews drawn on this thread show these until the result is disposed.</summary>
         public static IDisposable UseOptions(OptionsShown shown)
-        {
-            OptionsShown before = _optionsShown;
-            _optionsShown = shown;
-            return new OnDispose(() => _optionsShown = before);
-        }
+            => OptionsInUse.Use(shown);
 
-        private static OptionsMenuPatch.ScreenLayout OptionsLayout() => _optionsShown?.Layout ?? OptionsMenuPatch.Layout();
+        private static OptionsMenuPatch.ScreenLayout OptionsLayout() => OptionsInUse.Value?.Layout ?? OptionsMenuPatch.Layout();
 
         // options_app.c sActiveButtonXCoords: the highlight's x for each value of the first five rows.
         private static readonly int[][] HgOptionHighlightXs =
@@ -981,19 +977,14 @@ namespace DSPRE.Screens
             return _bannerStyles.TryGetValue(name, out int found) ? found : 0;
         }
 
-        [ThreadStatic] private static (PlaceNameBanner.Look Saved, PlaceNameBanner.Look Shown)? _usingBanner;
-        [ThreadStatic] private static (int Scroll, int Level, BannerMotionPatch.Effect Effect) _bannerStep;
+        private static readonly Scoped<BannerShown> BannerInUse = new();
+
+        private sealed record BannerShown(PlaceNameBanner.Look Saved, PlaceNameBanner.Look Shown, int Scroll, int Level, BannerMotionPatch.Effect Effect);
 
         /// <summary>Draws the banner with unsaved values at one step of the slide until disposed.</summary>
         public static IDisposable UseBanner(PlaceNameBanner.Look saved, PlaceNameBanner.Look shown, int scroll = 0, int level = 0,
                                             BannerMotionPatch.Effect effect = BannerMotionPatch.Effect.None)
-        {
-            (PlaceNameBanner.Look, PlaceNameBanner.Look)? before = _usingBanner;
-            (int, int, BannerMotionPatch.Effect) step = _bannerStep;
-            _usingBanner = (saved, shown);
-            _bannerStep = (scroll, level, effect);
-            return new OnDispose(() => { _usingBanner = before; _bannerStep = step; });
-        }
+            => BannerInUse.Use(new BannerShown(saved, shown, scroll, level, effect));
 
         public static Shot BannerOf(int line) => Banner(line, Hg);
 
@@ -1015,8 +1006,9 @@ namespace DSPRE.Screens
             if (m == null) return null;
             // Platinum's banner uses tiles 0 to 84, 17 a row (map_name_popup.c); HGSS uses tiles 1 to 68 (draw_map_name.c).
             PlaceNameBanner.Look game = new PlaceNameBanner.Look(0, 0, 17, hg ? 4 : 5, 60, 4, 4);
-            PlaceNameBanner.Look onDisk = _usingBanner == null ? PlaceNameBanner.Read()?.Current ?? game : null;
-            (PlaceNameBanner.Look saved, PlaceNameBanner.Look look) = _usingBanner ?? (onDisk, onDisk);
+            BannerShown inUse = BannerInUse.Value;
+            PlaceNameBanner.Look onDisk = inUse == null ? PlaceNameBanner.Read()?.Current ?? game : null;
+            (PlaceNameBanner.Look saved, PlaceNameBanner.Look look) = inUse != null ? (inUse.Saved, inUse.Shown) : (onDisk, onDisk);
             int first = hg ? 1 : 0, cols = look.Width, count = look.Width * look.Height;
             byte[] sheet = m(2 * (style - 1));
             if (sheet == null) return null;
@@ -1053,7 +1045,7 @@ namespace DSPRE.Screens
                 textX = 4 + (w <= 0 ? 0 : ((((w + 8) / 8) + spare) * 8 + 8 - w) / 2);
             }
             Print(rgba, SystemFont, name, left + textX, top + (look.NameY >= 0 ? look.NameY : hg ? 8 : 16), hg ? colours[1] : colours[3], colours[2]);
-            return new Shot("Place-name banner: top", Compose(rgba, _bannerStep.Scroll, _bannerStep.Level, _bannerStep.Effect));
+            return new Shot("Place-name banner: top", Compose(rgba, inUse?.Scroll ?? 0, inUse?.Level ?? 0, inUse?.Effect ?? BannerMotionPatch.Effect.None));
         }
 
         // The layer wraps at 256 pixels, so a negative scroll brings it up from below the screen.
@@ -2828,10 +2820,7 @@ namespace DSPRE.Screens
         // toss, 75, 80 and 81 sell, 108 and 109 Poffin count.
         private static void BagTopWindowsPt(byte[] rgba, int item, ushort[] row3)
         {
-            int was = _sampleItem;
-            _sampleItem = item;
-            try { BagTopWindowsPtDraw(rgba, item, row3); }
-            finally { _sampleItem = was; }
+            using (SampleItem.Use(item)) BagTopWindowsPtDraw(rgba, item, row3);
         }
 
         // bag/windows.c BagUI_ShowItemActionsMenu: 7 wide at x 24, two rows a choice growing up from row 23 (both from the Layout).

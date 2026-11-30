@@ -207,7 +207,7 @@ namespace DSPRE
         /// <summary>Writes every Pokémon name in sentence case, including renamed ones. Always supported.</summary>
         public static bool ApplySentenceCasePatch()
         {
-            if (!ConfirmYesNo("Every Pokémon name is written in sentence case instead of capitals, including Pokémon you renamed, " +
+            if (!ConfirmYesNo("Every Pokémon name is written in sentence case instead of capitals, including Pokémon renamed in the project, " +
                 "and any other text that mentions a renamed Pokémon is updated to match.\n\nApply this patch?" +
                 CreditNote("sentenceCase"), "Confirm to proceed"))
                 return false;
@@ -243,7 +243,7 @@ namespace DSPRE
         /// <summary>Writes every item name in sentence case, including renamed ones. Always supported.</summary>
         public static bool ApplyItemSentenceCasePatch()
         {
-            if (!ConfirmYesNo("Every item name is written in sentence case instead of capitals, including items you renamed, " +
+            if (!ConfirmYesNo("Every item name is written in sentence case instead of capitals, including items renamed in the project, " +
                 "and any other text that mentions a renamed item is updated to match.\n\nApply this patch?" +
                 CreditNote("itemSentenceCase"), "Confirm to proceed"))
                 return false;
@@ -475,7 +475,7 @@ namespace DSPRE
                 ShowError(why, "Trainer custom Poké Balls");
                 return false;
             }
-            if (!ConfirmYesNo("Each party member's ball capsule becomes a Poké Ball, picked in the Trainer editor; zero keeps the " +
+            if (!ConfirmYesNo("Each party member's ball capsule becomes a Poké Ball, picked in the Trainer editor. Zero keeps the " +
                 "default Poké Ball. Opponent trainers can no longer use ball capsule seals, and capsule values already set are read " +
                 "as items, so check them in the Trainer editor." + BackupNote("the ARM9") +
                 "\n\nApply this patch?" + CreditNote("trainerCustomPokeballs"), "Confirm to proceed"))
@@ -773,12 +773,7 @@ namespace DSPRE
                     }
                     else
                     {
-                        File.Delete(fullFilePath);
-                        using (BinaryWriter f = new BinaryWriter(File.Create(fullFilePath)))
-                        {
-                            for (int i = 0; i < 0x16000; i++)
-                                f.Write((byte)0x00);
-                        }
+                        DSUtils.WriteWholeFile(fullFilePath, new byte[0x16000]);
                     }
                 }
 
@@ -848,7 +843,7 @@ namespace DSPRE
             // Every HGSS dump has this read, Japanese and Spanish included.
             bool specialCase = RomInfo.GameFamily == GameFamilies.HGSS;
 
-            if (!ConfirmYesNo("Map headers move out of the ARM9 table into their own files, so you can add headers. Saving the ROM packs them into " +
+            if (!ConfirmYesNo("Map headers move out of the ARM9 table into their own files, so headers can be added. Saving the ROM packs them into " +
                 headersDir.packedDir + "." + BackupNote("the ARM9") + "\n\nApply this patch?" +
                 CreditNote("dynamicHeaders"), "Confirm to proceed"))
                 return false;
@@ -888,7 +883,7 @@ namespace DSPRE
 
                 RomPatchState.FlagDynamicHeadersPatchApplied = true;
 
-                ShowInfo("Map headers are now loaded from their own files, so you can add more.", "Patch applied");
+                ShowInfo("Map headers are now loaded from their own files, so more can be added.", "Patch applied");
                 return true;
             }
             catch
@@ -1150,7 +1145,7 @@ namespace DSPRE
             if (AlreadyApplied(Probe(() => BattlePressFrames.IsApplied))) return false;
             if (BattlePressFrames.WhyNotApplicable() is string why) { ShowError(why, "Patch not applied"); return false; }
             int overlay = RomLocator.ButtonPressSites.Overlay;
-            if (!ConfirmYesNo("Frees tiles so you can import art onto the battle buttons." + BackupNote($"overlay {overlay}") + "\n\nApply this patch?" + CreditNote("buttonFrames"), "Confirm to proceed"))
+            if (!ConfirmYesNo("Frees tiles for importing art onto the battle buttons." + BackupNote($"overlay {overlay}") + "\n\nApply this patch?" + CreditNote("buttonFrames"), "Confirm to proceed"))
                 return false;
             string overlayPath = OverlayUtils.GetPath(overlay);
             PlainFiles.Copy(overlayPath, overlayPath + BackupSuffix, overwrite: true);
@@ -1164,12 +1159,12 @@ namespace DSPRE
             if (AlreadyApplied(Probe(() => BattleFightIcon.IsApplied))) return false;
             if (BattleFightIcon.WhyNotApplicable() is string why) { ShowError(why, "Patch not applied"); return false; }
             int overlay = RomLocator.BattleCommandSites.Overlay;
-            if (!ConfirmYesNo("Lets you move, resize, rotate and flip the Pokémon icon beside FIGHT." + BackupNote($"overlay {overlay}") + "\n\nApply this patch?" + CreditNote("fightIcon"), "Confirm to proceed"))
+            if (!ConfirmYesNo("The Pokémon icon beside FIGHT can be moved, resized, rotated and flipped." + BackupNote($"overlay {overlay}") + "\n\nApply this patch?" + CreditNote("fightIcon"), "Confirm to proceed"))
                 return false;
             string overlayPath = OverlayUtils.GetPath(overlay);
             PlainFiles.Copy(overlayPath, overlayPath + BackupSuffix, overwrite: true);
             BattleFightIcon.Apply();
-            ShowInfo("You can now change the FIGHT icon. It's in the Screens editor, on the Battle screen's Layout tab.", "Patch applied");
+            ShowInfo("The FIGHT icon can now be changed. It's in the Screens editor, on the Battle screen's Layout tab.", "Patch applied");
             return true;
         }
 
@@ -1881,7 +1876,7 @@ namespace DSPRE
 
         private static string CreditNote(string key) =>
             Credits.TryGetValue(key, out (string Who, string What) c)
-                ? $"\n\nPlease credit {c.Who} if you use this patch." +
+                ? $"\n\nPlease credit {c.Who} when this patch is used." +
                   (CreditSources.TryGetValue(key, out string sources) ? $" It was {sources}." : "")
                 : "";
 
@@ -2012,11 +2007,11 @@ namespace DSPRE
                 SameHeldItemOddsState));
 
             list.Add(Status("sentenceCase",
-                "Writes every Pokémon name in sentence case instead of capitals, including Pokémon you renamed.",
+                "Writes every Pokémon name in sentence case instead of capitals, including Pokémon renamed in the project.",
                 () => PatchState.Available));   // no reliable applied-detection
 
             list.Add(Status("itemSentenceCase",
-                "Writes every item name in sentence case instead of capitals, including items you renamed.",
+                "Writes every item name in sentence case instead of capitals, including items renamed in the project.",
                 () => PatchState.Available));   // no reliable applied-detection
 
             list.Add(Status("itemStandardize",
@@ -2333,7 +2328,7 @@ namespace DSPRE
                 }));
 
             list.Add(Status("extraFonts",
-                $"Lets you add up to {ExtraFontsPatch.Capacity} fonts in the Font editor (HeartGold and SoulSilver). Requires the ARM9 expansion patch.",
+                $"Allows up to {ExtraFontsPatch.Capacity} fonts in the Font editor (HeartGold and SoulSilver). Requires the ARM9 expansion patch.",
                 () =>
                 {
                     if (RomInfo.IsHGE) return Unsupported(HgEngine.HgEngineSyntheticOverlay.ToolboxReason);
@@ -2354,7 +2349,7 @@ namespace DSPRE
                 }));
 
             list.Add(Status("buttonFrames",
-                "Frees tiles so you can import art onto the battle buttons.",
+                "Frees tiles for importing art onto the battle buttons.",
                 () =>
                 {
                     if (RomInfo.IsHGE) return Unsupported("Not compatible with hg-engine");
@@ -2364,7 +2359,7 @@ namespace DSPRE
                 }));
 
             list.Add(Status("fightIcon",
-                "Lets you move, resize, rotate and flip the Pokémon icon beside FIGHT.",
+                "The Pokémon icon beside FIGHT can be moved, resized, rotated and flipped.",
                 () =>
                 {
                     if (RomInfo.IsHGE) return Unsupported("Not compatible with hg-engine");
@@ -2774,11 +2769,19 @@ namespace DSPRE
 
         // Small helpers so GetPatchStatuses stays declarative and a single check throwing can't
         // take down the whole catalogue (a status probe should never be fatal).
-        [ThreadStatic] private static string _reason_text;
-        private static PatchState Unsupported(string reason) { _reason_text = reason; return PatchState.Unsupported; }
+        private sealed class ProbeNote { public string Reason, Action; }
+        private static readonly Scoped<ProbeNote> Note = new();
 
-        [ThreadStatic] private static string _action_text;
-        private static PatchState UpdateOffered(string reason) { _reason_text = reason; _action_text = "Update"; return PatchState.Available; }
+        private static void Explain(string reason, string action = null)
+        {
+            if (Note.Value is not ProbeNote note) return;
+            note.Reason = reason;
+            note.Action = action ?? note.Action;
+        }
+
+        private static PatchState Unsupported(string reason) { Explain(reason); return PatchState.Unsupported; }
+
+        private static PatchState UpdateOffered(string reason) { Explain(reason, "Update"); return PatchState.Available; }
 
         // Names the dumps a patch works on, from the same tables its check reads.
         private static PatchState UnsupportedVersion(IEnumerable<(string id, int rev)> works) =>
@@ -2801,7 +2804,7 @@ namespace DSPRE
         // these patches are its doing and earn no credit here.
         private static PatchState AppliedHere()
         {
-            if (RomInfo.IsHGE) _reason_text = AppliedByHgEngine;
+            if (RomInfo.IsHGE) Explain(AppliedByHgEngine);
             return PatchState.Applied;
         }
 
@@ -2811,13 +2814,10 @@ namespace DSPRE
                                      Author = Credits.TryGetValue(key, out (string Who, string What) credit) ? credit.Who : null };
             try
             {
-                _reason_text = null;
-                _action_text = null;
-                info.State = probe();
-                info.ActionLabel = _action_text ?? actionLabel;
-                // A probe can set _reason_text itself (e.g. via Unsupported(), or directly for an
-                // optional Applied-state note); Unsupported falls back to a generic label if it didn't.
-                info.Reason = _reason_text ?? (info.State == PatchState.Unsupported ? "Unsupported" : null);
+                ProbeNote note = new ProbeNote();
+                using (Note.Use(note)) info.State = probe();
+                info.ActionLabel = note.Action ?? actionLabel;
+                info.Reason = note.Reason ?? (info.State == PatchState.Unsupported ? "Unsupported" : null);
             }
             catch (Exception ex)
             {

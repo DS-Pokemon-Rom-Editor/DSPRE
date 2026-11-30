@@ -322,23 +322,19 @@ namespace DSPRE.ROMFiles
             return false;
         }
 
-        [ThreadStatic] private static byte[] _staged;
+        private static readonly Scoped<byte[]> StagedTiles = new();
 
         /// <summary>The sheet a preview has staged on this thread, or null.</summary>
-        public static byte[] StagedSheet => _staged;
+        public static byte[] StagedSheet => StagedTiles.Value;
 
         /// <summary>Reads on this thread see these tiles as the sheet until the result is disposed, for a preview.</summary>
         public static IDisposable Staged(byte[] sheet)
-        {
-            byte[] before = _staged;
-            _staged = sheet;
-            return new OnDispose(() => _staged = before);
-        }
+            => StagedTiles.Use(sheet);
 
         /// <summary>The sheet's tiles, 4 bits a pixel, or null.</summary>
         public static byte[] ReadSheet()
         {
-            if (_staged != null) return (byte[])_staged.Clone();
+            if (StagedTiles.Value is byte[] staged) return (byte[])staged.Clone();
             Found f = Locate();
             byte[] bytes = f == null ? null : ReadOverlay(f.Overlay);
             if (bytes == null || f.SheetAt + f.TileCount * TileBytes > bytes.Length) return null;
@@ -428,17 +424,13 @@ namespace DSPRE.ROMFiles
 
         public static int SpansOf(Slot slot) => Tables.TryGetValue(slot, out (int From, int PerBar) t) ? t.PerBar : 0;
 
-        [ThreadStatic] private static byte[] _stagedOverlay;
+        private static readonly Scoped<byte[]> StagedOverlayBytes = new();
 
         /// <summary>Reads on this thread see this copy of the battle overlay until the result is disposed.</summary>
         public static IDisposable StagedOverlay(byte[] overlay)
-        {
-            byte[] before = _stagedOverlay;
-            _stagedOverlay = overlay;
-            return new OnDispose(() => _stagedOverlay = before);
-        }
+            => StagedOverlayBytes.Use(overlay);
 
-        public static bool IsOverlayStaged => _stagedOverlay != null;
+        public static bool IsOverlayStaged => StagedOverlayBytes.Value != null;
 
         /// <summary>A copy of the battle overlay as it is now, staged or on disk, or null.</summary>
         public static byte[] ReadOverlayCopy()
@@ -482,7 +474,7 @@ namespace DSPRE.ROMFiles
 
         private static byte[] ReadOverlay(int number)
         {
-            if (_stagedOverlay != null && _found != null && number == _found.Overlay) return _stagedOverlay;
+            if (StagedOverlayBytes.Value is byte[] staged && _found != null && number == _found.Overlay) return staged;
             try
             {
                 // A still-packed overlay is not unpacked to look at it; it simply does not match.
