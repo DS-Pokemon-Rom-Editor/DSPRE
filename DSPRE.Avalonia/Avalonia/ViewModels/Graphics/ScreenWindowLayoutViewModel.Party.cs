@@ -43,6 +43,20 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             Record(narc => narc.Put(_members.PanelArt, art));
         }
 
+        private byte[] _savedArt;
+
+        // The size and strip boxes change only the code until the art is rebuilt.
+        private bool ArtFitsPanels()
+        {
+            if (_panels == null || !_panels.Resizable || _members == null || _savedSize == null || _stripArt != null) return true;
+            _savedArt ??= Saved(_members.PanelArt);
+            if (_savedArt == null) return true;
+            byte[] expected = _panels.Size == _savedSize ? _savedArt : PartyPanelArt.Build(_savedArt, _savedSize, _panels.Size, out _);
+            byte[] now = _pending.Changes(PartyGraphics, _members.PanelArt)
+                ? NitroBgCodec.Inflate(_pending.Read(PartyGraphics, _members.PanelArt)) : _savedArt;
+            return expected == null || now == null || now.AsSpan().SequenceEqual(expected);
+        }
+
         public void RebuildBackground()
         {
             if (_panels == null || _members == null) return;

@@ -338,6 +338,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             if (!DialogHelper.TrySave(_pending.Save, UnsavedChangesDescription)) return false;
             _savedLayout = null;
             _savedSize = _panels?.Size;
+            _savedArt = null;
             _savedPtStrip = _ptStrip;
             KeepBandRows();
             KeepSwapSpots();

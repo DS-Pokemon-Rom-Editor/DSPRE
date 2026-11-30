@@ -33,6 +33,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             // The game slides even slots left and odd slots right by the panel width, wherever they are.
             if (p.X != (n % 2 == 0 ? 0 : _panels.MaxX))
                 notes.Add($"Slides toward the {(n % 2 == 0 ? "left" : "right")} edge when Pokémon switch places");
+            if (!ArtFitsPanels()) notes.Add("Press Rebuild panel art to match the new size or strip");
             return notes;
         }
 
