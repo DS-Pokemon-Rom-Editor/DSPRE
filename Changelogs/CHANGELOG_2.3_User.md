@@ -4,6 +4,12 @@
 
 ---
 
+## 2.3.4.7
+- Fixed the Trainer Message Editor leaving old data behind on save, which could make deleted
+  messages linger or show up on the wrong trainer.
+
+---
+
 ## 2.3.4.6
 - Fixed wrong names (abilities, types, moves and more) on Japanese ROMs.
 
