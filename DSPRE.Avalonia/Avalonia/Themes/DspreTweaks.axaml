@@ -31,6 +31,21 @@
         <Setter Property="MinHeight" Value="26"/>
         <Setter Property="Padding" Value="9,4"/>
     </Style>
+    <!-- Links: Fusion's template draws a border and hover fill, so those parts are cleared. -->
+    <Style Selector="Button.link">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0,1"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground">
+            <SolidColorBrush Color="{DynamicResource AColour.AccentTone3.Background.Static}"/>
+        </Setter>
+    </Style>
+    <Style Selector="Button.link /template/ Border#InnerContrast"><Setter Property="BorderThickness" Value="0"/></Style>
+    <Style Selector="Button.link:pointerover /template/ Border#OuterBorder"><Setter Property="Background" Value="Transparent"/></Style>
+    <Style Selector="Button.link:pressed /template/ Border#OuterBorder"><Setter Property="Background" Value="Transparent"/></Style>
+    <Style Selector="Button.link:pointerover AccessText"><Setter Property="TextDecorations" Value="Underline"/></Style>
     <Style Selector="ButtonSpinner"> <Setter Property="CornerRadius" Value="3"/></Style>
     <!-- (RepeatButton intentionally left square: spin up/down are internal segments) -->
     <Style Selector="ComboBox">      <Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="26"/></Style>
