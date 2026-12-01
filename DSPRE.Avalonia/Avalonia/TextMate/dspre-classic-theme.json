@@ -1,0 +1,85 @@
+{
+  "name": "DSPRE classic",
+  "type": "dark",
+  "colors": {
+    "editor.background": "#212121",
+    "editor.foreground": "#D0DAE2",
+    "editorLineNumber.foreground": "#B7B7B7",
+    "editorGutter.background": "#2A211C",
+    "editor.selectionBackground": "#114D9C",
+    "editorCursor.foreground": "#FFFFFF",
+    "editor.lineHighlightBackground": "#2A2A2A"
+  },
+  "tokenColors": [
+    {
+      "settings": {
+        "foreground": "#D0DAE2",
+        "background": "#212121"
+      }
+    },
+    {
+      "scope": [
+        "comment",
+        "comment.line.number-sign"
+      ],
+      "settings": {
+        "foreground": "#40BF57"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "keyword.control"
+      ],
+      "settings": {
+        "foreground": "#48A8EE"
+      }
+    },
+    {
+      "scope": [
+        "storage.type",
+        "entity.name.type",
+        "constant.other",
+        "variable.other",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#F98906"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "keyword.operator",
+        "punctuation.separator"
+      ],
+      "settings": {
+        "foreground": "#FFFF00"
+      }
+    },
+    {
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#FF00FF"
+      }
+    },
+    {
+      "scope": [
+        "constant.character.escape"
+      ],
+      "settings": {
+        "foreground": "#E95454"
+      }
+    },
+    {
+      "scope": [
+        "meta.preprocessor"
+      ],
+      "settings": {
+        "foreground": "#F98906"
+      }
+    }
+  ]
+}

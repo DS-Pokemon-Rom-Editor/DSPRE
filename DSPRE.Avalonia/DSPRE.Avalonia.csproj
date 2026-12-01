@@ -100,7 +100,7 @@
 
   <ItemGroup>
     <!-- Script editor grammar; flows to referencing projects' output too. -->
-    <Content Include="Avalonia\TextMate\rotom.tmLanguage.json">
+    <Content Include="Avalonia\TextMate\*.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <!-- Native tools (Windows builds; swap per-OS binaries in later). -->

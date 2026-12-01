@@ -73,40 +73,42 @@ namespace DSPRE.Avalonia.ViewModels.Text
         private const int LanguageServerChangeDelayMs = 300;
 
         public ObservableCollection<string> ScriptNames { get; } = new ObservableCollection<string>();
-        public string[] EditorThemeNames { get; } = new[]
+        // Settings keep the key; the list shows the name.
+        public static readonly string[] EditorThemeKeys =
         {
-            "OneDark",
-            "VisualStudioDark",
-            "DarkPlus",
-            "Dracula",
-            "Monokai",
-            "DimmedMonokai",
-            "KimbieDark",
-            "SolarizedDark",
-            "TomorrowNightBlue",
-            "LightPlus",
-            "VisualStudioLight",
-            "Light",
-            "QuietLight",
-            "SolarizedLight",
-            "AtomOneLight",
-            "HighContrastLight",
-            "Dark",
-            "Red",
-            "Abyss"
+            "MatchDspre", "DspreClassic", "OneDark", "DarkPlus", "VisualStudioDark", "Dracula", "Monokai", "DimmedMonokai",
+            "KimbieDark", "SolarizedDark", "TomorrowNightBlue", "Abyss", "Red", "Dark", "LightPlus", "VisualStudioLight",
+            "Light", "QuietLight", "SolarizedLight", "AtomOneLight", "HighContrastLight",
+        };
+        public string[] EditorThemeNames { get; } = EditorThemeKeys.Select(ThemeDisplayName).ToArray();
+
+        private static string ThemeDisplayName(string key) => key switch
+        {
+            "MatchDspre" => "Match DSPRE",
+            "DspreClassic" => "DSPRE classic",
+            "DarkPlus" => "Dark+",
+            "LightPlus" => "Light+",
+            _ => System.Text.RegularExpressions.Regex.Replace(key, "(?<=[a-z])(?=[A-Z])", " "),
         };
         public ObservableCollection<ScriptSearchResult> SearchResults { get; } = new ObservableCollection<ScriptSearchResult>();
         public ObservableCollection<ScriptDiagnostic> Diagnostics { get; } = new ObservableCollection<ScriptDiagnostic>();
+
+        {
+            get
+            {
+            }
+        }
         public int InitialIndex { get; set; }
         /// <summary>Jump-table slot to scroll to after the first file loads, or 0 for none.</summary>
         public int InitialScriptNumber { get; set; }
+
 
         public int SelectedEditorThemeIndex
         {
             get => _selectedEditorThemeIndex;
             set
             {
-                if (value < 0 || value >= EditorThemeNames.Length) value = 0;
+                if (value < 0 || value >= EditorThemeKeys.Length) value = 0;
                 if (!Set(ref _selectedEditorThemeIndex, value)) return;
                 OnPropertyChanged(nameof(SelectedEditorThemeName));
                 if (SettingsManager.Settings != null)
@@ -118,9 +120,9 @@ namespace DSPRE.Avalonia.ViewModels.Text
         }
 
         public string SelectedEditorThemeName =>
-            _selectedEditorThemeIndex >= 0 && _selectedEditorThemeIndex < EditorThemeNames.Length
-                ? EditorThemeNames[_selectedEditorThemeIndex]
-                : "OneDark";
+            _selectedEditorThemeIndex >= 0 && _selectedEditorThemeIndex < EditorThemeKeys.Length
+                ? EditorThemeKeys[_selectedEditorThemeIndex]
+                : "MatchDspre";
 
         public int SelectedScriptIndex
         {
@@ -242,8 +244,8 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
         public ScriptEditorViewModel(bool _)
         {
-            string savedTheme = SettingsManager.Settings?.RotomEditorTheme ?? "OneDark";
-            int savedThemeIndex = Array.FindIndex(EditorThemeNames,
+            string savedTheme = SettingsManager.Settings?.RotomEditorTheme ?? "MatchDspre";
+            int savedThemeIndex = Array.FindIndex(EditorThemeKeys,
                 theme => string.Equals(theme, savedTheme, StringComparison.OrdinalIgnoreCase));
             _selectedEditorThemeIndex = savedThemeIndex >= 0 ? savedThemeIndex : 0;
             AppEvents.ScriptSourceSaved += OnSourceSavedElsewhere;
@@ -296,7 +298,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public string Display { get; }
         public string Preview { get; }
 
-        public override string ToString() => Display + " " + Preview;
+
     }
 
     public class ScriptDiagnostic

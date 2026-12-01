@@ -78,6 +78,7 @@ namespace DSPRE.Avalonia.Views.Text
 
             _registryOptions = new RegistryOptions(ThemeName.OneDark);
             _textMate = RotomEditor.InstallTextMate(_registryOptions);
+            _textMate.AppliedTheme += (_, applied) => ApplyEditorColours(RotomEditor, applied);
             _ctrlHoverUnderline = new CtrlHoverUnderlineColorizer();
             RotomEditor.TextArea.TextView.LineTransformers.Add(_ctrlHoverUnderline);
             ApplyTheme();
@@ -143,10 +144,13 @@ namespace DSPRE.Avalonia.Views.Text
                     VM?.ShutdownLsp();
                     VM?.Detach();
                     _textMate?.Dispose();
+                    if (Application.Current != null) Application.Current.ActualThemeVariantChanged -= OnAppThemeChanged;
                 };
                 vm.PropertyChanged += OnVmPropertyChanged;
+                if (Application.Current != null) Application.Current.ActualThemeVariantChanged += OnAppThemeChanged;
             }
             vm.AttachEditorDocument(RotomEditor.Document);
+            ApplyTheme();
             await vm.SetupAsync(owner);
             PushToEditor(vm.ScriptText);
             UpdateReadOnly();
@@ -237,12 +241,7 @@ namespace DSPRE.Avalonia.Views.Text
 
             try
             {
-                ThemeName theme = ThemeName.OneDark;
-                string selected = VM?.SelectedEditorThemeName;
-                if (string.IsNullOrEmpty(selected) || !Enum.TryParse(selected, out theme))
-                    theme = ThemeName.OneDark;
-
-                TextMateSharp.Themes.IRawTheme textMateTheme = _registryOptions.LoadTheme(theme);
+                TextMateSharp.Themes.IRawTheme textMateTheme = LoadTheme(VM?.SelectedEditorThemeName ?? "MatchDspre");
                 if (textMateTheme != null)
                     _textMate.SetTheme(textMateTheme);
             }
@@ -264,6 +263,7 @@ namespace DSPRE.Avalonia.Views.Text
             RotomEditor.Focus();
             _fileSearchPanel?.Open();
         }
+        private void OnAppThemeChanged(object sender, EventArgs e) => ApplyTheme();
 
         private void ProjectSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchProject();
 

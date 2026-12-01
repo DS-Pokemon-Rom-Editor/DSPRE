@@ -55,7 +55,7 @@ namespace DSPRE
         public bool AutomaticallyCheckForUpdates { get; set; } = true;
         public bool AutomaticallyUpdateDBs { get; set; } = true;
         public bool ConvertLegacyText { get; set; } = true;
-        public string RotomEditorTheme { get; set; } = "OneDark";
+        public string RotomEditorTheme { get; set; } = "MatchDspre";
 
 
         /// <summary>The light or dark skin, so the choice survives closing the program.</summary>

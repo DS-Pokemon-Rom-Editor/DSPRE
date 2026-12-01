@@ -11,7 +11,8 @@
     { "include": "#operators" },
     { "include": "#numbers" },
     { "include": "#strings" },
-    { "include": "#functions" }
+    { "include": "#functions" },
+    { "include": "#references" }
   ],
   "repository": {
     "comments": {
@@ -30,6 +31,10 @@
     },
     "keywords": {
       "patterns": [
+        {
+          "name": "storage.type.rotom",
+          "match": "^\\s*(script|action)\\b"
+        },
         {
           "name": "keyword.control.rotom",
           "match": "\\b(script|action|alias|as|break|Jump|GoTo|End|Return|EndMovement)\\b"
@@ -123,6 +128,24 @@
             "1": { "name": "entity.name.function.rotom" }
           },
           "comment": "assembly-style commands with no arguments"
+        }
+      ]
+    },
+    "references": {
+      "patterns": [
+        {
+          "name": "constant.other.rotom",
+          "match": "\\b[A-Z][A-Z0-9]*(?:_[A-Za-z0-9]+)+\\b|\\b[A-Z]{2,}[A-Z0-9]*\\b",
+          "comment": "named constants: FLAG_..., VAR_..., EQUAL"
+        },
+        {
+          "name": "variable.other.rotom",
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\b",
+          "comment": "labels, actions and other names used as arguments"
+        },
+        {
+          "name": "punctuation.separator.rotom",
+          "match": ","
         }
       ]
     }

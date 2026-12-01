@@ -17,6 +17,10 @@ namespace DSPRE.Avalonia
         private bool _typefaceValid;
         private IBrush _cachedForeground;
 
+        public static readonly StyledProperty<IBrush> BackgroundProperty =
+            AvaloniaProperty.Register<CachedLineNumberMargin, IBrush>(nameof(Background));
+        public IBrush Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
+
         protected override Size MeasureOverride(Size availableSize)
         {
             EnsureTypeface();
@@ -34,6 +38,7 @@ namespace DSPRE.Avalonia
         public override void Render(DrawingContext drawingContext)
         {
             TextView textView = TextView;
+            if (Background != null) drawingContext.FillRectangle(Background, new Rect(Bounds.Size));
             if (textView is not { VisualLinesValid: true }) return;
 
             EnsureTypeface();
@@ -73,6 +78,7 @@ namespace DSPRE.Avalonia
                 _lineNumbers?.Clear();
                 _measureText = null;
             }
+            else if (change.Property == BackgroundProperty) InvalidateVisual();
             else if (change.Property == TextBlock.ForegroundProperty)
             {
                 _lineNumbers?.Clear();

@@ -26,7 +26,7 @@
         <CheckBox Content="Hints" IsChecked="{Binding ShowInlineHints}" VerticalAlignment="Center"
                   ToolTip.Tip="Parameter names before each value"/>
         <TextBlock Text="Theme" VerticalAlignment="Center" Foreground="{DynamicResource Editor.Text}"/>
-        <ComboBox Width="150" ItemsSource="{Binding EditorThemeNames}" SelectedIndex="{Binding SelectedEditorThemeIndex}"/>
+        <ComboBox Width="170" ItemsSource="{Binding EditorThemeNames}" SelectedIndex="{Binding SelectedEditorThemeIndex}"/>
     </controls:EditorToolbar>
 
     <Border DockPanel.Dock="Top" IsVisible="{Binding IsManagedByHgEngine}"
