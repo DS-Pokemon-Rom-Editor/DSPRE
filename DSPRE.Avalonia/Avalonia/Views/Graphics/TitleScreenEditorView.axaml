@@ -2,6 +2,7 @@
 		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 		xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Graphics"
 		xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+		xmlns:gl="clr-namespace:DSPRE.Avalonia.Gl"
 		x:Class="DSPRE.Avalonia.Views.Graphics.TitleScreenEditorView"
 		x:DataType="vm:TitleScreenEditorViewModel">
   <Design.DataContext>
@@ -16,10 +17,7 @@
 
     <controls:EditorToolbar x:Name="SaveButtons">
       <TextBlock Text="Version" VerticalAlignment="Center" Margin="0,0,6,0" controls:EditorToolbar.Slot="Picker" IsVisible="{Binding HasVersions}"/>
-      <ComboBox Width="140" SelectedIndex="{Binding SelectedTabIndex}" controls:EditorToolbar.Slot="Picker" IsVisible="{Binding HasVersions}">
-        <ComboBoxItem Content="HeartGold"/>
-        <ComboBoxItem Content="SoulSilver"/>
-      </ComboBox>
+      <ComboBox Width="140" ItemsSource="{Binding VersionNames}" SelectedIndex="{Binding SelectedTabIndex}" controls:EditorToolbar.Slot="Picker" IsVisible="{Binding HasVersions}"/>
       <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding HasChanges}"/>
       <Button Content="Discard" controls:Icon.Key="resetIcon" Click="RevertChanges_Click" IsEnabled="{Binding HasChanges}"/>
       <controls:UndoRedoButtons/>
@@ -38,7 +36,7 @@
       <StackPanel Margin="8" Spacing="8">
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="{Binding PieceName}" FontWeight="SemiBold"/>
-          <controls:HelpTip Text="{Binding ColoursTip}" IsVisible="{Binding PieceIsColours}"/>
+          <controls:HelpTip Text="{Binding ColoursTip}" IsVisible="{Binding ShowsColourOwners}"/>
         </StackPanel>
         <Border Background="#181818" HorizontalAlignment="Left" IsVisible="{Binding PieceIsImage}">
           <Image Source="{Binding PiecePreview}" Width="256" Height="192" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
@@ -59,10 +57,65 @@
               <Border Width="18" Height="18" Background="{Binding Fill}"
                       BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" ToolTip.Tip="{Binding Tip}"
                       Tag="{Binding At}" PointerPressed="Swatch_Pressed" Cursor="Hand"
-                      PointerEntered="Swatch_PointerEntered" PointerExited="Swatch_PointerExited"/>
+                      PointerEntered="Swatch_PointerEntered" PointerExited="Swatch_PointerExited">
+                <Grid>
+                  <TextBlock Text="{Binding Mark}" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Effect>
+                      <DropShadowEffect BlurRadius="2" OffsetX="0" OffsetY="0" Color="Black" Opacity="1"/>
+                    </TextBlock.Effect>
+                  </TextBlock>
+                  <Border Height="3" VerticalAlignment="Bottom" Background="Orange" IsVisible="{Binding Glows}" IsHitTestVisible="False"/>
+                </Grid>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <StackPanel Spacing="8" IsVisible="{Binding PieceIsGlow}">
+          <TextBlock Text="{Binding GlowWhyNot}" Foreground="{DynamicResource Editor.Bad}" TextWrapping="Wrap"
+                     IsVisible="{Binding !CanEditGlow}"/>
+          <StackPanel Spacing="8" IsEnabled="{Binding CanEditGlow}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Text="Glowing colours" FontWeight="SemiBold"/>
+              <controls:HelpTip Text="Must fit in 8 rows next to each other"/>
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding GlowRows}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" Width="288"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GlowRowToggle">
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding IsOn}" Width="72" Margin="0,0,0,2" FontSize="12"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Glow colour" FontWeight="SemiBold"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Border Width="22" Height="22" Background="{Binding GlowBrush}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"/>
+              <TextBlock Text="R" VerticalAlignment="Center"/>
+              <NumericUpDown Value="{Binding GlowRed}" Minimum="0" Maximum="31" Increment="1" FormatString="0" Width="72"/>
+              <TextBlock Text="G" VerticalAlignment="Center"/>
+              <NumericUpDown Value="{Binding GlowGreen}" Minimum="0" Maximum="31" Increment="1" FormatString="0" Width="72"/>
+              <TextBlock Text="B" VerticalAlignment="Center"/>
+              <NumericUpDown Value="{Binding GlowBlue}" Minimum="0" Maximum="31" Increment="1" FormatString="0" Width="72"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+              <TextBlock Text="Divisor" VerticalAlignment="Center"/>
+              <NumericUpDown Grid.Column="1" Value="{Binding GlowDivisor}" Minimum="1" Maximum="255" Increment="1" FormatString="0" Width="110"/>
+              <controls:HelpTip Grid.Column="2" Text="Strongest glow is frames up divided by this"/>
+              <TextBlock Grid.Row="1" Text="Frames up" VerticalAlignment="Center"/>
+              <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding GlowFramesUp}" Minimum="1" Maximum="{Binding GlowDivisor}" Increment="1" FormatString="0" Width="110"/>
+              <controls:HelpTip Grid.Row="1" Grid.Column="2" Text="Then as many back down"/>
+              <TextBlock Grid.Row="2" Text="Pause frames" VerticalAlignment="Center"/>
+              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GlowPause}" Minimum="1" Maximum="256" Increment="1" FormatString="0" Width="110"/>
+              <TextBlock Grid.Row="3" Text="Strongest glow" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding GlowStrongest}" VerticalAlignment="Center"/>
+            </Grid>
+            <TextBlock Text="{Binding GlowNote}" FontSize="12" TextWrapping="Wrap"/>
+          </StackPanel>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding PieceIsColours}">
           <Button Content="Import colours…" controls:Icon.Key="import" Click="ImportPalette_Click"/>
           <Button Content="Export colours…" controls:Icon.Key="export" Click="ExportPalette_Click"/>
@@ -71,32 +124,39 @@
     </Border>
 
     <!-- The screen as the game shows it -->
-    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="12" Spacing="6" HorizontalAlignment="Center">
-        <TextBlock Text="Top screen" Classes="screenCaption"/>
-        <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Background="#181818" ClipToBounds="True">
-          <Grid Width="512" Height="384">
-            <Image Source="{Binding BackgroundPreview}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
-            <Image x:Name="LogoOverlay" Source="{Binding LogoPreview}" Width="512" Height="384" Stretch="Uniform"
-                   RenderOptions.BitmapInterpolationMode="None">
-              <Image.RenderTransform>
-                <TranslateTransform/>
-              </Image.RenderTransform>
-            </Image>
-            <Image Source="{Binding CopyrightPreview}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
-                   IsVisible="{Binding CopyrightOnTop}"/>
-            <Image Source="{Binding Highlight}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
-                   IsHitTestVisible="False"/>
-          </Grid>
-        </Border>
-        <TextBlock Text="Bottom screen" Classes="screenCaption" IsVisible="{Binding !CopyrightOnTop}"/>
-        <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Background="#181818" ClipToBounds="True"
-                IsVisible="{Binding !CopyrightOnTop}">
-          <Image Source="{Binding BottomPreview}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
-        </Border>
-        <Button Content="Play intro" controls:Icon.Key="play" Click="PlayIntro_Click" HorizontalAlignment="Center"
-                ToolTip.Tip="Plays the logo's entrance"/>
+    <DockPanel Margin="12">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,0,0,6">
+        <Button Content="Play once" controls:Icon.Key="play" Click="PlayIntro_Click" ToolTip.Tip="From the title's first frame"/>
+        <CheckBox Content="Animate" IsChecked="{Binding Animate}"/>
       </StackPanel>
-    </ScrollViewer>
+      <Grid RowDefinitions="Auto,*,Auto,*" RowSpacing="6">
+        <TextBlock Text="Top screen" Classes="screenCaption"/>
+        <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top">
+          <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Background="#181818" ClipToBounds="True">
+            <Grid Width="512" Height="384">
+              <Image Source="{Binding TopScreen}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
+              <Image Source="{Binding StartLine}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+                     IsVisible="{Binding StartLineOnTop}" IsHitTestVisible="False"/>
+              <Image Source="{Binding Highlight}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+                     IsHitTestVisible="False"/>
+            </Grid>
+          </Border>
+        </Viewbox>
+        <TextBlock Grid.Row="2" Text="Bottom screen" Classes="screenCaption"/>
+        <Viewbox Grid.Row="3" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top">
+          <Border BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Background="Black" ClipToBounds="True">
+            <Grid Width="512" Height="384">
+              <Image Source="{Binding BottomPreview}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+                     IsHitTestVisible="False"/>
+              <gl:NsbmdGlControl x:Name="TitleGl" IsHitTestVisible="False"/>
+              <Image Source="{Binding CopyrightOverlay}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+                     IsHitTestVisible="False"/>
+              <Image Source="{Binding StartLine}" Width="512" Height="384" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"
+                     IsVisible="{Binding StartLineOnBottom}" IsHitTestVisible="False"/>
+            </Grid>
+          </Border>
+        </Viewbox>
+      </Grid>
+    </DockPanel>
   </DockPanel>
 </UserControl>

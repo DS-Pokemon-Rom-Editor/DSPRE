@@ -2,6 +2,7 @@ using DSPRE.Avalonia;
 using DSPRE.Avalonia.Data;
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.ComponentModel;
 using Avalonia.Media;
 using DSPRE.ROMFiles;
@@ -11,7 +12,7 @@ using AvaBitmap = Avalonia.Media.Imaging.Bitmap;
 
 namespace DSPRE.Avalonia.ViewModels.Graphics
 {
-    public class TitleScreenEditorViewModel : INotifyPropertyChanged, DSPRE.Editors.IEditorWithUnsavedChanges, ISupportsUndo
+    public partial class TitleScreenEditorViewModel : INotifyPropertyChanged, DSPRE.Editors.IEditorWithUnsavedChanges, ISupportsUndo, IScreenPreviewSource, IDetachable
     {
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string n = null)
@@ -22,16 +23,18 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         private readonly TitleScreenGraphics _graphics = new();
         public bool GraphicsAvailable => _graphics.Available;
 
-        /// <summary>0 = HeartGold, 1 = SoulSilver. Both sets live in the same archive regardless of which
-        /// one is actually loaded, so either is always editable; defaults to the loaded ROM's own version.</summary>
-        private int _selectedTabIndex = RomInfo.GameVersion == RomInfo.GameVersions.HeartGold ? 0 : 1;
+        // 0 = HeartGold or Diamond, 1 = SoulSilver or Pearl; both are in the same archive.
+        private int _selectedTabIndex = RomInfo.GameVersion is RomInfo.GameVersions.HeartGold or RomInfo.GameVersions.Diamond ? 0 : 1;
+
+        public string[] VersionNames { get; } = IsSinnoh ? new[] { "Diamond", "Pearl" } : new[] { "HeartGold", "SoulSilver" };
         public int SelectedTabIndex
         {
             get => _selectedTabIndex;
             set
             {
                 if (!Set(ref _selectedTabIndex, value)) return;
-                _graphics.Version = value == 0 ? RomInfo.GameVersions.HeartGold : RomInfo.GameVersions.SoulSilver;
+                _graphics.Version = IsSinnoh ? (value == 0 ? RomInfo.GameVersions.Diamond : RomInfo.GameVersions.Pearl)
+                                             : value == 0 ? RomInfo.GameVersions.HeartGold : RomInfo.GameVersions.SoulSilver;
                 RefreshPreviews();
             }
         }
@@ -41,19 +44,20 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public AvaBitmap BackgroundPreview { get => _backgroundPreview; private set { if (Set(ref _backgroundPreview, value)) OnPropertyChanged(nameof(PiecePreview)); } }
         public AvaBitmap CopyrightPreview { get => _copyrightPreview; private set { if (Set(ref _copyrightPreview, value)) OnPropertyChanged(nameof(PiecePreview)); } }
 
-        /// <summary>The title screen's pieces, listed beside it. Platinum's background is the top screen's border.</summary>
-        public string[] Pieces { get; } = IsPlatinum ? new[] { "Top screen border", "Logo", "Credit line", "Logo colours" }
-                                                     : new[] { "Background", "Logo", "Copyright text", "Colours" };
+        public string[] Pieces { get; } = IsSinnoh ? new[] { "Top screen border", "Logo", "Copyright text", "Logo colours" }
+                                                   : new[] { "Background", "Logo", "Copyright text", "Colours", "Glow" };
 
         public static bool IsPlatinum => RomInfo.GameFamily == RomInfo.GameFamilies.Plat;
+        public static bool IsSinnoh => IsPlatinum || RomInfo.GameFamily == RomInfo.GameFamilies.DP;
         public bool HasVersions => !IsPlatinum;
-        /// <summary>HGSS shows the copyright on the top screen; Platinum shows its credit line on the bottom one.</summary>
-        public bool CopyrightOnTop => !IsPlatinum;
 
         private AvaBitmap _bottomPreview;
-        /// <summary>Platinum's bottom screen: its border and the credit line.</summary>
+        /// <summary>The DP or Platinum bottom screen border.</summary>
         public AvaBitmap BottomPreview { get => _bottomPreview; private set => Set(ref _bottomPreview, value); }
-        public string ColoursTip => IsPlatinum ? "Rebuilt on a logo import" : "Rebuilt on a logo or background import";
+
+        // DP and Platinum draw the copyright in front of the 3D model.
+        public AvaBitmap CopyrightOverlay => IsSinnoh ? CopyrightPreview : null;
+        public string ColoursTip => IsSinnoh ? null : "B background, L logo, C copyright text. An orange bar marks a glowing colour.";
 
         private int _pieceIndex = 1;
         public int PieceIndex
@@ -63,13 +67,14 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             {
                 if (value < 0 || !Set(ref _pieceIndex, value)) return;
                 OnPropertyChanged(nameof(PieceName)); OnPropertyChanged(nameof(PiecePreview));
-                OnPropertyChanged(nameof(PieceIsImage)); OnPropertyChanged(nameof(PieceIsColours));
+                OnPropertyChanged(nameof(PieceIsImage)); OnPropertyChanged(nameof(PieceIsColours)); OnPropertyChanged(nameof(ShowsColourOwners)); OnPropertyChanged(nameof(PieceIsGlow));
             }
         }
 
         public string PieceName => Pieces[_pieceIndex];
         public bool PieceIsImage => _pieceIndex < 3;
         public bool PieceIsColours => _pieceIndex == 3;
+        public bool ShowsColourOwners => PieceIsColours && HasGlow;
         public AvaBitmap PiecePreview => _pieceIndex switch { 0 => BackgroundPreview, 1 => LogoPreview, 2 => CopyrightPreview, _ => null };
 
         private string _statusText = string.Empty;
@@ -81,8 +86,13 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public TitleScreenEditorViewModel()
         {
             RefreshPreviews();
+            _saved = AppEvents.WhenSaved(() => { _graphics.Reread(); RefreshPreviews(); }, RomInfo.DirNames.TitleScreenGraphics);
             _graphics.Pending.Changed += () => { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); OnPropertyChanged(nameof(HasChanges)); OnPropertyChanged(nameof(HasUnsavedChanges)); };
         }
+
+        private readonly IDisposable _saved;
+
+        public void Detach() => _saved?.Dispose();
 
         public bool CanUndo => _graphics.Pending.CanUndo;
         public bool CanRedo => _graphics.Pending.CanRedo;
@@ -112,14 +122,29 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             LogoPreview = ImageConverter.ToAvaloniaBitmap(logo);
             BackgroundPreview = ImageConverter.ToAvaloniaBitmap(background);
             CopyrightPreview = ImageConverter.ToAvaloniaBitmap(copyright);
-            BottomPreview = IsPlatinum ? ImageConverter.ToAvaloniaBitmap(Over(_graphics.ComposeBottomBorder(), copyright)) : null;
+            BottomPreview = IsSinnoh ? ImageConverter.ToAvaloniaBitmap(_graphics.ComposeBottomBorder()) : null;
+            OnPropertyChanged(nameof(CopyrightOverlay));
+            TitleScreenFit fit = HasGlow ? Fit() : null;
+            try
+            {
+                _uses = fit == null ? null : new[] { TitleScreenFit.Piece.Background, TitleScreenFit.Piece.Logo, TitleScreenFit.Piece.Copyright }
+                    .Select(p => fit.Uses(p, _graphics.Version)).ToArray();
+            }
+            catch (Exception ex) when (AppLogger.Noted("TitleScreenEditorViewModel.Uses", ex)) { _uses = null; }
+            LoadGlow();
             BuildSwatches();
-            _slots = _graphics.TopScreenSlots();
+            RebuildFrame();
+            _slots = _frame?.RestingSlots() ?? _graphics.TopScreenSlots();
             ShowColour(-1);
             StatusText = (logo == null || background == null || copyright == null)
                 ? "Couldn't decode the current title screen graphics." : string.Empty;
             OnPropertyChanged(nameof(HasChanges)); OnPropertyChanged(nameof(HasUnsavedChanges));
+            Changed?.Invoke();
         }
+
+        public event Action Changed;
+
+        public IDisposable DrawScope() => GameTextScreens.UseTitle(_graphics);
 
         /// <summary>Undoes every import made this session (either version's logo/background/palette, and
         /// the shared copyright), restoring each touched archive member to what it was when this editor
@@ -134,27 +159,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             _graphics.RevertAll();
             RefreshPreviews();
-        }
-
-        public string ImportLogo(string pngPath)
-        {
-            RawImage raw = DecodePng(pngPath, out string err);
-            if (raw == null) return err;
-            return Imported(() => _graphics.ImportLogo(raw));
-        }
-
-        public string ImportBackground(string pngPath)
-        {
-            RawImage raw = DecodePng(pngPath, out string err);
-            if (raw == null) return err;
-            return Imported(() => _graphics.ImportBackground(raw));
-        }
-
-        public string ImportCopyright(string pngPath)
-        {
-            RawImage raw = DecodePng(pngPath, out string err);
-            if (raw == null) return err;
-            return Imported(() => _graphics.ImportCopyright(raw));
         }
 
         public DSPRE.Graphics.GraphicAssets.Indexed PieceForPainting() => PieceIsImage ? _graphics.PieceForPainting(_pieceIndex) : null;
@@ -188,12 +192,33 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             Swatches.Clear();
             ushort[] colours = NitroBgCodec.ReadColours(_graphics.ExportPaletteRaw());
+            (string Mark, string Name)[] owners = Owners(colours.Length);
             for (int i = 0; i < colours.Length; i++)
             {
                 (byte r, byte g, byte b) = NitroBgCodec.Colour(colours[i]);
                 uint argb = 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
-                Swatches.Add(new BottomScreenSwatch { At = i, Argb = argb, Fill = new SolidColorBrush(Color.FromUInt32(argb)), Tip = $"Colour {i}" });
+                bool glows = HasGlow && _graphics.Glow.Glows(i);
+                string tip = $"Colour {i}" + (owners[i].Name == null ? "" : ", " + owners[i].Name) + (glows ? ", glows" : "");
+                Swatches.Add(new BottomScreenSwatch { At = i, Argb = argb, Fill = new SolidColorBrush(Color.FromUInt32(argb)), Tip = tip, Mark = owners[i].Mark, Glows = glows });
             }
+        }
+
+        // Pixels per colour of each HGSS piece, indexed by TitleScreenFit.Piece.
+        private int[][] _uses;
+
+        // Which piece shows each colour; HGSS pieces share one palette.
+        private (string Mark, string Name)[] Owners(int count)
+        {
+            (string, string)[] owners = new (string, string)[count];
+            if (_uses == null) return owners;
+            foreach ((TitleScreenFit.Piece piece, string mark, string name) in new[] { (TitleScreenFit.Piece.Background, "B", "background"),
+                         (TitleScreenFit.Piece.Logo, "L", "logo"), (TitleScreenFit.Piece.Copyright, "C", "copyright text") })
+            {
+                int[] uses = _uses[(int)piece];
+                for (int i = 1; i < count && i < uses.Length; i++)
+                    if (uses[i] > 0) owners[i] = owners[i].Item1 == null ? (mark, name) : (owners[i].Item1 + mark, owners[i].Item2 + " and " + name);
+            }
+            return owners;
         }
 
         private short[] _slots;
@@ -218,30 +243,6 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             string error = _graphics.SetColour(at, argb, group);
             if (error != null) { StatusText = error; return; }
             RefreshPreviews();
-        }
-
-        // The copyright strip over the bottom border, both 256 by 192.
-        private static RawImage Over(RawImage under, RawImage over)
-        {
-            if (under == null || over == null || under.Width != over.Width || under.Height != over.Height) return under ?? over;
-            RawImage both = new RawImage(under.Width, under.Height);
-            Array.Copy(under.Bgra, both.Bgra, under.Bgra.Length);
-            for (int i = 0; i + 3 < over.Bgra.Length; i += 4)
-                if (over.Bgra[i + 3] != 0) Array.Copy(over.Bgra, i, both.Bgra, i, 4);
-            return both;
-        }
-
-        private static DSPRE.RawImage DecodePng(string path, out string error)
-        {
-            error = null;
-            try
-            {
-                using FileStream stream = PlainFiles.OpenRead(path);
-                RawImage raw = ImageConverter.DecodeRawImage(stream);
-                if (raw == null) error = "Couldn't read this PNG.";
-                return raw;
-            }
-            catch (Exception ex) when (AppLogger.Noted("TitleScreenEditorViewModel.DecodePng", ex)) { error = ex.Message; return null; }
         }
 
         private static string SavePng(DSPRE.RawImage raw, string path)

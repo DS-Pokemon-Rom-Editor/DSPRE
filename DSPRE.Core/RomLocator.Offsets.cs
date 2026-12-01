@@ -3215,6 +3215,23 @@ namespace DSPRE
             _ => null,
         };
 
+        // TitleScreenAnim_RunTopScreenGlow: peak, pause, divisor, row mask, colour word, row shift.
+        private static Spot TitleGlow(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold or GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.English => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                GameLanguages.French => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                GameLanguages.German => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                GameLanguages.Italian => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                GameLanguages.Spanish => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                GameLanguages.Korean => Ov(60, 0xF2E, 0xF6E, 0xF86, 0xF8C, 0xF9C, 0xF90),
+                _ => null,
+            },
+            _ => null,
+        };
+
         /// <summary>The Pokédex's PokedexGraphics_LoadGraphicNarcPaletteData.</summary>
         private static Spot PokedexPaletteLoader(GameVersions game, GameLanguages language, int revision) => game switch
         {

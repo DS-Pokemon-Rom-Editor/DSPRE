@@ -7,29 +7,29 @@ using static DSPRE.RomInfo;
 namespace DSPRE.Screens
 {
     /// <summary>
-    /// Reads and writes the title logo, background and copyright strip: HGSS a/0/4/6, Platinum titledemo.narc, where the background is
-    /// the top screen's border and the copyright sits on the bottom screen. In HGSS the logo and background share a
-    /// palette, so importing either rewrites both. The logo's screen is 256 by 256; only the top 192 rows show, and the rest
-    /// is written blank.
+    /// Reads and writes the title logo, background and copyright: HGSS a/0/4/6, DP and Platinum titledemo.narc.
+    /// Imports go through <see cref="TitleScreenFit"/>.
     /// </summary>
     public sealed class TitleScreenGraphics
     {
         public const int LogoWidth = 256, LogoHeight = 192;         // visible crop of the real 256x256 screen
-        public const int BackgroundWidth = 256, BackgroundHeight = 192;
+        public const int BackgroundHeight = 192;
         public const int CopyrightWidth = 256, CopyrightHeight = 192;
 
-        private const int LogoRealMapRows = 32;   // the real logo NSCR is 32x32 tiles (256x256)
-        private const int LogoRealMapCols = 32;
-        private const int LogoTileCapacity = 480;  // logo NCGR's real character-pool size
-        private const int BackgroundTileCapacity = 768; // 32x24, no reuse in the real data, but budgeted the same
-        private const int CopyrightTileCapacity = 96;   // copyright NCGR's real character-pool size
 
         private readonly ScriptNarc _narc = new(DirNames.TitleScreenGraphics);
         private static bool Pt => GameFamily == GameFamilies.Plat;
-        // Platinum's map is 256 colours across one 32 by 32 screen too; its border and bottom border are 16 colours.
-        private const int PtLogoTileCapacity = 512, PtBorderTileCapacity = 256, PtCopyrightTileCapacity = 1024;
-        /// <summary>Platinum loads the copyright's colours one row in, so its map's row 1 reads the file's row 0.</summary>
-        private const int PtCopyrightRow = 1;
+        private static bool Sinnoh => Pt || GameFamily == GameFamilies.DP;
+
+        private ((int Ncgr, int Nclr, int Nscr) Logo, (int Ncgr, int Nclr, int Nscr) Top, (int Ncgr, int Nclr, int Nscr) Bottom,
+                 (int Ncgr, int Nclr, int Nscr) Copyright) PartsOf(GameVersions v) => Pt
+            ? (PlatinumTitleMembers.Logo, PlatinumTitleMembers.TopBorder, PlatinumTitleMembers.BottomBorder, PlatinumTitleMembers.Copyright)
+            : DiamondPearlTitleMembers(v);
+
+        private ((int Ncgr, int Nclr, int Nscr) Logo, (int Ncgr, int Nclr, int Nscr) Top, (int Ncgr, int Nclr, int Nscr) Bottom,
+                 (int Ncgr, int Nclr, int Nscr) Copyright) Parts => PartsOf(Version);
+        /// <summary>DP and Platinum load the copyright colours a row in, so map row 1 is file row 0.</summary>
+        private const int SinnohCopyrightRow = 1;
         public bool Available => _narc.Available;
 
         /// <summary>Which game's logo set to read and write; both are in the archive. Defaults to the loaded game. The copyright
@@ -41,19 +41,31 @@ namespace DSPRE.Screens
 
         public bool HasChanges => Pending.IsDirty;
 
-        // A copy: Inflate can hand back the very array an import then changes in place.
-        private byte[] Current(int id) => (byte[])_narc.Get(id)?.Clone();
+        public TitleGlow Glow { get; set; } = TitleGlow.Shipped;
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte[]> _onDisk = new();
+
+        // Members are read from the project once; pending edits come from the store.
+        private byte[] Get(int id)
+        {
+            if (Pending.Read(DirNames.TitleScreenGraphics, id) is byte[] pending) return (byte[])pending.Clone();
+            byte[] bytes = _onDisk.GetOrAdd(id, _narc.Get);
+            return (byte[])bytes?.Clone();
+        }
 
         public void AcceptAll() => Pending.Save();
-        public void RevertAll() => Pending.Discard();
+        public void RevertAll() { Pending.Discard(); _onDisk.Clear(); }
+
+        /// <summary>Drops the members read so far, after another editor saved the archive.</summary>
+        public void Reread() => _onDisk.Clear();
 
         // ── Decode ───────────────────────────────────────────────────────────
         public RawImage ComposeLogo()
         {
-            if (Pt)
+            if (Sinnoh)
             {
-                (int ncgr, int nclr, int nscr) logo = PlatinumTitleMembers.Logo;
-                RawImage whole = ComposeVia(logo.ncgr, logo.nclr, logo.nscr, transparentZero: true);
+                (int Ncgr, int Nclr, int Nscr) logo = Parts.Logo;
+                RawImage whole = ComposeVia(logo.Ncgr, logo.Nclr, logo.Nscr, transparentZero: true);
                 return whole == null ? null : Crop(whole, LogoHeight);
             }
             (int logo, int palette, int background, int logoNscr, int backgroundNscr) members = TitleScreenMembersFor(Version);
@@ -63,20 +75,93 @@ namespace DSPRE.Screens
 
         public RawImage ComposeBackground()
         {
-            if (Pt) return ComposeVia(PlatinumTitleMembers.TopBorder.Ncgr, PlatinumTitleMembers.TopBorder.Nclr, PlatinumTitleMembers.TopBorder.Nscr, transparentZero: false);
+            if (Sinnoh) return ComposeVia(Parts.Top.Ncgr, Parts.Top.Nclr, Parts.Top.Nscr, transparentZero: false);
             (int logo, int palette, int background, int logoNscr, int backgroundNscr) members = TitleScreenMembersFor(Version);
             return ComposeVia(members.background, members.palette, members.backgroundNscr, transparentZero: false);
         }
 
         public RawImage ComposeCopyright()
         {
-            if (Pt)
+            if (Sinnoh)
             {
-                (int ncgr, int nclr, int nscr) c = PlatinumTitleMembers.Copyright;
-                return ComposeVia(c.ncgr, c.nclr, c.nscr, transparentZero: true, rowsIn: PtCopyrightRow);
+                (int Ncgr, int Nclr, int Nscr) c = Parts.Copyright;
+                return ComposeVia(c.Ncgr, c.Nclr, c.Nscr, transparentZero: true, rowsIn: SinnohCopyrightRow);
             }
-            (int ncgr, int nclr, int nscr) m = TitleScreenCopyrightMembers;
-            return ComposeVia(m.ncgr, m.nclr, m.nscr, transparentZero: true);
+            (int ncgr, int nscr) m = TitleScreenCopyrightMembers;
+            return ComposeVia(m.ncgr, TitleScreenMembersFor(Version).palette, m.nscr, transparentZero: true);
+        }
+
+        /// <summary>The HGSS top screen; null in DP and Platinum.</summary>
+        /// <param name="replaced">Files a planned import would write.</param>
+        public TitleScreenFrame Frame(TitleGlow glow, IReadOnlyDictionary<int, byte[]> replaced = null, GameVersions? version = null)
+        {
+            if (Sinnoh || !Available) return null;
+            (int logo, int palette, int background, int logoNscr, int backgroundNscr) m = TitleScreenMembersFor(version ?? Version);
+            (int ncgr, int nscr) c = TitleScreenCopyrightMembers;
+            byte[] M(int id) => replaced != null && replaced.TryGetValue(id, out byte[] f) ? f : Member(id);
+            byte[] pal = M(m.palette), logoScr = M(m.logoNscr);
+            if (pal == null || logoScr == null || M(m.logo) == null || M(m.background) == null) return null;
+            short[] Indices(int chr, int scr) => M(chr) == null || M(scr) == null ? null : NitroBgCodec.ColourIndices(M(chr), pal, M(scr), true);
+            (int width, int height, int _) = NitroBgCodec.ReadScreenHeader(logoScr);
+            return new TitleScreenFrame(Indices(m.background, m.backgroundNscr), Indices(m.logo, m.logoNscr), width, height,
+                                        Indices(c.ncgr, c.nscr), NitroBgCodec.ReadColours(pal), glow);
+        }
+
+        /// <summary>The DP or Platinum top screen, or null in HGSS.</summary>
+        /// <param name="replaced">Files a planned import would write.</param>
+        public SinnohTitleFrame SinnohFrame(IReadOnlyDictionary<int, byte[]> replaced = null, GameVersions? version = null)
+        {
+            if (!Sinnoh || !Available) return null;
+            byte[] M(int id) => replaced != null && replaced.TryGetValue(id, out byte[] f) ? f : Member(id);
+            ((int Ncgr, int Nclr, int Nscr) logo, (int Ncgr, int Nclr, int Nscr) border, _, _) = PartsOf(version ?? Version);
+            byte[] borderColours = M(border.Nclr), logoColours = M(logo.Nclr);
+            if (borderColours == null || logoColours == null) return null;
+            short[] Indices(int chr, byte[] pal, int scr) => M(chr) == null || M(scr) == null ? null : NitroBgCodec.ColourIndices(M(chr), pal, M(scr), true);
+            return new SinnohTitleFrame(Indices(border.Ncgr, borderColours, border.Nscr), Pt ? Indices(border.Ncgr, borderColours, PlatinumTitleBorderOverlay) : null,
+                                        Indices(logo.Ncgr, logoColours, logo.Nscr), NitroBgCodec.ReadColours(borderColours), NitroBgCodec.ReadColours(logoColours));
+        }
+
+        /// <summary>The DP or Platinum bottom screen without its 3D model, as RGBA.</summary>
+        public byte[] SinnohBottom(IReadOnlyDictionary<int, byte[]> replaced = null, GameVersions? version = null)
+        {
+            if (!Sinnoh || !Available) return null;
+            byte[] M(int id) => replaced != null && replaced.TryGetValue(id, out byte[] f) ? f : Member(id);
+            (_, _, (int Ncgr, int Nclr, int Nscr) border, (int Ncgr, int Nclr, int Nscr) copy) = PartsOf(version ?? Version);
+            if (M(border.Ncgr) == null || M(border.Nclr) == null || M(border.Nscr) == null || M(copy.Ncgr) == null || M(copy.Nclr) == null) return null;
+            byte[] rgba = NitroBgCodec.Composite(M(border.Ncgr), M(border.Nclr), M(border.Nscr), false).Rgba;
+            byte[] over = NitroBgCodec.Composite(M(copy.Ncgr), RowsIn(M(copy.Nclr), SinnohCopyrightRow), M(copy.Nscr), true).Rgba;
+            byte[] screen = new byte[256 * 192 * 4];
+            for (int i = 0; i < 256 * 192; i++)
+            {
+                byte[] from = i * 4 + 3 < over.Length && over[i * 4 + 3] > 0 ? over : rgba;
+                if (i * 4 + 3 < from.Length) Array.Copy(from, i * 4, screen, i * 4, 4);
+            }
+            return screen;
+        }
+
+        private byte[] Member(int id)
+        {
+            using IDisposable reading = Pending.Reading();
+            return NitroBgCodec.Inflate(Get(id));
+        }
+
+        /// <summary>Plans picture imports. DP and Platinum have no glow.</summary>
+        public TitleScreenFit Fit(TitleGlow glow) => !Available ? null : new TitleScreenFit(Member, Version, Sinnoh ? null : glow);
+
+        public string ApplyFit(TitleScreenFit.Plan plan)
+        {
+            if (plan?.Fits != true) return plan?.Why ?? "This picture doesn't fit.";
+            foreach ((int id, byte[] file) in plan.Files) _narc.Put(id, file);
+            return null;
+        }
+
+        private string ImportFitted(TitleScreenFit.Piece piece, RawImage png)
+        {
+            if (png == null || png.IsEmpty) return "No image.";
+            TitleScreenFit.Plan plan = Fit(Glow).Make(piece, png.ToRgba(), png.Width, png.Height, 0, null, piece, 0);
+            // The painter has no swap window, so extra colours are refused.
+            if (plan.Fits && plan.Swaps.Count > 0) return $"That picture has {Plural.Of(plan.Swaps.Count, "colour")} too many.";
+            return ApplyFit(plan);
         }
 
         /// <summary>Palette slot per top screen pixel; -1 where this palette isn't used.</summary>
@@ -85,18 +170,18 @@ namespace DSPRE.Screens
             using IDisposable reading = Pending.Reading();
             if (!Available) return null;
             short[] logo, under = null, over = null;
-            if (Pt)
+            if (Sinnoh)
             {
-                (int ncgr, int nclr, int nscr) l = PlatinumTitleMembers.Logo;
-                logo = Slots(l.ncgr, l.nclr, l.nscr, transparentZero: true);
+                (int Ncgr, int Nclr, int Nscr) l = Parts.Logo;
+                logo = Slots(l.Ncgr, l.Nclr, l.Nscr, transparentZero: true);
             }
             else
             {
                 (int logo, int palette, int background, int logoNscr, int backgroundNscr) m = TitleScreenMembersFor(Version);
-                (int ncgr, int nclr, int nscr) c = TitleScreenCopyrightMembers;
+                (int ncgr, int nscr) c = TitleScreenCopyrightMembers;
                 logo = Slots(m.logo, m.palette, m.logoNscr, transparentZero: true);
                 under = Slots(m.background, m.palette, m.backgroundNscr, transparentZero: false);
-                over = Slots(c.ncgr, c.nclr, c.nscr, transparentZero: true);
+                over = Slots(c.ncgr, m.palette, c.nscr, transparentZero: true);
             }
             int count = LogoWidth * LogoHeight;
             if (logo == null || logo.Length < count) return null;
@@ -113,9 +198,9 @@ namespace DSPRE.Screens
 
         private short[] Slots(int chrIdx, int palIdx, int scrIdx, bool transparentZero)
         {
-            byte[] chr = NitroBgCodec.Inflate(_narc.Get(chrIdx));
-            byte[] pal = NitroBgCodec.Inflate(_narc.Get(palIdx));
-            byte[] scr = NitroBgCodec.Inflate(_narc.Get(scrIdx));
+            byte[] chr = NitroBgCodec.Inflate(Get(chrIdx));
+            byte[] pal = NitroBgCodec.Inflate(Get(palIdx));
+            byte[] scr = NitroBgCodec.Inflate(Get(scrIdx));
             if (chr == null || pal == null || scr == null) return null;
             try { return NitroBgCodec.ColourIndices(chr, pal, scr, transparentZero); }
             catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.Slots", ex)) { return null; }
@@ -124,22 +209,22 @@ namespace DSPRE.Screens
         // Piece 0 is the background, 1 the logo, 2 the copyright.
         private (int Chr, int Pal, int Scr, bool ClearZero, int RowsIn, int Height) PieceFiles(int piece)
         {
-            if (Pt)
+            if (Sinnoh)
             {
                 (int Ncgr, int Nclr, int Nscr) p = piece switch
                 {
-                    0 => PlatinumTitleMembers.TopBorder,
-                    2 => PlatinumTitleMembers.Copyright,
-                    _ => PlatinumTitleMembers.Logo,
+                    0 => Parts.Top,
+                    2 => Parts.Copyright,
+                    _ => Parts.Logo,
                 };
-                return (p.Ncgr, p.Nclr, p.Nscr, piece != 0, piece == 2 ? PtCopyrightRow : 0, piece == 1 ? LogoHeight : BackgroundHeight);
+                return (p.Ncgr, p.Nclr, p.Nscr, piece != 0, piece == 2 ? SinnohCopyrightRow : 0, piece == 1 ? LogoHeight : BackgroundHeight);
             }
             (int logo, int palette, int background, int logoNscr, int backgroundNscr) m = TitleScreenMembersFor(Version);
-            (int ncgr, int nclr, int nscr) c = TitleScreenCopyrightMembers;
+            (int ncgr, int nscr) c = TitleScreenCopyrightMembers;
             return piece switch
             {
                 0 => (m.background, m.palette, m.backgroundNscr, false, 0, BackgroundHeight),
-                2 => (c.ncgr, c.nclr, c.nscr, true, 0, CopyrightHeight),
+                2 => (c.ncgr, m.palette, c.nscr, true, 0, CopyrightHeight),
                 _ => (m.logo, m.palette, m.logoNscr, true, 0, LogoHeight),
             };
         }
@@ -150,9 +235,9 @@ namespace DSPRE.Screens
             using IDisposable reading = Pending.Reading();
             if (!Available) return null;
             (int chrIdx, int palIdx, int scrIdx, bool clearZero, int rowsIn, int height) = PieceFiles(piece);
-            byte[] chr = NitroBgCodec.Inflate(_narc.Get(chrIdx));
-            byte[] pal = NitroBgCodec.Inflate(_narc.Get(palIdx));
-            byte[] scr = NitroBgCodec.Inflate(_narc.Get(scrIdx));
+            byte[] chr = NitroBgCodec.Inflate(Get(chrIdx));
+            byte[] pal = NitroBgCodec.Inflate(Get(palIdx));
+            byte[] scr = NitroBgCodec.Inflate(Get(scrIdx));
             if (chr == null || pal == null || scr == null) return null;
             if (rowsIn > 0) pal = RowsIn(pal, rowsIn);
             short[] slots;
@@ -176,7 +261,7 @@ namespace DSPRE.Screens
 
         private static bool Clear(int colour, int bits) => bits == 8 ? colour == 0 : colour % 16 == 0;
 
-        /// <summary>Fits a painted piece the way a PNG import does.</summary>
+        /// <summary>Fits a painted piece through the same fitter as a PNG import.</summary>
         public string ImportPainted(int piece, Graphics.GraphicAssets.Indexed art, byte[] indices, uint[] colours)
         {
             bool clearZero = PieceFiles(piece).ClearZero;
@@ -193,19 +278,19 @@ namespace DSPRE.Screens
             return piece switch { 0 => ImportBackground(raw), 2 => ImportCopyright(raw), _ => ImportLogo(raw) };
         }
 
-        /// <summary>Platinum's bottom screen border, or null elsewhere.</summary>
+        /// <summary>The DP or Platinum bottom screen border; null in HGSS.</summary>
         public RawImage ComposeBottomBorder() =>
-            Pt ? ComposeVia(PlatinumTitleMembers.BottomBorder.Ncgr, PlatinumTitleMembers.BottomBorder.Nclr, PlatinumTitleMembers.BottomBorder.Nscr, transparentZero: false) : null;
+            Sinnoh ? ComposeVia(Parts.Bottom.Ncgr, Parts.Bottom.Nclr, Parts.Bottom.Nscr, transparentZero: false) : null;
 
         /// <param name="rowsIn">How many palette rows in the game loads the colour file.</param>
         private RawImage ComposeVia(int chrIdx, int palIdx, int scrIdx, bool transparentZero, int rowsIn = 0)
         {
             using IDisposable reading = Pending.Reading();
             if (!Available) return null;
-            byte[] chr = NitroBgCodec.Inflate(_narc.Get(chrIdx));
-            byte[] pal = NitroBgCodec.Inflate(_narc.Get(palIdx));
+            byte[] chr = NitroBgCodec.Inflate(Get(chrIdx));
+            byte[] pal = NitroBgCodec.Inflate(Get(palIdx));
             if (pal != null && rowsIn > 0) pal = RowsIn(pal, rowsIn);
-            byte[] scr = NitroBgCodec.Inflate(_narc.Get(scrIdx));
+            byte[] scr = NitroBgCodec.Inflate(Get(scrIdx));
             if (chr == null || pal == null || scr == null) return null;
             try { return ToRawImage(NitroBgCodec.Composite(chr, pal, scr, transparentZero)); }
             catch (Exception ex)
@@ -215,8 +300,8 @@ namespace DSPRE.Screens
             }
         }
 
-        // A copy of the colour file with every colour moved down by whole rows, the way the game loads it.
-        private static byte[] RowsIn(byte[] pal, int rows)
+        // A copy of the colour file moved down by whole rows, where the game loads it.
+        internal static byte[] RowsIn(byte[] pal, int rows)
         {
             byte[] moved = (byte[])pal.Clone();
             ushort[] colours = NitroBgCodec.ReadColours(pal);
@@ -248,168 +333,21 @@ namespace DSPRE.Screens
 
         private string ImportLogoOrBackground(RawImage png, bool isLogo)
         {
-            if (Pt) return isLogo ? ImportPtLogo(png) : ImportPtBorder(png);
             if (!Available) return "This game doesn't have the title screen archive.";
             if (png == null || png.IsEmpty) return "No image.";
             if (png.Width != LogoWidth || png.Height != LogoHeight)
-                return $"That picture is {png.Width} by {png.Height}. It has to be {LogoWidth} by {LogoHeight}.";
+                return $"That picture is {png.Width} by {png.Height}. It needs {LogoWidth} by {LogoHeight}.";
 
-            (int logo, int palette, int background, int logoNscr, int backgroundNscr) members = TitleScreenMembersFor(Version);
-            byte[] palRaw = NitroBgCodec.Inflate(Current(members.palette));
-            byte[] logoChrRaw = NitroBgCodec.Inflate(Current(members.logo));
-            byte[] logoScrRaw = NitroBgCodec.Inflate(Current(members.logoNscr));
-            byte[] bgChrRaw = NitroBgCodec.Inflate(Current(members.background));
-            byte[] bgScrRaw = NitroBgCodec.Inflate(Current(members.backgroundNscr));
-            if (palRaw == null || logoChrRaw == null || logoScrRaw == null || bgChrRaw == null || bgScrRaw == null)
-                return "The current title screen couldn't be read.";
-
-            RawImage logoPng = isLogo ? png : ComposeLogo();
-            RawImage bgPng = isLogo ? ComposeBackground() : png;
-            if (logoPng == null || bgPng == null) return "The current title screen couldn't be read.";
-
-            EncodedTiles logo, background;
-            try
-            {
-                logo = QuantizeAndTile(logoPng, reserveZero: true, tileCols: LogoRealMapCols, tileRows: 24,
-                    tileCapacity: LogoTileCapacity, bytesPerTile: 64, maxColors: 255);
-                background = QuantizeAndTile(bgPng, reserveZero: false, tileCols: 32, tileRows: 24,
-                    tileCapacity: BackgroundTileCapacity, bytesPerTile: 64, maxColors: 256);
-            }
-            catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.ImportLogoOrBackground", ex)) { return ex.Message; }
-
-            int total = 1 + logo.Colors.Count + background.Colors.Count; // slot 0 is reserved for the logo's transparency
-            if (total > 256)
-                return $"The logo and background need {total} colours between them; there's room for 256.";
-
-            int bgBase = 1 + logo.Colors.Count;
-            (byte r, byte g, byte b)[] palette = new (byte r, byte g, byte b)[256];
-            for (int i = 0; i < logo.Colors.Count; i++) palette[1 + i] = logo.Colors[i];
-            for (int i = 0; i < background.Colors.Count; i++) palette[bgBase + i] = background.Colors[i];
-
-            // The logo's pixel values are final (0 is see-through); the background's shift by bgBase, as they start from 0.
-            byte[] shiftedBgTileData = ShiftIndices(background.TileData, bgBase);
-
-            // The logo's NSCR is 32 by 32; only the top 24 rows show, so the rest is blank.
-            ushort[] logoMapEntries = new ushort[LogoRealMapCols * LogoRealMapRows];
-            Array.Copy(logo.MapEntries, logoMapEntries, logo.MapEntries.Length);
-
-            try
-            {
-                WritePalette(palRaw, palette);
-                WriteTileData(logoChrRaw, logo.TileData);
-                WriteMapData(logoScrRaw, logoMapEntries);
-                WriteTileData(bgChrRaw, shiftedBgTileData);
-                WriteMapData(bgScrRaw, background.MapEntries);
-            }
-            catch (InvalidDataException ex) { return ex.Message; }
-
-            _narc.Put(members.palette, palRaw);
-            _narc.Put(members.logo, logoChrRaw);
-            _narc.Put(members.logoNscr, logoScrRaw);
-            _narc.Put(members.background, bgChrRaw);
-            _narc.Put(members.backgroundNscr, bgScrRaw);
-            return null;
-        }
-
-        // ── Encode (copyright, standalone palette) ───────────────────────────
-        // Platinum's logo has its own 256 colours: colour 0 is see-through and the rest are the picture's.
-        private string ImportPtLogo(RawImage png)
-        {
-            if (!Available) return "This game doesn't have the title screen archive.";
-            if (png == null || png.IsEmpty) return "No image.";
-            if (png.Width != LogoWidth || png.Height != LogoHeight)
-                return $"That picture is {png.Width} by {png.Height}. It has to be {LogoWidth} by {LogoHeight}.";
-            (int ncgr, int nclr, int nscr) m = PlatinumTitleMembers.Logo;
-            return ImportPiece(png, m, reserveZero: true, tileCapacity: PtLogoTileCapacity, bytesPerTile: 64, maxColors: 255,
-                               mapCells: LogoRealMapCols * LogoRealMapRows, row: 0, colourSlots: 256);
-        }
-
-        // The top border is the back layer, so all 16 colours are its own.
-        private string ImportPtBorder(RawImage png)
-        {
-            if (!Available) return "This game doesn't have the title screen archive.";
-            if (png == null || png.IsEmpty) return "No image.";
-            if (png.Width != BackgroundWidth || png.Height != BackgroundHeight)
-                return $"That picture is {png.Width} by {png.Height}. It has to be {BackgroundWidth} by {BackgroundHeight}.";
-            return ImportPiece(png, PlatinumTitleMembers.TopBorder, reserveZero: false, tileCapacity: PtBorderTileCapacity, bytesPerTile: 32,
-                               maxColors: 16, mapCells: 32 * 24, row: 0, colourSlots: 16);
-        }
-
-        private string ImportPiece(RawImage png, (int Ncgr, int Nclr, int Nscr) m, bool reserveZero, int tileCapacity, int bytesPerTile,
-                                   int maxColors, int mapCells, int row, int colourSlots)
-        {
-            byte[] palRaw = NitroBgCodec.Inflate(Current(m.Nclr));
-            byte[] chrRaw = NitroBgCodec.Inflate(Current(m.Ncgr));
-            byte[] scrRaw = NitroBgCodec.Inflate(Current(m.Nscr));
-            if (palRaw == null || chrRaw == null || scrRaw == null) return "The current title screen couldn't be read.";
-            // The Japanese logo's file holds fewer tiles, so the room comes from the file.
-            int room = (chrRaw.Length - NitroBgCodec.ReadTileHeader(chrRaw).TilesAt) / bytesPerTile;
-            EncodedTiles encoded;
-            try { encoded = QuantizeAndTile(png, reserveZero, 32, 24, Math.Min(tileCapacity, room), bytesPerTile, maxColors); }
-            catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.ImportPiece", ex)) { return ex.Message; }
-            (byte r, byte g, byte b)[] palette = new (byte r, byte g, byte b)[colourSlots];
-            for (int i = 0; i < encoded.Colors.Count; i++) palette[i + (reserveZero ? 1 : 0)] = encoded.Colors[i];
-            ushort[] map = new ushort[mapCells];
-            for (int i = 0; i < encoded.MapEntries.Length && i < map.Length; i++) map[i] = (ushort)(encoded.MapEntries[i] | row << 12);
-            try
-            {
-                WritePalette(palRaw, palette);
-                WriteTileData(chrRaw, encoded.TileData);
-                WriteMapData(scrRaw, map);
-            }
-            catch (InvalidDataException ex) { return ex.Message; }
-            _narc.Put(m.Nclr, palRaw);
-            _narc.Put(m.Ncgr, chrRaw);
-            _narc.Put(m.Nscr, scrRaw);
-            return null;
+            return ImportFitted(isLogo ? TitleScreenFit.Piece.Logo : TitleScreenFit.Piece.Background, png);
         }
 
         public string ImportCopyright(RawImage png)
         {
             if (!Available) return "This game doesn't have the title screen archive.";
-            if (Pt)
-            {
-                if (png == null || png.IsEmpty) return "No image.";
-                if (png.Width != CopyrightWidth || png.Height != CopyrightHeight)
-                    return $"That picture is {png.Width} by {png.Height}. It has to be {CopyrightWidth} by {CopyrightHeight}.";
-                return ImportPiece(png, PlatinumTitleMembers.Copyright, reserveZero: true, tileCapacity: PtCopyrightTileCapacity, bytesPerTile: 32,
-                                   maxColors: 15, mapCells: 32 * 24, row: PtCopyrightRow, colourSlots: 16);
-            }
             if (png == null || png.IsEmpty) return "No image.";
             if (png.Width != CopyrightWidth || png.Height != CopyrightHeight)
-                return $"That picture is {png.Width} by {png.Height}. It has to be {CopyrightWidth} by {CopyrightHeight}.";
-
-            (int ncgr, int nclr, int nscr) m = TitleScreenCopyrightMembers;
-            byte[] palRaw = NitroBgCodec.Inflate(Current(m.nclr));
-            byte[] chrRaw = NitroBgCodec.Inflate(Current(m.ncgr));
-            byte[] scrRaw = NitroBgCodec.Inflate(Current(m.nscr));
-            if (palRaw == null || chrRaw == null || scrRaw == null)
-                return "The current copyright strip couldn't be read.";
-
-            EncodedTiles encoded;
-            try
-            {
-                // 4bpp, bank 0 only: 1 transparent + up to 15 opaque colours.
-                encoded = QuantizeAndTile(png, reserveZero: true, tileCols: 32, tileRows: 24,
-                    tileCapacity: CopyrightTileCapacity, bytesPerTile: 32, maxColors: 15);
-            }
-            catch (Exception ex) when (AppLogger.Noted("TitleScreenGraphics.ImportCopyright", ex)) { return ex.Message; }
-
-            (byte r, byte g, byte b)[] palette = new (byte r, byte g, byte b)[16];
-            for (int i = 0; i < encoded.Colors.Count; i++) palette[1 + i] = encoded.Colors[i];
-
-            try
-            {
-                WritePalette(palRaw, palette); // only the first 16-colour bank; the rest of the file is untouched
-                WriteTileData(chrRaw, encoded.TileData);
-                WriteMapData(scrRaw, encoded.MapEntries);
-            }
-            catch (InvalidDataException ex) { return ex.Message; }
-
-            _narc.Put(m.nclr, palRaw);
-            _narc.Put(m.ncgr, chrRaw);
-            _narc.Put(m.nscr, scrRaw);
-            return null;
+                return $"That picture is {png.Width} by {png.Height}. It needs {CopyrightWidth} by {CopyrightHeight}.";
+            return ImportFitted(TitleScreenFit.Piece.Copyright, png);
         }
 
         public string ImportPaletteRaw(byte[] nclrBytes)
@@ -418,7 +356,9 @@ namespace DSPRE.Screens
             if (nclrBytes == null || nclrBytes.Length < 4 ||
                 nclrBytes[0] != (byte)'R' || nclrBytes[1] != (byte)'L' || nclrBytes[2] != (byte)'C' || nclrBytes[3] != (byte)'N')
                 return "That isn't a colour file.";
-            int id = Pt ? PlatinumTitleMembers.Logo.Nclr : TitleScreenMembersFor(Version).palette;
+            int id = Sinnoh ? Parts.Logo.Nclr : TitleScreenMembersFor(Version).palette;
+            int want = NitroBgCodec.ReadColours(Member(id))?.Length ?? 0, got = NitroBgCodec.ReadColours(nclrBytes)?.Length ?? 0;
+            if (got != want) return $"That file has {got} colours. This palette has {want}.";
             _narc.Put(id, nclrBytes);
             return null;
         }
@@ -427,9 +367,9 @@ namespace DSPRE.Screens
         public string SetColour(int at, uint argb, object group = null)
         {
             if (!Available) return "This game doesn't have the title screen archive.";
-            int id = Pt ? PlatinumTitleMembers.Logo.Nclr : TitleScreenMembersFor(Version).palette;
+            int id = Sinnoh ? Parts.Logo.Nclr : TitleScreenMembersFor(Version).palette;
             byte[] pal;
-            using (Pending.Reading()) pal = NitroBgCodec.Inflate(Current(id));
+            using (Pending.Reading()) pal = NitroBgCodec.Inflate(Get(id));
             if (pal == null) return "The colours couldn't be read.";
             if (!NitroBgCodec.PutColour(pal, at, NitroBgCodec.ToBgr555((byte)(argb >> 16), (byte)(argb >> 8), (byte)argb)))
                 return $"Colour {at} isn't in the colour file.";
@@ -441,134 +381,8 @@ namespace DSPRE.Screens
         {
             if (!Available) return null;
             using IDisposable reading = Pending.Reading();
-            return NitroBgCodec.Inflate(_narc.Get(Pt ? PlatinumTitleMembers.Logo.Nclr : TitleScreenMembersFor(Version).palette));
+            return NitroBgCodec.Inflate(Get(Sinnoh ? Parts.Logo.Nclr : TitleScreenMembersFor(Version).palette));
         }
 
-        // ── Shared quantize + tile-dedup encoding ────────────────────────────
-        private sealed class EncodedTiles
-        {
-            public List<(byte r, byte g, byte b)> Colors;
-            public byte[] TileData;      // tileCapacity * bytesPerTile, zero-padded
-            public ushort[] MapEntries;  // tileCols * tileRows, bank 0, no flip
-        }
-
-        /// <summary>Turns a PNG into palette indices and unique 8 by 8 tiles, throwing when it needs too many of either. With
-        /// <paramref name="reserveZero"/>, see-through pixels take colour 0.</summary>
-        private static EncodedTiles QuantizeAndTile(RawImage png, bool reserveZero, int tileCols, int tileRows,
-            int tileCapacity, int bytesPerTile, int maxColors)
-        {
-            int w = tileCols * 8, h = tileRows * 8;
-            Dictionary<int, byte> colorToIndex = new Dictionary<int, byte>();
-            List<(byte, byte, byte)> colors = new List<(byte, byte, byte)>();
-            byte[] raster = new byte[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    int si = (y * png.Width + x) * 4;
-                    byte b = png.Bgra[si], g = png.Bgra[si + 1], r = png.Bgra[si + 2], a = png.Bgra[si + 3];
-                    byte v;
-                    if (reserveZero && a < 128)
-                    {
-                        v = 0;
-                    }
-                    else
-                    {
-                        int key = (r << 16) | (g << 8) | b;
-                        if (!colorToIndex.TryGetValue(key, out v))
-                        {
-                            if (colors.Count >= maxColors)
-                                throw new InvalidOperationException($"That picture uses more than {maxColors} colours.");
-                            v = (byte)(colors.Count + (reserveZero ? 1 : 0));
-                            colorToIndex[key] = v;
-                            colors.Add((r, g, b));
-                        }
-                    }
-                    raster[y * w + x] = v;
-                }
-
-            bool is8 = bytesPerTile == 64;
-            List<byte[]> tileList = new List<byte[]>();
-            Dictionary<string, int> tileLookup = new Dictionary<string, int>();
-            ushort[] mapEntries = new ushort[tileCols * tileRows];
-            for (int ty = 0; ty < tileRows; ty++)
-                for (int tx = 0; tx < tileCols; tx++)
-                {
-                    byte[] block = PackTile(raster, w, tx, ty, is8);
-                    string key = Convert.ToBase64String(block);
-                    if (!tileLookup.TryGetValue(key, out int tileIndex))
-                    {
-                        if (tileList.Count >= tileCapacity)
-                            throw new InvalidOperationException(
-                                $"That picture needs more than {tileCapacity} different 8 by 8 tiles. Use flatter colours or more repeated blocks.");
-                        tileIndex = tileList.Count;
-                        tileLookup[key] = tileIndex;
-                        tileList.Add(block);
-                    }
-                    mapEntries[ty * tileCols + tx] = (ushort)tileIndex;
-                }
-
-            byte[] tileData = new byte[tileCapacity * bytesPerTile];
-            for (int i = 0; i < tileList.Count; i++)
-                Array.Copy(tileList[i], 0, tileData, i * bytesPerTile, bytesPerTile);
-
-            return new EncodedTiles { Colors = colors, TileData = tileData, MapEntries = mapEntries };
-        }
-
-        private static byte[] PackTile(byte[] raster, int w, int tx, int ty, bool is8)
-        {
-            byte[] block = new byte[is8 ? 64 : 32];
-            for (int py = 0; py < 8; py++)
-                for (int px = 0; px < 8; px++)
-                {
-                    byte v = raster[(ty * 8 + py) * w + (tx * 8 + px)];
-                    if (is8)
-                    {
-                        block[py * 8 + px] = v;
-                    }
-                    else
-                    {
-                        int off = (py * 8 + px) / 2;
-                        if ((px & 1) == 0) block[off] = (byte)((block[off] & 0xF0) | (v & 0x0F));
-                        else block[off] = (byte)((block[off] & 0x0F) | ((v & 0x0F) << 4));
-                    }
-                }
-            return block;
-        }
-
-        /// <summary>Shifts every pixel value by <paramref name="shift"/>, moving the background into its part of the shared
-        /// palette; the caller has checked both fit in 256 colours.</summary>
-        private static byte[] ShiftIndices(byte[] tileData, int shift)
-        {
-            byte[] shifted = new byte[tileData.Length];
-            for (int i = 0; i < tileData.Length; i++)
-                shifted[i] = (byte)(tileData[i] + shift);
-            return shifted;
-        }
-
-        private static void WritePalette(byte[] palRaw, (byte r, byte g, byte b)[] palette)
-        {
-            if (NitroBgCodec.ColourCount(palRaw) < 0) throw new InvalidDataException("The colour file has no palette block.");
-            for (int i = 0; i < palette.Length; i++)
-            {
-                (byte r, byte g, byte b) = palette[i];
-                if (!NitroBgCodec.PutColour(palRaw, i, NitroBgCodec.ToBgr555(r, g, b))) break;
-            }
-        }
-
-        private static void WriteTileData(byte[] memberRaw, byte[] tiles)
-        {
-            int tileBytesOffset = NitroBgCodec.ReadTileHeader(memberRaw).TilesAt;
-            if (tileBytesOffset < 0 || tileBytesOffset + tiles.Length > memberRaw.Length)
-                throw new InvalidDataException("The picture needs more tiles than the game's file holds.");
-            Array.Copy(tiles, 0, memberRaw, tileBytesOffset, tiles.Length);
-        }
-
-        private static void WriteMapData(byte[] scrRaw, ushort[] mapEntries)
-        {
-            int mapDataOffset = NitroBgCodec.ReadScreenHeader(scrRaw).MapAt;
-            int entryBytes = NitroBgCodec.EntryBytes(scrRaw);
-            for (int i = 0; i < mapEntries.Length; i++)
-                NitroBgCodec.PutEntry(scrRaw, mapDataOffset, i, entryBytes, mapEntries[i]);
-        }
     }
 }

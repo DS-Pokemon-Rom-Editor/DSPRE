@@ -23,6 +23,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public uint Argb { get; init; }
         public IBrush Fill { get; init; }
         public string Tip { get; init; }
+        /// <summary>Which piece uses this colour (B, L or C), when pieces share a palette.</summary>
+        public string Mark { get; init; }
+        public bool Glows { get; init; }
     }
 
     public sealed class BottomScreenPieceRow

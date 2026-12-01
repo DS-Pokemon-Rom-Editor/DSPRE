@@ -158,7 +158,7 @@ namespace DSPRE.Screens
                     LayoutPictures = state => BattleMenuPictures.PokemonPage(BattleHeaderPages[Math.Clamp(state, 0, BattleHeaderPages.Length - 1)].Page)
                         is byte[] bottom ? (TouchTabPictures.BattleTop(), bottom) : null },
             new() { Key = "save", Title = "Save screen", Banks = () => Hg ? Us(40) : Array.Empty<int>(), Draw = SaveHg },
-            new() { Key = "title", Title = "Title screen", Banks = () => Hg ? Us(719) : Pt ? Us(609) : Array.Empty<int>(),
+            new() { Key = "title", Title = "Title screen", Banks = () => Hg ? Us(719) : Pt ? Us(609) : Us(551),
                     Draw = (bank, line) => line == 0 ? TitleStartLine() : null },
         };
 
@@ -2930,12 +2930,17 @@ namespace DSPRE.Screens
 
         // title_screen.c: HGSS TOUCH TO START (719/0) at 0,18 on the bottom, RGB 27,8,0 (HG) or 0,28,31 (SS); Pt PRESS START (609/0)
         // at 2,19 on the top over the border and logo, RGB 21,0,0. Both one pixel between letters.
-        private static Shot TitleStartLine()
+        private static Shot TitleStartLine() =>
+            new Shot($"Title screen graphics: {(Hg ? "bottom" : "top")}", StartLineOn(Hg ? Blank(Rgb(0, 0, 0)) : TitleTopSinnoh(), GameVersion), ShotEditor.TitleScreen);
+
+        /// <summary>The title's start line on a clear screen, to draw over the rest.</summary>
+        public static byte[] TitleStartOverlay(GameVersions version) => StartLineOn(new byte[W * H * 4], version);
+
+        private static byte[] StartLineOn(byte[] rgba, GameVersions version)
         {
-            byte[] rgba = Pt ? TitleTopPt() : Blank(Rgb(0, 0, 0));
-            string text = Text(Pt ? 609 : 719, 0);
-            ushort ink = Pt ? Rgb(21, 0, 0) : GameVersion == GameVersions.SoulSilver ? Rgb(0, 28, 31) : Rgb(27, 8, 0);
-            int row = Pt ? 19 : 18;
+            string text = Text(Hg ? 719 : Pt ? 609 : 551, 0);
+            ushort ink = !Hg ? Rgb(21, 0, 0) : version == GameVersions.SoulSilver ? Rgb(0, 28, 31) : Rgb(27, 8, 0);
+            int row = Hg ? 18 : 19;
             string[] lines = text.Split('\n');
             for (int l = 0; l < lines.Length; l++)
             {
@@ -2948,30 +2953,15 @@ namespace DSPRE.Screens
                     x += DsBgScreen.MeasureText(SystemFont, c) + 1;
                 }
             }
-            return new Shot($"Title screen graphics: {(Pt ? "top" : "bottom")}", rgba, ShotEditor.TitleScreen);
-        }
-
-        // Platinum's top screen behind the start line: the border, then the logo scrolled up a pixel (Bg_SetOffset y 1).
-        private static byte[] TitleTopPt()
-        {
-            TitleScreenGraphics graphics = new TitleScreenGraphics();
-            byte[] rgba = Blank(Rgb(0, 0, 0));
-            foreach ((RawImage piece, int down) in new[] { (graphics.ComposeBackground(), 0), (graphics.ComposeLogo(), 1) })
-            {
-                if (piece == null) continue;
-                for (int y = 0; y < H; y++)
-                    for (int x = 0; x < W && x < piece.Width; x++)
-                    {
-                        int from = y + down;
-                        if (from < 0 || from >= piece.Height) continue;
-                        int at = (from * piece.Width + x) * 4;
-                        if (piece.Bgra[at + 3] == 0) continue;
-                        int to = (y * W + x) * 4;
-                        (rgba[to], rgba[to + 1], rgba[to + 2], rgba[to + 3]) = (piece.Bgra[at + 2], piece.Bgra[at + 1], piece.Bgra[at], 255);
-                    }
-            }
             return rgba;
         }
+
+        private static readonly Scoped<TitleScreenGraphics> TitleInUse = new();
+
+        /// <summary>Draws the title with an editor's unsaved edits until disposed.</summary>
+        public static IDisposable UseTitle(TitleScreenGraphics graphics) => TitleInUse.Use(graphics);
+
+        private static byte[] TitleTopSinnoh() => (TitleInUse.Value ?? new TitleScreenGraphics()).SinnohFrame()?.Render() ?? Blank(Rgb(0, 0, 0));
 
         private static readonly (string Name, int Page)[] BattleHeaderPages =
             { ("Summary", 2), ("Moves", 3), ("Move info", 4), ("Restore PP", 5), ("Forget a move", 6), ("Forget the move", 7) };

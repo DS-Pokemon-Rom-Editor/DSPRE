@@ -21,7 +21,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
     public sealed class ScreenPreviewView : ScreenView
     {
-        public ScreenPreviewView(ScreenTabViewModel page) : base("Preview") { Page = page; }
+        public ScreenPreviewView(ScreenTabViewModel page, string name = "Preview") : base(name) { Page = page; }
         public ScreenTabViewModel Page { get; }
     }
 

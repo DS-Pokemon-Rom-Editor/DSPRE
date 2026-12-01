@@ -852,7 +852,7 @@ namespace DSPRE
             TrainerBackGraphics,    // player-side trainer back sprites, poketool/trgra/trbgra.narc (HGSS a/0/0/6)
             BattleBgPlanm,          // HGSS-ONLY animated BG palette-anim data (SwitchBgEx), a/0/0/9
             DungeonCutinGraphics,   // HGSS only. Dungeon cutin (location-preview splash) art, a/1/5/0.
-            TitleScreenGraphics,    // HGSS a/0/4/6, Pt demo/title/titledemo.narc: the title logo, background and copyright.
+            TitleScreenGraphics,    // HGSS a/0/4/6, DP and Platinum demo/title/titledemo.narc: the title logo, background and copyright.
             TrainerCardGraphics,    // Trainer card face/back + trainer-pose art.
             WeatherGraphics,        // HGSS only. DP and Platinum keep weather in synthOverlay.
             AreaWindowGraphics,     // Place-name banner frames. DP uses one loose file.
@@ -2466,7 +2466,6 @@ namespace DSPRE
                         [DirNames.StartMenuGraphics] = $@"{_dataFolderName}\graphic\menu_gra.narc",
                         [DirNames.ShopGraphics] = $@"{_dataFolderName}\graphic\shop_gra.narc",
                         [DirNames.StarterChoiceGraphics] = $@"{_dataFolderName}\graphic\ev_pokeselect.narc",
-                        [DirNames.TitleScreenGraphics] = $@"{_dataFolderName}\demo\title\titledemo.narc",
                         [DirNames.PartyMenuGraphics] = Localized($@"{_dataFolderName}\graphic\pl_plist_gra.narc", "pokelist", "pl_plist_gra.narc"),
                         [DirNames.BoxGraphics] = Localized($@"{_dataFolderName}\graphic\box.narc", "box", "box.narc"),
                         [DirNames.OptionsGraphics] = $@"{_dataFolderName}\graphic\config_gra.narc",
@@ -2692,6 +2691,7 @@ namespace DSPRE
             }
 
             GameDirs = new Dictionary<DirNames, (string packedDir, string unpackedDir)>();
+            if (GameFamily is GameFamilies.DP or GameFamilies.Plat) packedDirsDict[DirNames.TitleScreenGraphics] = $@"{_dataFolderName}\demo\title\titledemo.narc";
             foreach (KeyValuePair<DirNames, string> kvp in packedDirsDict)
             {
                 // The NARC path literals use '\', normalize so they resolve on non-Windows too.
@@ -2839,15 +2839,24 @@ namespace DSPRE
             return DungeonCutinTableOffsetToRAMAddress != 0;
         }
 
-        public static bool IsTitleScreenEditorAvailable() => GameFamily is GameFamilies.HGSS or GameFamilies.Plat;
+        public static bool IsTitleScreenEditorAvailable() => GameFamily is GameFamilies.DP or GameFamilies.HGSS or GameFamilies.Plat;
 
         /// <summary>
         /// Platinum's titledemo.narc members (pokeplatinum res/graphics/title_screen/titledemo.order): drawing, colours and map of the
-        /// logo (8-bit, its own 256 colours; Japanese has its own), the top and bottom borders, and the credit line the title shows at the bottom (gf_presents).
+        /// logo (8-bit, 256 colours; Japanese has a separate logo), the top and bottom borders, and the copyright text at the bottom (gf_presents).
         /// </summary>
         public static ((int Ncgr, int Nclr, int Nscr) Logo, (int Ncgr, int Nclr, int Nscr) TopBorder, (int Ncgr, int Nclr, int Nscr) BottomBorder,
                        (int Ncgr, int Nclr, int Nscr) Copyright) PlatinumTitleMembers =>
             (GameLanguage == GameLanguages.Japanese ? (9, 8, 10) : (12, 11, 22), (23, 7, 24), (26, 6, 27), (5, 4, 3));
+
+        public static int PlatinumTitleBorderOverlay => 25;
+
+        public static ((int Ncgr, int Nclr, int Nscr) Logo, (int Ncgr, int Nclr, int Nscr) Top, (int Ncgr, int Nclr, int Nscr) Bottom,
+                       (int Ncgr, int Nclr, int Nscr) Copyright) DiamondPearlTitleMembers(GameVersions version) => version == GameVersions.Pearl
+            ? ((3, 4, 0), (7, 10, 8), (11, 14, 12), (15, 16, 17))
+            : ((1, 2, 0), (7, 9, 8), (11, 13, 12), (15, 16, 17));
+
+        public static int DiamondPearlTitleBackgroundRoom => 512;
 
         /// <summary>HGSS have the touch menu and the Poké Ball question screen; Diamond, Pearl and Platinum have the Pokétch.</summary>
         public static bool IsBottomScreenEditorAvailable() =>
@@ -2859,12 +2868,24 @@ namespace DSPRE
         public static (int logo, int palette, int background, int logoNscr, int backgroundNscr) TitleScreenMembersFor(GameVersions version) =>
             version == GameVersions.HeartGold ? (3, 4, 34, 0, 35) : (1, 2, 36, 0, 37);
 
+        /// <summary>Title 3D files: model, then its four animations; -1 for none.</summary>
+        public static (int Model, int Joints, int Slide, int Swap, int Colour)[] TitleModelMembersFor(GameVersions version) =>
+            version switch
+            {
+                GameVersions.HeartGold => new[] { (25, 26, 27, 29, 28), (38, 39, -1, 40, -1) },
+                GameVersions.SoulSilver => new[] { (20, 21, 22, 23, 24), (41, 42, -1, 43, -1) },
+                GameVersions.Diamond => new[] { (6, -1, 19, -1, -1) },
+                GameVersions.Pearl => new[] { (5, -1, 18, -1, -1) },
+                GameVersions.Platinum => new[] { (1, 2, 0, -1, -1) },
+                _ => Array.Empty<(int, int, int, int, int)>(),
+            };
+
         /// <summary>Same as <see cref="TitleScreenMembersFor"/>, defaulting to the currently loaded ROM's version.</summary>
         public static (int logo, int palette, int background, int logoNscr, int backgroundNscr) TitleScreenMembers =>
             TitleScreenMembersFor(GameVersion);
 
         /// <summary>Member indices of the title screen's copyright text strip inside a/0/4/6. </summary>
-        public static (int ncgr, int nclr, int nscr) TitleScreenCopyrightMembers => (15, 16, 17);
+        public static (int ncgr, int nscr) TitleScreenCopyrightMembers => (15, 17);
 
         /// <summary>The text bank naming the Ball Capsule seals in the US games.</summary>
         public static int SealNamesTextNumber => TextBank(GameFamily switch

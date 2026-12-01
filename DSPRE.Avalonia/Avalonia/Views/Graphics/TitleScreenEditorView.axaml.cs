@@ -14,7 +14,6 @@ namespace DSPRE.Avalonia.Views.Graphics
         private Window Owner => TopLevel.GetTopLevel(this) as Window;
 
         private readonly TitleScreenEditorViewModel _vm;
-        private readonly Image _logoOverlay;
 
         private static readonly FilePickerFileType NclrFilter =
             new("Colours (.nclr)") { Patterns = new[] { "*.nclr", "*.bin" } };
@@ -22,15 +21,75 @@ namespace DSPRE.Avalonia.Views.Graphics
         public TitleScreenEditorView()
         {
             AvaloniaXamlLoader.Load(this);
-            _logoOverlay = this.FindControl<Image>("LogoOverlay");
             _vm = new TitleScreenEditorViewModel();
             DataContext = _vm;
+            AttachedToVisualTree += (_, _) => _vm.StartPreview();
+            DetachedFromVisualTree += (_, _) => _vm.StopPreview();
+            _titleGl = this.FindControl<DSPRE.Avalonia.Gl.NsbmdGlControl>("TitleGl");
+            _titleGl.VerticalFieldOfViewDegrees = DSPRE.Avalonia.Gl.TitleModelScene.FieldOfView;
+            _titleGl.ClearColour = (0f, 0f, 0f);
+            _titleGl.ClearAlpha = TitleScreenEditorViewModel.IsSinnoh ? 0f : 1f;
+            _vm.SceneChanged += ShowScene;
+            ShowScene();
         }
 
-        private async void ImportPiece_Click(object sender, RoutedEventArgs e) =>
-            await ImportPngAsync(_vm.PieceIndex switch { 0 => _vm.ImportBackground, 2 => _vm.ImportCopyright, _ => _vm.ImportLogo });
+        private readonly DSPRE.Avalonia.Gl.NsbmdGlControl _titleGl;
 
-        private async void Paint_Click(object sender, RoutedEventArgs e)
+        private void ShowScene()
+        {
+            DSPRE.Avalonia.Gl.TitleModelScene scene = _vm.Scene;
+            if (scene?.Model == null || _titleGl == null) return;
+            _titleGl.SetVertices(scene.Model);
+            _titleGl.SetTextureMatrices(scene.TextureMatrices.Count > 0 ? scene.TextureMatrices : null);
+            _titleGl.SetTextureSwaps(scene.TextureSwaps.Count > 0 ? scene.TextureSwaps : null);
+            _titleGl.SetMaterialFades(scene.Fades.Count > 0 ? scene.Fades : null);
+            _titleGl.SetMaterialColours(scene.Colours.Count > 0 ? scene.Colours : null);
+            ((float X, float Y, float Z) target, float yaw, float pitch, float distance) = scene.Camera();
+            _titleGl.LookAt(target.X, target.Y, target.Z);
+            (_titleGl.Yaw, _titleGl.Pitch, _titleGl.Distance) = (yaw, pitch, distance);
+        }
+
+        private async void Guarded(System.Func<System.Threading.Tasks.Task> action, string failed)
+        {
+            try { await action(); }
+            catch (System.Exception ex)
+            {
+                CrashReporter.LogHandled(ex);
+                await DialogHelper.ShowErrorAsync(failed + ex.Message, "Title screen", Owner);
+            }
+        }
+
+        private void ImportPiece_Click(object sender, RoutedEventArgs e) => Guarded(ImportFittedAsync, "Couldn't import: ");
+
+        private async System.Threading.Tasks.Task ImportFittedAsync()
+        {
+            DSPRE.Screens.TitleScreenFit.Piece piece = (DSPRE.Screens.TitleScreenFit.Piece)_vm.PieceIndex;
+            DSPRE.Screens.TitleScreenFit fit = _vm.Fit();
+            if (fit == null) return;
+            string path = await PickPngAsync();
+            if (path == null) return;
+            DSPRE.Screens.TitleScreenFit.Plan plan = await TitleImportPrompt.AskAsync(Owner, fit, piece, path, _vm.HasGlow ? _vm.Glow : null,
+                _vm.VersionsOf(piece), (files, version, step) => _vm.Screen(piece, files, version, step));
+            if (plan == null) return;
+            string error = _vm.ApplyPlan(plan);
+            if (error != null) await DialogHelper.ShowErrorAsync($"Couldn't import: {error}", "Title screen", Owner);
+            else SaveNotice.Imported(null, path);
+        }
+
+        private async System.Threading.Tasks.Task<string> PickPngAsync()
+        {
+            IReadOnlyList<IStorageFile> files = await TopLevel.GetTopLevel(this).StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import image",
+                AllowMultiple = false,
+                FileTypeFilter = new List<FilePickerFileType> { DialogHelper.PngFilter }
+            });
+            return files.Count == 0 ? null : files[0].TryGetLocalPath();
+        }
+
+        private void Paint_Click(object sender, RoutedEventArgs e) => Guarded(PaintAsync, "Couldn't open the painter: ");
+
+        private async System.Threading.Tasks.Task PaintAsync()
         {
             int piece = _vm.PieceIndex;
             DSPRE.Graphics.GraphicAssets.Indexed art = _vm.PieceForPainting();
@@ -43,30 +102,12 @@ namespace DSPRE.Avalonia.Views.Graphics
                 (pixels, colours) => _vm.ImportPainted(piece, art, pixels, colours));
         }
 
-        private async void ExportPiece_Click(object sender, RoutedEventArgs e)
+        private void ExportPiece_Click(object sender, RoutedEventArgs e) => Guarded(() => _vm.PieceIndex switch
         {
-            if (_vm.PieceIndex == 0) await ExportPngAsync(_vm.ExportBackground, "background.png");
-            else if (_vm.PieceIndex == 2) await ExportPngAsync(_vm.ExportCopyright, "copyright.png");
-            else await ExportPngAsync(_vm.ExportLogo, "logo.png");
-        }
-
-        private async System.Threading.Tasks.Task ImportPngAsync(System.Func<string, string> import)
-        {
-            IReadOnlyList<IStorageFile> files = await TopLevel.GetTopLevel(this).StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Import image",
-                AllowMultiple = false,
-                FileTypeFilter = new List<FilePickerFileType> { DialogHelper.PngFilter }
-            });
-            if (files.Count == 0) return;
-            string path = files[0].TryGetLocalPath();
-            if (path == null) return;
-
-            string error = import(path);
-            if (error != null)
-                await DialogHelper.ShowErrorAsync($"Couldn't import: {error}", "Title screen", Owner);
-            else SaveNotice.Imported(null, path);
-        }
+            0 => ExportPngAsync(_vm.ExportBackground, "background.png"),
+            2 => ExportPngAsync(_vm.ExportCopyright, "copyright.png"),
+            _ => ExportPngAsync(_vm.ExportLogo, "logo.png"),
+        }, "Couldn't export: ");
 
         private async System.Threading.Tasks.Task ExportPngAsync(System.Func<string, string> export, string suggestedName)
         {
@@ -86,7 +127,9 @@ namespace DSPRE.Avalonia.Views.Graphics
             else SaveNotice.Exported(path);
         }
 
-        private async void ImportPalette_Click(object sender, RoutedEventArgs e)
+        private void ImportPalette_Click(object sender, RoutedEventArgs e) => Guarded(ImportPaletteAsync, "Couldn't import: ");
+
+        private async System.Threading.Tasks.Task ImportPaletteAsync()
         {
             IReadOnlyList<IStorageFile> files = await TopLevel.GetTopLevel(this).StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
@@ -123,7 +166,8 @@ namespace DSPRE.Avalonia.Views.Graphics
 
         private void Swatch_PointerExited(object sender, PointerEventArgs e) => _vm.ShowColour(-1);
 
-        private void Save_Click(object sender, RoutedEventArgs e) => _vm.SaveChanges();
+        private void Save_Click(object sender, RoutedEventArgs e) =>
+            Guarded(() => { _vm.SaveChanges(); return System.Threading.Tasks.Task.CompletedTask; }, "Couldn't save: ");
 
         private async void RevertChanges_Click(object sender, RoutedEventArgs e)
         {
@@ -131,7 +175,9 @@ namespace DSPRE.Avalonia.Views.Graphics
             _vm.RevertChanges();
         }
 
-        private async void ExportPalette_Click(object sender, RoutedEventArgs e)
+        private void ExportPalette_Click(object sender, RoutedEventArgs e) => Guarded(ExportPaletteAsync, "Couldn't export: ");
+
+        private async System.Threading.Tasks.Task ExportPaletteAsync()
         {
             IStorageFile file = await TopLevel.GetTopLevel(this).StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
@@ -149,39 +195,6 @@ namespace DSPRE.Avalonia.Views.Graphics
             else SaveNotice.Exported(path);
         }
 
-        // The screen is drawn at twice size, so a DS pixel offset is doubled here.
-        private const double PreviewScale = 2.0;
-
-        /// <summary>
-        /// Steps the game's logo entrance frame by frame: 3 frames' wait, then 31 frames rising 15 px and
-        /// fading in.
-        /// </summary>
-        private async void PlayIntro_Click(object sender, RoutedEventArgs e)
-        {
-            Button button = (Button)sender;
-            button.IsEnabled = false;
-            try
-            {
-                TranslateTransform transform = (global::Avalonia.Media.TranslateTransform)_logoOverlay.RenderTransform;
-                _logoOverlay.Opacity = 0;
-                transform.Y = 15 * PreviewScale;
-
-                int blendWait = 0, blend = 0;
-                while (blend < 31)
-                {
-                    blendWait++;
-                    if (blendWait > 3)
-                    {
-                        blend = System.Math.Min(31, blend + 1);
-                        _logoOverlay.Opacity = blend / 31.0;
-                        transform.Y = ((31 - blend) / 2) * PreviewScale;
-                    }
-                    await System.Threading.Tasks.Task.Delay(16); // ~60fps, matching the NDS's own frame rate
-                }
-                _logoOverlay.Opacity = 1;
-                transform.Y = 0;
-            }
-            finally { button.IsEnabled = true; }
-        }
+        private void PlayIntro_Click(object sender, RoutedEventArgs e) => _vm.PlayIntro();
     }
 }

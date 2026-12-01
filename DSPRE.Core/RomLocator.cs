@@ -32,6 +32,7 @@ namespace DSPRE
             HgssFlySpots, OptionsTextPrinter, OptionsGetters, OptionsInit, OptionsMenuCode, OptionsMenuCodeHgss, OptionsTablesHgss,
             StartMenuBallCount, BagBerryActions, BoxMarkings, OptionsWindowsX, TrainerCardHallOfFame, BagItemAction,
             ObjectModelTablePointer, ObjectModelCount, ObjectModelPositionsPointer, SignpostModelsPointer, BookModelLoad, DoorModelLoad,
+            TitleGlow,
         }
 
         /// <summary>arm9 when <see cref="Overlay"/> is -1, otherwise that overlay; one or more file offsets.</summary>
@@ -58,6 +59,7 @@ namespace DSPRE
             [Thing.TutorPool] = TutorPool,
             [Thing.TutorCompatibility] = TutorCompatibility,
             [Thing.MiningTreasures] = MiningTreasures,
+            [Thing.TitleGlow] = TitleGlow,
             [Thing.MiningItems] = MiningItems,
             [Thing.BpShopPrices] = BpShopPrices,
             [Thing.BpShopItems] = BpShopItems,

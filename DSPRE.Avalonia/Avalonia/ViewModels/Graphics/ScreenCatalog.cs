@@ -318,8 +318,14 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                     return () => GameTextScreens.OptionsBottomHg(look);
                 }, "Buttons", cursor: false, top: _ => GameTextScreens.OptionsTopHg, share: share, afterSave: OptionsMenuPatch.Refresh);
 
+        // Diamond and Pearl only have the title screen so far.
+        private static bool TitleOnly => RomInfo.GameFamily == RomInfo.GameFamilies.DP;
+
+        public static bool Lists(string key) => key == null || !TitleOnly || key == "title";
+
         public static IEnumerable<(string, IEnumerable<ScreenEntry>)> Build(ScreensEditorViewModel o)
         {
+            if (TitleOnly) { yield return Title(o); yield break; }
             yield return ("Battle", new[]
             {
                 BattleEntry(o),
@@ -379,11 +385,13 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                     })),
                 PokegearEntry(o),
             }.Where(e => e != null));
-            yield return ("Title", new[]
-            {
-                new ScreenEntry(o, "title", "Title screen", Text("title"),
-                    Editor("TitleScreenEditorView", "Edit", () => new Views.Graphics.TitleScreenEditorView())),
-            });
+            yield return Title(o);
         }
+
+        private static (string, IEnumerable<ScreenEntry>) Title(ScreensEditorViewModel o) => ("Title", new[]
+        {
+            new ScreenEntry(o, "title", "Title screen", Text("title"), textLast: true,
+                Editor("TitleScreenEditorView", "Edit", () => new Views.Graphics.TitleScreenEditorView())),
+        });
     }
 }

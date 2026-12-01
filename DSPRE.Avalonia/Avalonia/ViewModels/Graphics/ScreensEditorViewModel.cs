@@ -72,7 +72,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             ScreenEntry entry = Entries.FirstOrDefault(e => e.Key == key || e.Page?.Key == key);
             if (entry == null) return;
-            ScreenView target = view == null ? null : entry.Views.FirstOrDefault(v => v.Name == view);
+            ScreenView target = view != null ? entry.Views.FirstOrDefault(v => v.Name == view)
+                : bank >= 0 ? entry.Views.OfType<ScreenPreviewView>().FirstOrDefault() : null;
             if (fresh)
                 foreach (ScreenEditorView stale in entry.Views.OfType<ScreenEditorView>()) stale.ForgetIfClean();
             if (target != null && ReferenceEquals(_selectedEntry, entry)) entry.SelectedView = target;
@@ -162,16 +163,17 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         private readonly ScreensEditorViewModel _owner;
 
         public ScreenEntry(ScreensEditorViewModel owner, string key, string title, GameTextScreens.Screen text, params ScreenView[] more)
+            : this(owner, key, title, text, false, more) { }
+
+        public ScreenEntry(ScreensEditorViewModel owner, string key, string title, GameTextScreens.Screen text, bool textLast, params ScreenView[] more)
         {
             _owner = owner;
             Key = key;
             Title = title;
-            if (text != null && text.Available)
-            {
-                Page = new ScreenTabViewModel(text);
-                Views.Add(new ScreenPreviewView(Page));
-            }
+            if (text != null && text.Available) Page = new ScreenTabViewModel(text);
+            if (Page != null && !textLast) Views.Add(new ScreenPreviewView(Page));
             foreach (ScreenView view in more) if (view != null) Views.Add(view);
+            if (Page != null && textLast) Views.Add(new ScreenPreviewView(Page, "Text"));
             _view = Views.FirstOrDefault();
             // Preview draws the other views' unsaved edits.
             if (Page != null)
