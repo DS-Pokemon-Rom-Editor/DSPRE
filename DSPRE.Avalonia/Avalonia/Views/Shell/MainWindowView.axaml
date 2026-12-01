@@ -199,7 +199,7 @@
         <MenuItem Header="Advanced header search" Click="HeaderSearch_Click"/>
       </MenuItem>
 
-      <MenuItem Header="_Graphics" x:Name="GraphicsMenu" IsEnabled="{Binding IsRomLoaded}">
+      <MenuItem Header="_Graphics" x:Name="GraphicsMenu" IsEnabled="{Binding IsRomLoaded}" SubmenuOpened="GraphicsMenu_SubmenuOpened">
         <MenuItem Header="All graphics" Click="GraphicsBrowser_Click" IsEnabled="{Binding Usable[GraphicsBrowserView]}" ToolTip.Tip="{Binding BlockedNote[GraphicsBrowserView]}"/>
         <MenuItem x:Name="ScreensMenu" Header="Screens" Click="Screens_Click" IsVisible="{Binding Shown[ScreensEditorView]}" IsEnabled="{Binding Usable[ScreensEditorView]}"
                   ToolTip.Tip="{Binding BlockedNote[ScreensEditorView], TargetNullValue='Game screens'}">

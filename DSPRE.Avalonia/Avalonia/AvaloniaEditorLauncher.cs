@@ -1407,6 +1407,11 @@ namespace DSPRE.Avalonia
                                              System.Action<object> then = null, bool fresh = false)
         {
             if (Refused("ScreensEditorView")) return;
+            if (!ViewModels.Graphics.ScreenCatalog.Lists(key))
+            {
+                AppMessages.Info("Diamond and Pearl only have the title screen here so far.", "Screens");
+                return;
+            }
             void GoTo(ViewModels.Graphics.ScreensEditorViewModel vm) { if (key != null) vm.GoTo(key, bank, line, view, then, fresh); }
             if (BringForward<Views.Graphics.ScreensEditorView, ViewModels.Graphics.ScreensEditorViewModel>(GoTo)) return;
             ViewModels.Graphics.ScreensEditorViewModel model = new ViewModels.Graphics.ScreensEditorViewModel(true);
@@ -1420,7 +1425,8 @@ namespace DSPRE.Avalonia
         /// <summary>Opens the Pokédex graphics editor showing <paramref name="species"/> on page <paramref name="pageId"/>.</summary>
         public static void OpenPokedexGraphics(int species, string pageId)
         {
-            if (EditorAvailability.Allows("PokedexGraphicsEditorView") && EditorAvailability.Allows("ScreensEditorView"))
+            if (EditorAvailability.Allows("PokedexGraphicsEditorView") && EditorAvailability.Allows("ScreensEditorView")
+                && ViewModels.Graphics.ScreenCatalog.Lists("pokedex"))
             {
                 // An editor with unsaved work keeps its sample; otherwise it's remade with this one.
                 ViewModels.Graphics.ScreenCatalog.PokedexStart = (species, pageId);
@@ -1676,7 +1682,7 @@ namespace DSPRE.Avalonia
             .Where(c => (c.Beta == null || BetaEditors.Allows(c.Beta)) && (c.Shown == null || c.Shown()));
 
         private static bool ScreenShown(string key) =>
-            IsRomLoaded && GameTextScreens.Screens.FirstOrDefault(s => s.Key == key)?.Available == true;
+            IsRomLoaded && ViewModels.Graphics.ScreenCatalog.Lists(key) && GameTextScreens.Screens.FirstOrDefault(s => s.Key == key)?.Available == true;
 
         public static List<CommandItem> BuildCommands() => new()
         {

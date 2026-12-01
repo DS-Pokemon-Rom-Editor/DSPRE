@@ -157,7 +157,7 @@ namespace DSPRE
             ["TitleScreenEditorView"] = new Rule
             {
                 Title = "The Title screen editor", Hge = HgEngine.NeedsLink,
-                Unsupported = Unless(IsTitleScreenEditorAvailable, "The Title screen editor is for Platinum, HeartGold and SoulSilver."),
+                Unsupported = Unless(IsTitleScreenEditorAvailable, "No title screen to edit in this ROM."),
             },
             ["BottomScreenEditorView"] = new Rule
             {
@@ -174,9 +174,9 @@ namespace DSPRE
             ["ScreensEditorView"] = new Rule
             {
                 Title = "Screens", Hge = HgEngine.NeedsLink,
-                Unsupported = Unless(() => (RomInfo.GameFamily == RomInfo.GameFamilies.Plat || RomInfo.GameFamily == RomInfo.GameFamilies.HGSS)
+                Unsupported = Unless(() => RomInfo.GameFamily is RomInfo.GameFamilies.DP or RomInfo.GameFamilies.Plat or RomInfo.GameFamilies.HGSS
                                            && RomInfo.GameLanguage != RomInfo.GameLanguages.Japanese,
-                                     "The Screens editor works on Platinum, HeartGold and SoulSilver, except Japanese."),
+                                     "The Screens editor doesn't work on Japanese games yet."),
             },
             ["SummaryScreenEditorView"] = new Rule
             {

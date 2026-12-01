@@ -453,6 +453,12 @@ namespace DSPRE.Avalonia.Views.Shell
             AvaloniaEditorLauncher.OpenScreensEditor();
         }
 
+        private void GraphicsMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            foreach (MenuItem item in ScreensMenu.Items.OfType<MenuItem>())
+                item.IsVisible = item.Tag is not string key || ViewModels.Graphics.ScreenCatalog.Lists(key);
+        }
+
         private void ScreensAt_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
