@@ -67,7 +67,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             {
                 ScriptNames.Add(_managedByPath.TryGetValue(file, out HgEngineOwnedFile owned)
                     ? $"{owned.RelPath}   [hg-engine]"
-                    : DisplayPath(file));
+                    : IsLevelScriptPath(file) ? DisplayPath(file) + "   (level script)" : DisplayPath(file));
             }
 
             // Clearing the names resets the list's selection, and an added file can shift the rest.
@@ -136,6 +136,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             SetClean();
             if (string.IsNullOrWhiteSpace(oldPath) || !ProjectPaths.Same(oldPath, _currentPath))
             {
+                ClearInlineTexts();
                 foreach (ScriptDiagnostic diagnostic in Diagnostics.Where(d => d.IsLive).ToList())
                     Diagnostics.Remove(diagnostic);
                 if (SelectedDiagnostic?.IsLive == true) SelectedDiagnostic = null;
@@ -153,6 +154,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             OnPropertyChanged(nameof(SelectedScriptPath));
             OnPropertyChanged(nameof(UnsavedChangesDescription));
             OnPropertyChanged(nameof(IsManagedByHgEngine));
+            OnPropertyChanged(nameof(IsLevelScript));
             OnPropertyChanged(nameof(ManagedNote));
             if (ManagedSource != null)
             {

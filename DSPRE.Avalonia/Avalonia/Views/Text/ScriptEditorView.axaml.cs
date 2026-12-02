@@ -770,6 +770,11 @@ namespace DSPRE.Avalonia.Views.Text
         private async void CommandList_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(CommandListUrl);
 
 
+        private void OpenLevelScript_Click(object sender, RoutedEventArgs e)
+        {
+            int id = VM?.ShowingLevelScriptId ?? -1;
+            if (id >= 0) AvaloniaEditorLauncher.OpenLevelScriptEditor(id);
+        }
         private async void RotomPage_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(RotomUrl);
 
         private async Task OpenUrlAsync(string url)

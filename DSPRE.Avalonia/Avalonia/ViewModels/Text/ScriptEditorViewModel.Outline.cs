@@ -50,6 +50,14 @@ namespace DSPRE.Avalonia.ViewModels.Text
             }
         }
 
+        // The old file's hints would sit at the same lines of the new one.
+        private void ClearInlineTexts()
+        {
+            _lenses = new List<RotomLspInlineText>();
+            _hints = new List<RotomLspInlineText>();
+            PublishInlineTexts();
+        }
+
         private void PublishInlineTexts()
         {
             InlineTexts = ShowInlineHints ? _lenses.Concat(_hints).ToList() : _lenses.ToList();

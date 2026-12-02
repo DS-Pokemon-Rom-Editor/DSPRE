@@ -93,9 +93,12 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public ObservableCollection<ScriptSearchResult> SearchResults { get; } = new ObservableCollection<ScriptSearchResult>();
         public ObservableCollection<ScriptDiagnostic> Diagnostics { get; } = new ObservableCollection<ScriptDiagnostic>();
 
+        public string DiagnosticsHeader
         {
             get
             {
+                int errors = Diagnostics.Count(d => d.Severity == "Error");
+                return errors == 0 ? "Diagnostics" : $"Diagnostics ({errors})";
             }
         }
         public int InitialIndex { get; set; }
@@ -250,6 +253,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 theme => string.Equals(theme, savedTheme, StringComparison.OrdinalIgnoreCase));
             _selectedEditorThemeIndex = savedThemeIndex >= 0 ? savedThemeIndex : 0;
             AppEvents.ScriptSourceSaved += OnSourceSavedElsewhere;
+            Diagnostics.CollectionChanged += (_, _) => OnPropertyChanged(nameof(DiagnosticsHeader));
             DSPRE.ROMFiles.ScriptSourceSync.SourcesRefreshed += OnSourcesRefreshed;
             DSPRE.ROMFiles.ProjectSourceWatcher.ScriptsCompiled += OnCompiledAfterOutsideEdit;
         }

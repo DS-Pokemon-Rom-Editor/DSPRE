@@ -37,7 +37,7 @@
         },
         {
           "name": "keyword.control.rotom",
-          "match": "\\b(script|action|alias|as|break|Jump|GoTo|End|Return|EndMovement)\\b"
+          "match": "\\b(alias|as|break|Jump|GoTo|GoToIf\\w*|ObjectGoTo|BGGoTo|DirectionGoTo|Call|CallIf\\w*|CallStd|CallCommonScript|RunScript|End|Return|EndMovement)\\b"
         }
       ]
     },
@@ -99,7 +99,7 @@
           "comment": "action name"
         },
         {
-          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*:)",
+          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|GoToIf\\w*|ObjectGoTo|BGGoTo|DirectionGoTo|Call|CallIf\\w*|CallStd|CallCommonScript|RunScript|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*:)",
           "captures": {
             "1": { "name": "entity.name.type.rotom" }
           },
@@ -116,14 +116,14 @@
           "comment": "call-style commands"
         },
         {
-          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s+(?:0[xX][0-9a-fA-F]+|-?[0-9]+|true|false|\"|[A-Za-z_.]))",
+          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|GoToIf\\w*|ObjectGoTo|BGGoTo|DirectionGoTo|Call|CallIf\\w*|CallStd|CallCommonScript|RunScript|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s+(?:0[xX][0-9a-fA-F]+|-?[0-9]+|true|false|\"|[A-Za-z_.]))",
           "captures": {
             "1": { "name": "entity.name.function.rotom" }
           },
           "comment": "assembly-style commands with arguments"
         },
         {
-          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)\\s*$",
+          "match": "^\\s*(?!(?:if|then|else|endif|match|with|case|endmatch|while|do|endwhile|alias|as|break|Jump|GoTo|GoToIf\\w*|ObjectGoTo|BGGoTo|DirectionGoTo|Call|CallIf\\w*|CallStd|CallCommonScript|RunScript|End|Return|EndMovement|script|action)\\b)([A-Za-z_][A-Za-z0-9_]*)\\s*$",
           "captures": {
             "1": { "name": "entity.name.function.rotom" }
           },

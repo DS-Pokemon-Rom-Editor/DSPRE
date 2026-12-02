@@ -69,7 +69,12 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
         public bool IsManagedByHgEngine => ManagedSource != null;
 
+        // rotom writes level scripts as JSON beside the scripts.
+        private static bool IsLevelScriptPath(string path) =>
+            Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase);
 
+        public bool IsLevelScript => _currentPath != null && IsLevelScriptPath(_currentPath);
+        public int ShowingLevelScriptId => IsLevelScript ? ShowingScriptFileId : -1;
 
         public string ManagedNote => ManagedSource == null
             ? ""

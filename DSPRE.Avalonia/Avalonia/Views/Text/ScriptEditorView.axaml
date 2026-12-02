@@ -69,6 +69,14 @@
                  Foreground="{DynamicResource Editor.Subtle}"/>
     </Border>
 
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsLevelScript}"
+            Background="{DynamicResource Editor.PanelBg}" BorderBrush="{DynamicResource Editor.Border}"
+            BorderThickness="0,0,0,1" Padding="8,4">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Text="Level script" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource Editor.Subtle}"/>
+        <Button Classes="link" Content="Open in Level script editor" Click="OpenLevelScript_Click"/>
+      </StackPanel>
+    </Border>
 
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,3">
       <StackPanel Spacing="2">
@@ -120,7 +128,7 @@
           </DockPanel>
         </TabItem>
 
-        <TabItem Header="Diagnostics">
+        <TabItem Header="{Binding DiagnosticsHeader}" AutomationProperties.Name="Diagnostics">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="5">
               <TextBlock Text="{Binding DiagnosticsStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>

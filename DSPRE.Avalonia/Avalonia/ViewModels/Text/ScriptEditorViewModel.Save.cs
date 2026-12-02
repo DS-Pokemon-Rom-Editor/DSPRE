@@ -26,6 +26,8 @@ namespace DSPRE.Avalonia.ViewModels.Text
 {
     public partial class ScriptEditorViewModel
     {
+        private List<string> _compileFailures;
+
         public async Task<bool> SaveAsync()
         {
             if (_saving || !IsEditable) return false;
@@ -41,8 +43,16 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
                 SaveSourceOnly(true);
                 bool compiled = await CompileAsync(false);
-                if (!compiled) Dirty();   // source is on disk, binary isn't, so stay dirty
-                return compiled;
+                if (compiled) return true;
+                // rotom builds every file that compiles; only this file's errors keep it unsaved
+                List<string> failed = _compileFailures?.Distinct().ToList();
+                if (failed is { Count: > 0 } && failed.All(path => path.Length > 0 && !ProjectPaths.Same(path, _currentPath)))
+                {
+                    StatusText = "Saved. " + Plural.Of(failed.Count, "other file") + " still " + (failed.Count == 1 ? "has" : "have") + " errors.";
+                    return true;
+                }
+                Dirty();
+                return false;
             }
             catch (Exception ex) when (AppLogger.Noted("ScriptEditorViewModel.SaveAsync", ex))
             {
@@ -64,6 +74,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             {
                 if (saveCurrentFile && _dirty) SaveSourceOnly(false);
                 IsBusy = true;
+                _compileFailures = null;
                 StatusText = "Compiling Rotom project...";
 
                 RotomTool.Result result = await RotomTool.CompileProjectAsync();
@@ -123,6 +134,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
                 if (root.TryGetProperty("failures", out JsonElement failures) && failures.ValueKind == JsonValueKind.Array)
                 {
+                    _compileFailures = new List<string>();
                     foreach (JsonElement failure in failures.EnumerateArray())
                     {
                         string path = ResolveProjectPath(failure.ReadString("path"));
@@ -132,6 +144,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
                         string message = details.ReadString("message") ?? kind;
                         TryReadSpan(details, out int start, out int end);
                         AddDiagnostic("Error", kind, path, start, end, message);
+                        _compileFailures.Add(path);
                     }
                 }
 
