@@ -84,7 +84,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
         private static string ThemeDisplayName(string key) => key switch
         {
-            "MatchDspre" => "Match DSPRE",
+            "MatchDspre" => "Same as app (light or dark)",
             "DspreClassic" => "DSPRE classic",
             "DarkPlus" => "Dark+",
             "LightPlus" => "Light+",

@@ -27,7 +27,7 @@ namespace DSPRE.Avalonia.Views.Text
             return _classicTheme = ThemeReader.ReadThemeSync(reader);
         }
 
-        // Match DSPRE follows the app: DSPRE classic when dark, Light+ when light.
+        // Same as app: DSPRE classic when dark, Light+ when light.
         private static string ResolveThemeKey(string key) => key != "MatchDspre" ? key
             : Application.Current?.ActualThemeVariant == ThemeVariant.Light ? "LightPlus" : "DspreClassic";
 
