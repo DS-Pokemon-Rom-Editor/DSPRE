@@ -132,7 +132,7 @@
             <TextBlock Text="Display" FontWeight="SemiBold"/>
             <TextBlock Text="Copy settings from" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <AutoCompleteBox ItemsSource="{Binding OwEntries}" SelectedItem="{Binding CopySettingsFrom}" Text="{Binding CopySettingsText}" FilterMode="Contains"
-                             Watermark="Overworld" HorizontalAlignment="Stretch" ToolTip.Tip="Copies all three settings"/>
+                             PlaceholderText="Overworld" HorizontalAlignment="Stretch" ToolTip.Tip="Copies all three settings"/>
             <TextBlock Text="Effects" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <ComboBox ItemsSource="{Binding EffectsOptions}" SelectedIndex="{Binding EffectsIndex}" HorizontalAlignment="Stretch"/>
             <TextBlock Text="{Binding EffectsDetail}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
