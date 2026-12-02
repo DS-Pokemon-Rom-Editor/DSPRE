@@ -102,6 +102,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         /// <summary>Jump-table slot to scroll to after the first file loads, or 0 for none.</summary>
         public int InitialScriptNumber { get; set; }
 
+        public (int Line, int Column, int Length) InitialRange { get; set; }
 
         public int SelectedEditorThemeIndex
         {
@@ -297,8 +298,13 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public int SelectionLength { get; }
         public string Display { get; }
         public string Preview { get; }
+        public bool IsFileRow { get; private init; }
+        public bool IsHit => !IsFileRow;
 
+        public static ScriptSearchResult FileRow(string path, string display) =>
+            new ScriptSearchResult(path, 1, 1, 0, display, "") { IsFileRow = true };
 
+        public override string ToString() => IsFileRow ? Display : Display + " " + Preview;
     }
 
     public class ScriptDiagnostic

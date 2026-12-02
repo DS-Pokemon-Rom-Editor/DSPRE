@@ -15,6 +15,7 @@ using DSPRE.Avalonia.ViewModels;
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using TextMateSharp.Grammars;
@@ -74,7 +75,10 @@ namespace DSPRE.Avalonia.Views.Text
 
             RotomEditor.Options.ConvertTabsToSpaces = false;
             RotomEditor.Options.IndentationSize = 4;
+            SearchControls.AddHandler(KeyDownEvent, ProjectSearch_KeyDown, RoutingStrategies.Tunnel);
             _fileSearchPanel = SearchPanel.Install(RotomEditor);
+            _fileSearchPanel.TemplateApplied += (_, _) =>
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(WireSearchButtons, global::Avalonia.Threading.DispatcherPriority.Loaded);
 
             _registryOptions = new RegistryOptions(ThemeName.OneDark);
             _textMate = RotomEditor.InstallTextMate(_registryOptions);
@@ -163,6 +167,7 @@ namespace DSPRE.Avalonia.Views.Text
                 int? line = await vm.ResolveScriptEntryLineAsync(vm.InitialScriptNumber);
                 if (line != null) JumpToLine(line.Value);
             }
+            else if (vm.InitialRange.Line > 0) SelectEditorRange(vm.InitialRange.Line, vm.InitialRange.Column, vm.InitialRange.Length);
         }
 
         private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -258,18 +263,36 @@ namespace DSPRE.Avalonia.Views.Text
 
         private async void RemoveLast_Click(object sender, RoutedEventArgs e) { if (VM != null) await VM.RemoveLastScriptFileAsync(); }
 
+        private void WireSearchButtons()
+        {
+            foreach (Button button in global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_fileSearchPanel).OfType<Button>())
+            {
+                Action run = button.Command == SearchCommands.FindNext ? () => _fileSearchPanel.FindNext()
+                    : button.Command == SearchCommands.FindPrevious ? _fileSearchPanel.FindPrevious
+                    : button.Command == SearchCommands.CloseSearchPanel ? _fileSearchPanel.Close
+                    : null;
+                if (run == null) continue;
+                button.Command = null;
+                button.Click += (_, _) => run();
+            }
+        }
+
         private void Find_Click(object sender, RoutedEventArgs e)
         {
             RotomEditor.Focus();
             _fileSearchPanel?.Open();
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _fileSearchPanel?.Reactivate(), global::Avalonia.Threading.DispatcherPriority.Input);
         }
+
         private void OnAppThemeChanged(object sender, EventArgs e) => ApplyTheme();
 
         private void ProjectSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchProject();
 
         private void ProjectSearch_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter) VM?.SearchProject();
+            if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None) return;
+            e.Handled = true;
+            if (VM?.CanSearchProject == true) VM.SearchProject();
         }
 
         private void ProjectSearchResult_DoubleTapped(object sender, TappedEventArgs e) => OpenSelectedSearchResult();
@@ -743,8 +766,12 @@ namespace DSPRE.Avalonia.Views.Text
         private const string ErrorTitle = "Script editor";
         private const string CommandListUrl = "https://docs.google.com/spreadsheets/d/1WE6aCJeVbIMDfWYPykQEqLyBAZCDK8YlYFBD6hChiVA/edit?gid=477913801#gid=477913801";
         private const string RotomUrl = "https://github.com/KalaayPT/rotom";
+
         private async void CommandList_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(CommandListUrl);
+
+
         private async void RotomPage_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(RotomUrl);
+
         private async Task OpenUrlAsync(string url)
         {
             TopLevel top = TopLevel.GetTopLevel(this);

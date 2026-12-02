@@ -335,6 +335,8 @@ namespace DSPRE.Avalonia
             if (Refused("ScriptEditorView")) return;
             new EditorHostWindow("Script editor",
                 new ScriptEditorView(new ScriptEditorViewModel(true) { InitialIndex = initialIndex, InitialScriptNumber = scriptNumber }),
+        public static void OpenScriptEditorAt(int fileId, int line, int column, int length)
+                new ScriptEditorView(new ScriptEditorViewModel(true) { InitialIndex = fileId, InitialRange = (line, column, length) }),
                 980, 760).ShowManaged();
         }
 

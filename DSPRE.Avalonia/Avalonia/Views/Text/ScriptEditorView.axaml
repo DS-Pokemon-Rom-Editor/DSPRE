@@ -69,6 +69,7 @@
                  Foreground="{DynamicResource Editor.Subtle}"/>
     </Border>
 
+
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,3">
       <StackPanel Spacing="2">
         <TextBlock Text="{Binding NoteText}" IsVisible="{Binding HasNote}" ToolTip.Tip="{Binding NoteDetail}"
@@ -82,11 +83,15 @@
       <TabControl SelectedIndex="{Binding SelectedSidebarTabIndex}">
         <TabItem Header="Search">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="5">
-              <TextBox Text="{Binding SearchText}" PlaceholderText="Search all scripts" KeyDown="ProjectSearch_KeyDown"/>
+            <StackPanel x:Name="SearchControls" DockPanel.Dock="Top" Spacing="5">
+              <TextBox Text="{Binding SearchText}" PlaceholderText="Search all scripts"/>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button Content="Search" controls:Icon.Key="lens" Click="ProjectSearch_Click" MinWidth="90" IsEnabled="{Binding CanSearchProject}"/>
                 <CheckBox Content="Fuzzy" IsChecked="{Binding SearchFuzzy}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <CheckBox Content="Whole word" IsChecked="{Binding SearchWholeWord}" IsEnabled="{Binding !SearchFuzzy}"/>
+                <CheckBox Content="This file only" IsChecked="{Binding SearchThisFile}"/>
               </StackPanel>
               <TextBlock Text="{Binding SearchStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
             </StackPanel>
@@ -96,14 +101,19 @@
                      SelectedItem="{Binding SelectedSearchResult}"
                      DoubleTapped="ProjectSearchResult_DoubleTapped"
                      KeyDown="ProjectSearchResult_KeyDown"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      Margin="0,6,0,0">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ScriptSearchResult">
-                  <StackPanel Margin="0,2">
-                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12"/>
-                    <TextBlock Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}"
-                               FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextTrimming="CharacterEllipsis"/>
-                  </StackPanel>
+                  <Panel Margin="0,1">
+                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12" IsVisible="{Binding IsFileRow}" Margin="0,4,0,0"/>
+                    <Grid ColumnDefinitions="40,*" IsVisible="{Binding IsHit}">
+                      <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"
+                                 HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}" FontSize="12"
+                                 TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                  </Panel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
@@ -163,6 +173,7 @@
     </Border>
 
     <ae:TextEditor x:Name="RotomEditor"
+                  
                    Margin="4"
                    ShowLineNumbers="True"
                    FontFamily="{StaticResource CodeFont}"

@@ -39,17 +39,20 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 return;
             }
 
+            Regex word = SearchWholeWord && !SearchFuzzy
+                ? new Regex(@"(?<![A-Za-z0-9_])" + Regex.Escape(needle) + @"(?![A-Za-z0-9_])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+                : null;
+            IEnumerable<string> files = SearchThisFile
+                ? _sourceFiles.Where(p => _currentPath != null && ProjectPaths.Same(p, _currentPath))
+                : _sourceFiles.OrderBy(p => _currentPath != null && ProjectPaths.Same(p, _currentPath) ? 0 : 1);
+            List<ScriptSearchResult> hits = new List<ScriptSearchResult>();
             int readErrors = 0;
-            bool limited = false;
-
-            foreach (string path in _sourceFiles)
+            foreach (string path in files)
             {
                 string text;
                 try
                 {
-                    text = _currentPath != null && ProjectPaths.Same(path, _currentPath)
-                        ? ScriptText ?? ""
-                        : RotomTool.ReadSource(path);
+                    text = _currentPath != null && ProjectPaths.Same(path, _currentPath) ? ScriptText ?? "" : RotomTool.ReadSource(path);
                 }
                 catch (Exception ex)
                 {
@@ -57,52 +60,61 @@ namespace DSPRE.Avalonia.ViewModels.Text
                     readErrors++;
                     continue;
                 }
-
-                string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    string line = lines[i].TrimEnd('\r');
-                    int column;
-                    if (SearchFuzzy)
-                    {
-                        if (!TryFuzzyMatch(line, needle, out column)) continue;
-                    }
-                    else
-                    {
-                        int index = line.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
-                        if (index < 0) continue;
-                        column = index + 1;
-                    }
-
-                    int lineNumber = i + 1;
-                    string preview = line.Trim();
-                    if (preview.Length == 0) preview = "(blank line)";
-                    int remainingLineLength = Math.Max(1, line.Length - column + 1);
-                    int selectionLength = Math.Min(needle.Length, remainingLineLength);
-                    SearchResults.Add(new ScriptSearchResult(
-                        path,
-                        lineNumber,
-                        column,
-                        selectionLength,
-                        DisplayPath(path) + ":" + lineNumber + ":" + column,
-                        preview));
-
-                    if (SearchResults.Count >= SearchResultLimit)
-                    {
-                        limited = true;
-                        break;
-                    }
-                }
-
-                if (limited) break;
+                if (AddHits(hits, path, text, needle, word)) break;
             }
 
+            ShowGrouped(hits);
+            bool limited = hits.Count >= SearchResultLimit;
             string suffix = readErrors == 0 ? "" : " (" + Plural.Of(readErrors, "file") + " couldn't be read)";
-            SearchStatusText = SearchResults.Count == 1
-                ? "1 result" + suffix + "."
-                : SearchResults.Count + " results" + suffix + (limited ? " (limited)." : ".");
+            SearchStatusText = Plural.Of(hits.Count, "result") + suffix + (limited ? " (limited)." : ".");
             SelectedSidebarTabIndex = 0;
             OnPropertyChanged(nameof(CanSearchProject));
+        }
+
+        private bool AddHits(List<ScriptSearchResult> hits, string path, string text, string needle, Regex word)
+        {
+            string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].TrimEnd('\r');
+                int column, length = needle.Length;
+                if (SearchFuzzy)
+                {
+                    if (!TryFuzzyMatch(line, needle, out column)) continue;
+                }
+                else if (word != null)
+                {
+                    Match m = word.Match(line);
+                    if (!m.Success) continue;
+                    column = m.Index + 1;
+                }
+                else
+                {
+                    int index = line.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+                    if (index < 0) continue;
+                    column = index + 1;
+                }
+
+                string preview = line.Trim();
+                hits.Add(new ScriptSearchResult(path, i + 1, column, Math.Min(length, Math.Max(1, line.Length - column + 1)),
+                    (i + 1).ToString(), preview.Length == 0 ? "(blank line)" : preview));
+                if (hits.Count >= SearchResultLimit) return true;
+            }
+            return false;
+        }
+
+        private void ShowGrouped(IEnumerable<ScriptSearchResult> hits)
+        {
+            string last = null;
+            foreach (ScriptSearchResult hit in hits)
+            {
+                if (last == null || !ProjectPaths.Same(last, hit.Path))
+                {
+                    last = hit.Path;
+                    SearchResults.Add(ScriptSearchResult.FileRow(hit.Path, DisplayPath(hit.Path)));
+                }
+                SearchResults.Add(hit);
+            }
         }
 
         /// <summary>Lists a reference count's uses in the Search tab and returns them.</summary>
@@ -124,11 +136,11 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 }
                 string preview = use.Line >= 1 && use.Line <= lines.Length ? lines[use.Line - 1].Trim() : "";
                 results.Add(new ScriptSearchResult(use.Path, use.Line, use.Column, use.SelectionLength,
-                    DisplayPath(use.Path) + ":" + use.Line + ":" + use.Column, preview.Length == 0 ? "(blank line)" : preview));
+                    use.Line.ToString(), preview.Length == 0 ? "(blank line)" : preview));
             }
 
             SearchResults.Clear();
-            foreach (ScriptSearchResult r in results) SearchResults.Add(r);
+            ShowGrouped(results);
             string what = LineText(line);
             SearchStatusText = (results.Count == 1 ? "1 use" : results.Count + " uses") + (what.Length > 0 ? " of " + what : "") + ".";
             SelectedSidebarTabIndex = 0;
@@ -141,6 +153,9 @@ namespace DSPRE.Avalonia.ViewModels.Text
             return line >= 1 && line <= lines.Length ? lines[line - 1].Trim().TrimEnd(':') : "";
         }
 
+        /// <summary>A host locked to one file opens other files' hits elsewhere.</summary>
+        public Func<int, int, int, int, bool> OpenResultElsewhere { get; set; }
+
         public async Task<bool> OpenSearchResultAsync(ScriptSearchResult result)
         {
             if (result == null) return false;
@@ -151,9 +166,12 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 SearchStatusText = "Result source no longer exists.";
                 return false;
             }
+            if (index != _selectedIndex && _scriptIdByPath.TryGetValue(_sourceFiles[index], out int fileId)
+                && OpenResultElsewhere?.Invoke(fileId, result.Line, result.Column, result.SelectionLength) == true)
+                return false;
 
             if (!await SelectScriptAsync(index)) return false;
-            StatusText = "Opened " + result.Display + ".";
+            StatusText = "Opened " + DisplayPath(result.Path) + ", line " + result.Line + ".";
             return true;
         }
 

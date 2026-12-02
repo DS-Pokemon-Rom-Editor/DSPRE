@@ -69,6 +69,8 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
         public bool IsManagedByHgEngine => ManagedSource != null;
 
+
+
         public string ManagedNote => ManagedSource == null
             ? ""
             : $"hg-engine assembles script {ManagedSource.Id} from {ManagedSource.RelPath}. " +
@@ -117,6 +119,10 @@ namespace DSPRE.Avalonia.ViewModels.Text
             get => _searchFuzzy;
             set => Set(ref _searchFuzzy, value);
         }
+
+        private bool _searchWholeWord, _searchThisFile;
+        public bool SearchWholeWord { get => _searchWholeWord; set => Set(ref _searchWholeWord, value); }
+        public bool SearchThisFile { get => _searchThisFile; set => Set(ref _searchThisFile, value); }
 
         public string SearchStatusText
         {
