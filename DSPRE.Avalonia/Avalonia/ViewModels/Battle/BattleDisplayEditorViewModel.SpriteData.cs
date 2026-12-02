@@ -95,7 +95,35 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         private int _backHeightF; public int BackHeightF { get => _backHeightF; set { if (Set(ref _backHeightF, value)) { if (CanEditSprite) SetDirty(); RaiseLayout(); } } }
 
         private bool _unifiedEdit = true;
-        public bool UnifiedEdit { get => _unifiedEdit; set => Set(ref _unifiedEdit, value); }
+        public bool UnifiedEdit { get => _unifiedEdit; set { if (Set(ref _unifiedEdit, value)) OnPropertyChanged(nameof(EditsTogether)); } }
+
+        // Female height is read only for females, so never for ratio 0 or 255
+        private int _genderRatio = -1;
+        public bool UsesMaleHeight => _genderRatio != 254;
+        public bool UsesFemaleHeight => _genderRatio != 0 && _genderRatio != 255;
+        public bool BothGendersUsed => UsesMaleHeight && UsesFemaleHeight;
+        public bool CanEditTogether => BothGendersUsed && _heightsMatchedOnLoad;
+        public bool EditsTogether => UnifiedEdit && CanEditTogether;
+
+        private bool _heightsMatchedOnLoad = true;
+        private void NoteHeightsOnLoad()
+        {
+            _heightsMatchedOnLoad = _frontHeightM == _frontHeightF && _backHeightM == _backHeightF;
+            OnPropertyChanged(nameof(CanEditTogether));
+            OnPropertyChanged(nameof(EditsTogether));
+        }
+        public string MaleHeightNote => UsesMaleHeight ? null : "This species is never male";
+        public string FemaleHeightNote => UsesFemaleHeight ? null
+            : _genderRatio == 255 ? "Genderless Pokémon use the ♂ height" : "This species is never female";
+
+        public void SetGenderRatio(int ratio)
+        {
+            if (_genderRatio == ratio) return;
+            _genderRatio = ratio;
+            foreach (string name in new[] { nameof(UsesMaleHeight), nameof(UsesFemaleHeight), nameof(BothGendersUsed), nameof(CanEditTogether),
+                         nameof(EditsTogether), nameof(MaleHeightNote), nameof(FemaleHeightNote) })
+                OnPropertyChanged(name);
+        }
         public int FrontHeightUnified { get => _frontHeightM; set { FrontHeightM = value; FrontHeightF = value; } }
         public int BackHeightUnified { get => _backHeightM; set { BackHeightM = value; BackHeightF = value; } }
 
@@ -187,6 +215,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 OnPropertyChanged(nameof(SpriteY)); OnPropertyChanged(nameof(ShadowX)); OnPropertyChanged(nameof(ShadowSize));
                 OnPropertyChanged(nameof(FrontHeightM)); OnPropertyChanged(nameof(FrontHeightF)); OnPropertyChanged(nameof(BackHeightM)); OnPropertyChanged(nameof(BackHeightF));
                 OnPropertyChanged(nameof(FrontHeightUnified)); OnPropertyChanged(nameof(BackHeightUnified));
+                NoteHeightsOnLoad();
                 HasHeights = rec.HasHeights;
                 HasSpriteData = true;
             }
@@ -211,6 +240,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             OnPropertyChanged(nameof(SpriteY)); OnPropertyChanged(nameof(ShadowX)); OnPropertyChanged(nameof(ShadowSize));
             OnPropertyChanged(nameof(FrontHeightM)); OnPropertyChanged(nameof(FrontHeightF)); OnPropertyChanged(nameof(BackHeightM)); OnPropertyChanged(nameof(BackHeightF));
             OnPropertyChanged(nameof(FrontHeightUnified)); OnPropertyChanged(nameof(BackHeightUnified));
+            NoteHeightsOnLoad();
             HasHeights = hasHeights;
             HasSpriteData = true;
         }

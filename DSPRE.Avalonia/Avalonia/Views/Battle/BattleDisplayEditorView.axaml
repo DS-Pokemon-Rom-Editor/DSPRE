@@ -209,10 +209,10 @@
                   <!-- Per-gender sprite heights (DP / Platinum, height.narc). Hidden while viewing a form. -->
                   <StackPanel IsVisible="{Binding ShowBaseHeights}" Spacing="6">
                     <CheckBox Content="Edit both genders together" IsChecked="{Binding UnifiedEdit}"
-                              ToolTip.Tip="Off: separate male and female heights"/>
+                              IsVisible="{Binding CanEditTogether}" ToolTip.Tip="Off: separate male and female heights"/>
 
                     <!-- Unified edit: one field per axis, writes both genders. -->
-                    <StackPanel IsVisible="{Binding UnifiedEdit}" Spacing="6">
+                    <StackPanel IsVisible="{Binding EditsTogether}" Spacing="6">
                       <Grid ColumnDefinitions="160,10,150">
                         <TextBlock Grid.Column="0" Text="Front height" VerticalAlignment="Center"
                                    ToolTip.Tip="Both genders"/>
@@ -226,22 +226,22 @@
                     </StackPanel>
 
                     <!-- Separate edit: the 4 per-gender fields. -->
-                    <StackPanel IsVisible="{Binding !UnifiedEdit}" Spacing="6">
+                    <StackPanel IsVisible="{Binding !EditsTogether}" Spacing="6">
                       <Grid ColumnDefinitions="160,10,150">
                         <TextBlock Grid.Column="0" Text="Front height ♂" VerticalAlignment="Center"/>
-                        <NumericUpDown Grid.Column="2" Value="{Binding FrontHeightM}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
+                        <NumericUpDown Grid.Column="2" Value="{Binding FrontHeightM}" IsEnabled="{Binding UsesMaleHeight}" ToolTip.Tip="{Binding MaleHeightNote}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
                       </Grid>
                       <Grid ColumnDefinitions="160,10,150">
                         <TextBlock Grid.Column="0" Text="Front height ♀" VerticalAlignment="Center"/>
-                        <NumericUpDown Grid.Column="2" Value="{Binding FrontHeightF}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
+                        <NumericUpDown Grid.Column="2" Value="{Binding FrontHeightF}" IsEnabled="{Binding UsesFemaleHeight}" ToolTip.Tip="{Binding FemaleHeightNote}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
                       </Grid>
                       <Grid ColumnDefinitions="160,10,150">
                         <TextBlock Grid.Column="0" Text="Back height ♂" VerticalAlignment="Center"/>
-                        <NumericUpDown Grid.Column="2" Value="{Binding BackHeightM}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
+                        <NumericUpDown Grid.Column="2" Value="{Binding BackHeightM}" IsEnabled="{Binding UsesMaleHeight}" ToolTip.Tip="{Binding MaleHeightNote}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
                       </Grid>
                       <Grid ColumnDefinitions="160,10,150">
                         <TextBlock Grid.Column="0" Text="Back height ♀" VerticalAlignment="Center"/>
-                        <NumericUpDown Grid.Column="2" Value="{Binding BackHeightF}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
+                        <NumericUpDown Grid.Column="2" Value="{Binding BackHeightF}" IsEnabled="{Binding UsesFemaleHeight}" ToolTip.Tip="{Binding FemaleHeightNote}" Minimum="{Binding HeightMinimum}" Maximum="{Binding HeightMaximum}" FormatString="0" Increment="1"/>
                       </Grid>
                     </StackPanel>
                   </StackPanel>

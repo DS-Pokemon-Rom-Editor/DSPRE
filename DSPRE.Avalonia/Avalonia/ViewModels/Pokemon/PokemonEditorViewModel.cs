@@ -249,6 +249,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
 
             // A form with its own list entry (e.g. Deoxys - Attack) moves the main selector too, so every tab
             // and Save work on that form.
+            PersonalVM.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonalVM.GenderVec)) BattleDisplayVM.SetGenderRatio(PersonalVM.GenderVec); };
+
             SpriteVM.FormPseudoIdSelected += pseudoId => { if (pseudoId != _selectedMonIndex) SelectedMonIndex = pseudoId; };
 
             _selectedMonIndex = initialMon;
@@ -286,6 +288,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             SpriteVM.LoadMon(id);
             PokewalkerVM.LoadMon(id);
             BattleDisplayVM.LoadMon(id);
+            BattleDisplayVM.SetGenderRatio(PersonalVM.GenderVec);
         }
 
         /// <summary>Releases app-wide event subscriptions held by child VMs; call when the window closes.</summary>
