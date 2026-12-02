@@ -3,6 +3,7 @@
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
         xmlns:gl="clr-namespace:DSPRE.Avalonia.Gl"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         x:Class="DSPRE.Avalonia.Views.World.EventEditorView"
         x:DataType="vm:EventEditorViewModel">
 
@@ -21,7 +22,7 @@
         <controls:UndoRedoButtons/>
         <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click"/>
-        <Border x:Name="Pegman" Background="Transparent" Cursor="Hand" Padding="2" IsVisible="{Binding ShowBetaFeatures}"
+        <Border x:Name="Pegman" Background="Transparent" Cursor="Hand" Padding="2" gating:Gate.Key="Beta.WalkTheMap"
                 PointerPressed="Pegman_PointerPressed"
                 PointerMoved="Pegman_PointerMoved"
                 PointerReleased="Pegman_PointerReleased"
@@ -32,9 +33,9 @@
             <TextBlock Text="Drag to walk" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
-        <Button Content="Step in here" controls:Icon.Key="play" Click="StepInHere_Click" IsVisible="{Binding ShowBetaFeatures}"
+        <Button Content="Step in here" controls:Icon.Key="play" Click="StepInHere_Click" gating:Gate.Key="Beta.WalkTheMap"
                 ToolTip.Tip="Walk from beside the selected event"/>
-        <Button Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" IsVisible="{Binding ShowBetaFeatures}"
+        <Button Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" gating:Gate.Key="Beta.AnimatedPreview"
                 ToolTip.Tip="Plays the map without scripts"/>
         <Button Content="Screenshot" controls:Icon.Key="cameraIcon" Click="Screenshot_Click"
                 ToolTip.Tip="Saves the map view as PNG"/>
@@ -81,7 +82,7 @@
               <CheckBox Content="Tile grid"  IsChecked="{Binding ShowTileGrid}" FontSize="12"/>
               <CheckBox Content="Map edges"  IsChecked="{Binding ShowGrid}" IsEnabled="{Binding GridToggleEnabled}" FontSize="12"
                         ToolTip.Tip="Only on 4 maps or fewer"/>
-              <CheckBox Content="Gizmos" IsChecked="False" FontSize="12" IsVisible="{Binding ShowBetaFeatures}"
+              <CheckBox Content="Gizmos" IsChecked="False" FontSize="12" gating:Gate.Key="Beta.TileBoundaries"
                         IsCheckedChanged="Gizmos_Toggled"
                         ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
               <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" FontSize="12"

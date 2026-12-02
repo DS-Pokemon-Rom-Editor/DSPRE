@@ -13,7 +13,7 @@ namespace DSPRE.Avalonia.Views.Pokemon
         {
             InitializeComponent();
             // The battle script editor reads Platinum and HeartGold/SoulSilver only.
-            bool scripts = BetaEditors.Allows("BattleScriptEditorView")
+            bool scripts = Gates.Shows("BattleScriptEditorView")
                 && (RomInfo.GameFamily == RomInfo.GameFamilies.Plat || RomInfo.GameFamily == RomInfo.GameFamilies.HGSS);
             EditMoveScriptButton.IsVisible = scripts;
             OpenAnimationButton.IsVisible = scripts;

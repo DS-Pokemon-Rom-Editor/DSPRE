@@ -31,36 +31,22 @@ namespace DSPRE.Avalonia.ViewModels.Shell
 
         // ── Per-editor availability: hg-engine ROMs disable editors for data hg-engine owns, unless a
         //    checkout is linked.
-        // ── editors still being tried out ─────────────────────────────────────────────────────────
+        // ── hidden editors ────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Whether an editor may be opened, by the name of its window class.
-        /// </summary>
-        public BetaLookup Beta { get; } = new BetaLookup();
-
-        /// <summary>
-        /// Beta editors are hidden from the menus, not greyed out. A new instance on every read, so raising it
+        /// Hidden editors leave the menus instead of greying out. A new instance on every read, so raising it
         /// re-reads the indexer.
         /// </summary>
-        public BetaLookup Shown => new BetaLookup();
-
-        /// <summary>Menu parts that only hold beta editors: separators around them and the Audio menu.</summary>
-        public bool BetaOn => BetaEditors.Enabled;
+        public GateLookup Shown => new GateLookup();
 
         /// <summary>The status bar line when the unfinished editors are switched on.</summary>
-        public string BetaNotice => $"Beta features on: {BetaEditors.Count} unfinished editors.";
+        public string BetaNotice => $"Beta features on: {Gates.BetaEditors.Count} unfinished editors.";
 
-        public bool HasBetaNotice => BetaEditors.Enabled;
+        public bool HasBetaNotice => Gates.Beta;
 
-        /// <summary>Tools for working on hg-engine itself, shown when DSPRE starts with --hge-dev.</summary>
-        public bool HgeDevOn => DSPRE.HgEngine.HgEngineDev.Enabled;
-
-        /// <summary>Why it is greyed out, or nothing when it is not.</summary>
-        public BetaReason BetaNote { get; } = new BetaReason();
-
-        public sealed class BetaLookup
+        public sealed class GateLookup
         {
-            public bool this[string window] => BetaEditors.Allows(window);
+            public bool this[string window] => Gates.Shows(window);
         }
 
         /// <summary>Whether an editor can open now, by its own availability rule. A new instance on every read, like Shown.</summary>
@@ -68,12 +54,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
 
         public sealed class UsableLookup
         {
-            public bool this[string window] => EditorAvailability.Allows(window);
-        }
-
-        public sealed class BetaReason
-        {
-            public string this[string window] => BetaEditors.WhyNot(window);
+            public bool this[string window] => Gates.CanOpen(window);
         }
 
         private static bool HgAllows => !IsHGE || HgEngineProject.IsActive;
@@ -81,76 +62,76 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         /// <summary>Why an editor is greyed out on an hg-engine project with no linked checkout, or nothing.</summary>
         public string HgeUnlinkedNote => HgAllows ? null : HgEngineNote;
 
-        /// <summary>The hg-engine reason before the beta one. A new instance on every read, so raising it re-reads the indexer.</summary>
+        /// <summary>The hg-engine link reason before any other. A new instance on every read, so raising it re-reads the indexer.</summary>
         public BlockedReason BlockedNote => new BlockedReason(HgeUnlinkedNote);
 
         public sealed class BlockedReason
         {
             private readonly string _hge;
             public BlockedReason(string hge) { _hge = hge; }
-            public string this[string window] => _hge ?? EditorAvailability.WhyNot(window);
+            public string this[string window] => _hge ?? Gates.WhyNot(window);
         }
 
-        public bool CanUseBattleScriptEditor => EditorAvailability.Allows("BattleScriptEditorView");
-        public bool CanUseMoveBackgrounds => EditorAvailability.Allows("MoveBackgroundEditorView");
-        public bool CanUseFontEditor => EditorAvailability.Allows("FontEditorView");
-        public bool CanUseBattleSceneBrowser => EditorAvailability.Allows("BattleSceneBrowserView");
-        public bool CanUseCellAnimations => EditorAvailability.Allows("CellAnimationEditorView");
-        public bool CanUseParticles => EditorAvailability.Allows("ParticleLibraryView");
-        public bool CanUseBallCapsules => EditorAvailability.Allows("BallCapsuleEditorView");
-        public bool CanUseTilesetBuilder => EditorAvailability.Allows("TilesetBuilderView");
-        public bool CanUseAudioEditor => EditorAvailability.Allows("AudioEditorView");
-        public bool CanUseProjectChecks => EditorAvailability.Allows("ProjectChecksView");
-        public bool CanUseBannerEditor => EditorAvailability.Allows("BannerEditorView");
-        public bool CanUseNamingScreenEditor => EditorAvailability.Allows("NamingScreenEditor");
-        public bool CanUseDataExports => EditorAvailability.Allows("DataExports");
+        public bool CanUseBattleScriptEditor => Gates.CanOpen("BattleScriptEditorView");
+        public bool CanUseMoveBackgrounds => Gates.CanOpen("MoveBackgroundEditorView");
+        public bool CanUseFontEditor => Gates.CanOpen("FontEditorView");
+        public bool CanUseBattleSceneBrowser => Gates.CanOpen("BattleSceneBrowserView");
+        public bool CanUseCellAnimations => Gates.CanOpen("CellAnimationEditorView");
+        public bool CanUseParticles => Gates.CanOpen("ParticleLibraryView");
+        public bool CanUseBallCapsules => Gates.CanOpen("BallCapsuleEditorView");
+        public bool CanUseTilesetBuilder => Gates.CanOpen("TilesetBuilderView");
+        public bool CanUseAudioEditor => Gates.CanOpen("AudioEditorView");
+        public bool CanUseProjectChecks => Gates.CanOpen("ProjectChecksView");
+        public bool CanUseBannerEditor => Gates.CanOpen("BannerEditorView");
+        public bool CanUseNamingScreenEditor => Gates.CanOpen("NamingScreenEditor");
+        public bool CanUseDataExports => Gates.CanOpen("DataExports");
         // This editor stays open on an hg-engine ROM with no checkout, since it only reads the ROM.
-        public bool CanUseHgeRomReview => EditorAvailability.Allows("HgeRomReviewView");
-        public bool CanUseDistortionWorld => EditorAvailability.Allows("DistortionWorldView");
-        public bool CanUseWildHeldItems => EditorAvailability.Allows("WildHeldItemOddsView");
-        public bool CanUseGrowthCurves => EditorAvailability.Allows("GrowthCurveEditorView");
-        public bool CanUseBreedingItems => EditorAvailability.Allows("BreedingItemsView");
-        public bool CanUseBerryData => EditorAvailability.Allows("BerryDataEditorView");
-        public bool CanUseTypeChart => EditorAvailability.Allows("TypeChartEditorView");
-        public bool CanUseVsIntroEditor => EditorAvailability.Allows("VsIntroEditorView");
-        public bool CanUseWildIntroEditor => EditorAvailability.Allows("WildIntroEditorView");
-        public bool CanUseMoveTutors => EditorAvailability.Allows("MoveTutorEditorView");
-        public bool CanUseMining => EditorAvailability.Allows("UndergroundMiningView");
-        public bool CanUseBpShop => EditorAvailability.Allows("BpShopEditorView");
-        public bool CanUseFriendship => EditorAvailability.Allows("FriendshipChangesView");
-        public bool CanUseSlotOdds => EditorAvailability.Allows("EncounterSlotOddsView");
+        public bool CanUseHgeRomReview => Gates.CanOpen("HgeRomReviewView");
+        public bool CanUseDistortionWorld => Gates.CanOpen("DistortionWorldView");
+        public bool CanUseWildHeldItems => Gates.CanOpen("WildHeldItemOddsView");
+        public bool CanUseGrowthCurves => Gates.CanOpen("GrowthCurveEditorView");
+        public bool CanUseBreedingItems => Gates.CanOpen("BreedingItemsView");
+        public bool CanUseBerryData => Gates.CanOpen("BerryDataEditorView");
+        public bool CanUseTypeChart => Gates.CanOpen("TypeChartEditorView");
+        public bool CanUseVsIntroEditor => Gates.CanOpen("VsIntroEditorView");
+        public bool CanUseWildIntroEditor => Gates.CanOpen("WildIntroEditorView");
+        public bool CanUseMoveTutors => Gates.CanOpen("MoveTutorEditorView");
+        public bool CanUseMining => Gates.CanOpen("UndergroundMiningView");
+        public bool CanUseBpShop => Gates.CanOpen("BpShopEditorView");
+        public bool CanUseFriendship => Gates.CanOpen("FriendshipChangesView");
+        public bool CanUseSlotOdds => Gates.CanOpen("EncounterSlotOddsView");
         // Tables a game family doesn't have are hidden, not greyed out.
         public bool HasMoveTutors => !IsRomLoaded || GameFamily != GameFamilies.DP;
         public bool IsDpOrPlatinum => !IsRomLoaded || GameFamily != GameFamilies.HGSS;
-        public bool CanUsePokemonEditor => EditorAvailability.Allows("PokemonEditorView");
+        public bool CanUsePokemonEditor => Gates.CanOpen("PokemonEditorView");
         // PokeFormDataTbl.c exists only in source, so this needs the checkout link, not the HgAllows gate.
-        public bool CanUseHgEngineFormEditor => EditorAvailability.Allows("HgEngineFormEditorView");
-        public bool CanUseAbilityFlagsEditor => EditorAvailability.Allows("AbilityFlagsEditorView");
-        public bool CanUseBattleScreen => EditorAvailability.Allows("BattleScreenEditorView");
+        public bool CanUseHgEngineFormEditor => Gates.CanOpen("HgEngineFormEditorView");
+        public bool CanUseAbilityFlagsEditor => Gates.CanOpen("AbilityFlagsEditorView");
+        public bool CanUseBattleScreen => Gates.CanOpen("BattleScreenEditorView");
 
-        public bool CanUseMoveEditor => EditorAvailability.Allows("MoveDataEditorView");
-        public bool CanUseItemEditor => EditorAvailability.Allows("ItemEditorView");
-        public bool CanUseMartEditor => EditorAvailability.Allows("MartEditorView");
-        public string MartEditorNote => EditorAvailability.WhyNot("MartEditorView");
-        public bool CanUseTrainerEditor => EditorAvailability.Allows("TrainerEditorView");
+        public bool CanUseMoveEditor => Gates.CanOpen("MoveDataEditorView");
+        public bool CanUseItemEditor => Gates.CanOpen("ItemEditorView");
+        public bool CanUseMartEditor => Gates.CanOpen("MartEditorView");
+        public string MartEditorNote => Gates.WhyNot("MartEditorView");
+        public bool CanUseTrainerEditor => Gates.CanOpen("TrainerEditorView");
         // hg-engine keeps trainer sprites in its source, which the editor reads and writes once a checkout is linked.
-        public bool CanUseTrainerSpriteEditor => EditorAvailability.Allows("TrainerSpriteEditorView");
-        public bool CanUseVsSeekerRematchEditor => EditorAvailability.Allows("VsSeekerRematchView");
-        public bool CanUsePokegearRematchEditor => EditorAvailability.Allows("PokegearRematchView");
-        public bool CanUsePokegearPhoneBook => EditorAvailability.Allows("PokegearPhoneBookView");
-        public bool CanUseTrainerFlagBulkEditor => EditorAvailability.Allows("TrainerFlagBulkEditorView");
-        public bool CanUseBattleTowerEditor => EditorAvailability.Allows("BattleTowerEditorView");
-        public bool CanUseStarterEditor => EditorAvailability.Allows("StarterEditorView");
-        public bool CanUseDungeonCutinEditor => EditorAvailability.Allows("DungeonCutinEditorView");
-        public bool CanUseTitleScreenEditor => EditorAvailability.Allows("TitleScreenEditorView");
-        public bool CanUseTrainerCardEditor => EditorAvailability.Allows("TrainerCardEditorView");
-        public string TitleScreenEditorNote => EditorAvailability.WhyNot("TitleScreenEditorView");
-        public string DungeonCutinEditorNote => EditorAvailability.WhyNot("DungeonCutinEditorView");
-        public string TrainerCardEditorNote => EditorAvailability.WhyNot("TrainerCardEditorView");
-        public bool CanUseBottomScreenEditor => EditorAvailability.Allows("BottomScreenEditorView");
-        public string BottomScreenEditorNote => EditorAvailability.WhyNot("BottomScreenEditorView");
+        public bool CanUseTrainerSpriteEditor => Gates.CanOpen("TrainerSpriteEditorView");
+        public bool CanUseVsSeekerRematchEditor => Gates.CanOpen("VsSeekerRematchView");
+        public bool CanUsePokegearRematchEditor => Gates.CanOpen("PokegearRematchView");
+        public bool CanUsePokegearPhoneBook => Gates.CanOpen("PokegearPhoneBookView");
+        public bool CanUseTrainerFlagBulkEditor => Gates.CanOpen("TrainerFlagBulkEditorView");
+        public bool CanUseBattleTowerEditor => Gates.CanOpen("BattleTowerEditorView");
+        public bool CanUseStarterEditor => Gates.CanOpen("StarterEditorView");
+        public bool CanUseDungeonCutinEditor => Gates.CanOpen("DungeonCutinEditorView");
+        public bool CanUseTitleScreenEditor => Gates.CanOpen("TitleScreenEditorView");
+        public bool CanUseTrainerCardEditor => Gates.CanOpen("TrainerCardEditorView");
+        public string TitleScreenEditorNote => Gates.WhyNot("TitleScreenEditorView");
+        public string DungeonCutinEditorNote => Gates.WhyNot("DungeonCutinEditorView");
+        public string TrainerCardEditorNote => Gates.WhyNot("TrainerCardEditorView");
+        public bool CanUseBottomScreenEditor => Gates.CanOpen("BottomScreenEditorView");
+        public string BottomScreenEditorNote => Gates.WhyNot("BottomScreenEditorView");
 
-        public bool CanUseWildEditors => EditorAvailability.Allows("WildEditorView");
+        public bool CanUseWildEditors => Gates.CanOpen("WildEditorView");
         // With a linked hg-engine checkout only its Headbutt tab is safe; hg-engine builds the rest itself.
         public bool CanUseSpecialEncountersEditor => IsRomLoaded && (!IsHGE || (IsHgssRom && HgEngineProject.IsActive));
         public bool IsHgEngineLinked    => HgEngineProject.IsActive;
@@ -181,7 +162,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         public bool IsHgssRom           => IsRomLoaded && GameFamily == GameFamilies.HGSS;
 
         // Music & battle tables; Diamond and Pearl only have the battle music table.
-        public bool CanUseMiscTables => EditorAvailability.Allows("TableEditorView");
+        public bool CanUseMiscTables => Gates.CanOpen("TableEditorView");
         public bool ShowMiscTables => !IsRomLoaded || !TableEditorViewModel.OnlyIntroLinks;
 
         // ── Busy state while a ROM is being opened/unpacked/saved, or an editor is unpacking its own data ──
@@ -325,6 +306,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             OnPropertyChanged(nameof(HgeUnlinkedNote));
             OnPropertyChanged(nameof(BlockedNote));
             OnPropertyChanged(nameof(Shown));
+            Gates.Refresh();
             OnPropertyChanged(nameof(Usable));
             OnPropertyChanged(nameof(CanUseBattleScriptEditor));
             OnPropertyChanged(nameof(CanUseMoveBackgrounds));
@@ -379,6 +361,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             OnPropertyChanged(nameof(HgeUnlinkedNote));
             OnPropertyChanged(nameof(BlockedNote));
             OnPropertyChanged(nameof(Shown));
+            Gates.Refresh();
             OnPropertyChanged(nameof(Usable));
             OnPropertyChanged(nameof(CanUseBattleScriptEditor));
             OnPropertyChanged(nameof(CanUseMoveBackgrounds));

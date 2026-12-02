@@ -101,7 +101,8 @@ build. After any code change, rebuild before relaunching; a previously running p
 does not count as runtime verification.
 
 Pass `--beta` to enable beta-gated editors in Release builds. Debug builds enable them automatically.
-The gate and its reasons are defined in `DSPRE.Core/BetaEditors.cs`.
+Beta editors are listed in `DSPRE.Avalonia/Avalonia/Gating/BetaEditors.cs`; see Hidden editors and
+features in `DSPRE-Development.md`.
 
 Do not run multiple full test processes concurrently: ROM fixtures and static application state are
 shared.

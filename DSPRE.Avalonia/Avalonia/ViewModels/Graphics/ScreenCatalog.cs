@@ -22,7 +22,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private static ScreenEditorView Editor(string gate, string name, Func<Control> make, Action openApart = null,
                                                Action prepare = null, string busy = null, Action forgotten = null) =>
-            EditorAvailability.Allows(gate) ? new ScreenEditorView(name, make, openApart, prepare, busy, forgotten) : null;
+            Gates.CanOpen(gate) ? new ScreenEditorView(name, make, openApart, prepare, busy, forgotten) : null;
 
         private static ScreenEditorView LayoutOf(string screen, string title, ScreenButtonsLink link = null, Action forgotten = null) =>
             ScreenWindowLayout.Read(screen) == null ? null

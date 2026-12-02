@@ -14,7 +14,6 @@ namespace DSPRE.Avalonia.Views.World
         public HeaderFieldsView()
         {
             InitializeComponent();
-            OpenBattleSceneryButton.IsVisible = BetaEditors.Allows("BattleSceneBrowserView");
             DataContextChanged += (_, _) => Watch(VM);
             AttachedToVisualTree += (_, _) => ShowCamera();
         }

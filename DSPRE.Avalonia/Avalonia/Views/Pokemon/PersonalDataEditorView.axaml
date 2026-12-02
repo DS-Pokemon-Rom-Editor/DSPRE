@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
              xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Pokemon"
              x:Class="DSPRE.Avalonia.Views.Pokemon.PersonalDataEditorView"
              x:DataType="vm:PersonalDataEditorViewModel">
@@ -83,7 +84,7 @@
                   <controls:FusionAutoCompleteBox  Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding AbilityNames}" SelectedIndex="{Binding Ability1Index}"/>
                   <TextBlock Grid.Row="6" Grid.Column="0" Text="Ability 2" Classes="label"/>
                   <controls:FusionAutoCompleteBox  Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding AbilityNames}" SelectedIndex="{Binding Ability2Index}"/>
-                  <controls:HelpTip Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Left" IsVisible="{Binding !ShowHgEngineExtras}"
+                  <controls:HelpTip Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Left" gating:Gate.Key="Vanilla.SortListNote"
                              Text="After changing types, rebuild the sort lists in Pokédex lists."/>
                 </Grid>
               </GroupBox>
@@ -111,8 +112,8 @@
               <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto" Margin="4">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Catch rate"      Classes="label"/>
                 <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding CatchRate}"      Minimum="0" Maximum="255"/>
-                <TextBlock Grid.Row="0" Grid.Column="2" Text="Base exp"        Classes="label" Margin="12,0,6,0" IsVisible="{Binding !ShowHgEngineExtras}"/>
-                <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding BaseExp}"        Minimum="0" Maximum="255" IsVisible="{Binding !ShowHgEngineExtras}"/>
+                <TextBlock Grid.Row="0" Grid.Column="2" Text="Base exp"        Classes="label" Margin="12,0,6,0" gating:Gate.Key="Vanilla.BaseExp"/>
+                <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding BaseExp}"        Minimum="0" Maximum="255" gating:Gate.Key="Vanilla.BaseExp"/>
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Base friendship" Classes="label"/>
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding BaseFriendship}" Minimum="0" Maximum="255"/>
                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Escape rate"     Classes="label" Margin="12,0,6,0"
@@ -142,9 +143,9 @@
                 <ComboBox  Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EggGroupNames}" SelectedIndex="{Binding EggGroup1Index}"/>
                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Egg group 2" Classes="label" Margin="12,0,6,0"/>
                 <ComboBox  Grid.Row="0" Grid.Column="3" ItemsSource="{Binding EggGroupNames}" SelectedIndex="{Binding EggGroup2Index}"/>
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Hatch result" Classes="label" IsVisible="{Binding !ShowHgEngineExtras}"
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Hatch result" Classes="label" gating:Gate.Key="Vanilla.HatchResult"
                            ToolTip.Tip="Incense babies: Breeding items"/>
-                <controls:FusionAutoCompleteBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding HatchResultIndex}" AllowsNone="False" IsVisible="{Binding !ShowHgEngineExtras}"/>
+                <controls:FusionAutoCompleteBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding HatchResultIndex}" AllowsNone="False" gating:Gate.Key="Vanilla.HatchResult"/>
                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Egg steps"    Classes="label" Margin="12,0,6,0"/>
                 <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding EggSteps}" Minimum="0" Maximum="255"/>
               </Grid>
@@ -299,7 +300,7 @@
           </Grid>
         </DockPanel>
       </TabItem>
-      <TabItem Header="hg-engine" IsVisible="{Binding ShowHgEngineExtras}">
+      <TabItem Header="hg-engine" gating:Gate.Key="HgEngine.PokemonTab">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <controls:CappedWidth Cap="980"><StackPanel Spacing="8" Margin="8">
             <GroupBox Header="Breeding / dex">

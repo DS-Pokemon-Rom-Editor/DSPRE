@@ -67,7 +67,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         public bool NoTablesAvailable => !ShowConditionalMusic && !ShowEffectsCombos && !ShowVsTables && !ShowIntroLinks;
 
         private static bool IntroEditorsOpen => !IsHGE && DSPRE.ROMFiles.VsIntroTables.WhyNot() == null
-            && BetaEditors.Allows("VsIntroEditorView") && BetaEditors.Allows("WildIntroEditorView");
+            && Gates.Shows("VsIntroEditorView") && Gates.Shows("WildIntroEditorView");
 
         /// <summary>The intro editors hold every table this game has here, so the window would only link to them.</summary>
         public static bool OnlyIntroLinks => GameFamily != GameFamilies.HGSS && IntroEditorsOpen;

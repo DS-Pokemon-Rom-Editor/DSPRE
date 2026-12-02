@@ -24,8 +24,6 @@ namespace DSPRE.Avalonia.ViewModels.World
     /// <summary>Edits an event file's overworlds, warps, triggers and spawnables on a 3D map.</summary>
     public partial class EventEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, ISupportsUndo, IDetachable
     {
-        /// <summary>Walking, the preview and drag gizmos are unfinished, so beta only.</summary>
-        public bool ShowBetaFeatures => BetaEditors.Enabled;
 
 
         /// <summary>The header's level script file, so the preview runs what the map runs.</summary>

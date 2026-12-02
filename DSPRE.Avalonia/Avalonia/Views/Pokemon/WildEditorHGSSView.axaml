@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Pokemon"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         x:Class="DSPRE.Avalonia.Views.Pokemon.WildEditorHGSSView"
         x:DataType="vm:WildEditorHGSSViewModel">
   <Design.DataContext>
@@ -51,7 +52,7 @@
         <Button x:Name="ImportButton" Content="Import…" controls:Icon.Key="import" Click="ImportFile_Click"/>
         <Button Content="Export…" controls:Icon.Key="export" Click="ExportFile_Click"/>
         <Button Content="Repair all" controls:Icon.Key="wrench" Click="RepairAll_Click" ToolTip.Tip="Resets corrupted fields in every file"/>
-        <Button x:Name="SlotOddsButton" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Slot chances, shared by every file"/>
+        <Button x:Name="SlotOddsButton" gating:Gate.Key="EncounterSlotOddsView" Content="% slot odds" Click="SlotOdds_Click" ToolTip.Tip="Slot chances, shared by every file"/>
     </controls:EditorToolbar>
     <Border DockPanel.Dock="Top" Padding="8,3" Margin="10,8,10,0" Background="#2D6A4F" IsVisible="{Binding ShowHgEngineBanner}">
       <TextBlock Text="{Binding HgEngineBanner}" Foreground="White" FontSize="12"/>

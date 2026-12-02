@@ -24,10 +24,10 @@ namespace DSPRE.Avalonia
         /// </summary>
         internal static bool Refused(string editor)
         {
-            string why = EditorAvailability.WhyNot(editor);
+            string why = Gates.WhyNot(editor);
             if (why == null) return false;
             if (EditorAvailability.RomOpen || why != EditorAvailability.NoRom)
-                AppMessages.Info(why, EditorAvailability.TitleOf(editor));
+                AppMessages.Info(why, Gates.TitleOf(editor));
             return true;
         }
 
@@ -714,7 +714,7 @@ namespace DSPRE.Avalonia
 
         public static void OpenBattleTests()
         {
-            if (!DSPRE.HgEngine.HgEngineDev.Enabled || Refused("BattleTestsView")) return;
+            if (Refused("BattleTestsView")) return;
             new Views.Tools.BattleTestsView(new ViewModels.Tools.BattleTestsViewModel(load: true)).ShowManaged();
         }
 
@@ -1427,7 +1427,7 @@ namespace DSPRE.Avalonia
         /// <summary>Opens the Pokédex graphics editor showing <paramref name="species"/> on page <paramref name="pageId"/>.</summary>
         public static void OpenPokedexGraphics(int species, string pageId)
         {
-            if (EditorAvailability.Allows("PokedexGraphicsEditorView") && EditorAvailability.Allows("ScreensEditorView")
+            if (Gates.CanOpen("PokedexGraphicsEditorView") && Gates.CanOpen("ScreensEditorView")
                 && ViewModels.Graphics.ScreenCatalog.Lists("pokedex"))
             {
                 // An editor with unsaved work keeps its sample; otherwise it's remade with this one.
@@ -1679,9 +1679,14 @@ namespace DSPRE.Avalonia
             => PaletteCommands().FirstOrDefault(c => c.Name == name)?.Run?.Invoke();
 
         /// <summary>The editor list shown in the command palette (mirrors the main menu).</summary>
-        // Beta editors are left out, as in the menus.
-        public static IEnumerable<CommandItem> PaletteCommands() => BuildCommands()
-            .Where(c => (c.Beta == null || BetaEditors.Allows(c.Beta)) && (c.Shown == null || c.Shown()));
+        // Hidden editors are left out, as in the menus.
+        public static IEnumerable<CommandItem> PaletteCommands() => BuildCommands().Where(Listed);
+
+        private static bool Listed(CommandItem c)
+        {
+            Gates.CheckKey(c.Gate);
+            return Gates.Shows(c.Gate) && (c.Shown == null || c.Shown());
+        }
 
         private static bool ScreenShown(string key) =>
             IsRomLoaded && ViewModels.Graphics.ScreenCatalog.Lists(key) && GameTextScreens.Screens.FirstOrDefault(s => s.Key == key)?.Available == true;
@@ -1691,65 +1696,65 @@ namespace DSPRE.Avalonia
             new() { Name = "All graphics",          Keywords = "sprite picture image texture palette colour color icon font paint draw", Run = OpenGraphicsBrowser },
             new() { Name = "Pokédex graphics",      Keywords = "pokedex zukan dex screen background graphics", Run = OpenPokedexGraphics },
             new() { Name = "All models and textures", Keywords = "3d model nsbmd nsbtx building overworld map mesh", Run = OpenModelBrowser },
-            new() { Beta = "BattleScreenEditorView", Name = "Battle screen",         Keywords = "battle screen gauge hp bar backdrop platform message box touch command", Run = OpenBattleScreenEditor },
-            new() { Beta = "BattleSceneBrowserView", Name = "Battle scenes",         Keywords = "battle scene backdrop terrain platform ground", Run = OpenBattleSceneBrowser },
-            new() { Beta = "ScreensEditorView", Name = "Screens", Keywords = "screen menu window text layout", Run = () => OpenScreensEditor() },
-            new() { Beta = "ScreensEditorView", Name = "Options screen", Keywords = "options config text speed frame", Shown = () => ScreenShown("options"), Run = () => OpenScreensEditor("options") },
-            new() { Beta = "ScreensEditorView", Name = "Main menu", Keywords = "continue new game title menu", Shown = () => ScreenShown("mainmenu"), Run = () => OpenScreensEditor("mainmenu") },
-            new() { Beta = "ScreensEditorView", Name = "Start menu", Keywords = "field menu pause x menu", Shown = () => ScreenShown("startmenu"), Run = () => OpenScreensEditor("startmenu") },
-            new() { Beta = "ScreensEditorView", Name = "Place-name banner", Keywords = "location map name popup sign", Shown = () => ScreenShown("banner"), Run = () => OpenScreensEditor("banner") },
-            new() { Beta = "ScreensEditorView", Name = "PC boxes", Keywords = "pc box storage wallpaper", Shown = () => ScreenShown("box"), Run = () => OpenScreensEditor("box") },
-            new() { Beta = "ScreensEditorView", Name = "Party", Keywords = "party pokemon list menu", Shown = () => ScreenShown("party"), Run = () => OpenScreensEditor("party") },
-            new() { Beta = "ScreensEditorView", Name = "Bag", Keywords = "bag items pocket list", Shown = () => ScreenShown("bag"), Run = () => OpenScreensEditor("bag") },
-            new() { Beta = "ScreensEditorView", Name = "Pokégear", Keywords = "pokegear phone radio map call", Shown = () => ScreenShown("pokegear"), Run = () => OpenScreensEditor("pokegear") },
-            new() { Beta = "SummaryScreenEditorView", Name = "Summary screen",      Keywords = "summary status pokemon info skills moves ribbons hp exp bar text box layout pst", Run = OpenSummaryScreen },
-            new() { Beta = "HpBarLayoutEditorView", Name = "HP bars",               Keywords = "hp bar gauge health name level status experience layout move position", Run = OpenHpBarLayoutEditor },
-            new() { Beta = "TilesetBuilderView", Name = "Picture to background", Keywords = "png tiles tilemap palette background", Run = OpenTilesetBuilder },
-            new() { Beta = "TitleScreenEditorView", Name = "Title screen",          Keywords = "logo copyright intro hgss", Run = OpenTitleScreenEditor },
-            new() { Beta = "BottomScreenEditorView", Name = "Bottom screen",         Keywords = "touch menu poketch pokétch bottom screen field panel icons poke ball", Run = () => OpenBottomScreenEditor() },
-            new() { Beta = "CellAnimationEditorView", Name = "Cell animations",       Keywords = "nanr animation frames cell sprite sequence playback timing", Run = OpenCellAnimationPicker },
-            new() { Beta = "DungeonCutinEditorView", Name = "Dungeon cut-in editor",  Keywords = "dungeon location splash hgss", Run = OpenDungeonCutinEditor },
-            new() { Beta = "TrainerSpriteEditorView", Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Run = OpenNamingScreenEditor },
-            new() { Beta = "TrainerCardEditorView", Name = "Trainer card",          Keywords = "rank front back graphics", Run = OpenTrainerCardEditor },
-            new() { Beta = "ParticleLibraryView", Name = "Particles",             Keywords = "spa particle emitter effect move animation seal burst sparkle", Run = OpenParticleLibrary },
-            new() { Beta = "BallCapsuleEditorView", Name = "Ball capsules",         Keywords = "seal sticker capsule poke ball send out particles effect", Run = OpenBallCapsuleEditor },
-            new() { Beta = "AudioEditorView", Name = "Audio editor",          Keywords = "sound cry cries music bgm fanfare sfx song", Run = () => { _ = OpenAudioEditorAsync(); } },
+            new() { Gate = "BattleScreenEditorView", Name = "Battle screen",         Keywords = "battle screen gauge hp bar backdrop platform message box touch command", Run = OpenBattleScreenEditor },
+            new() { Gate = "BattleSceneBrowserView", Name = "Battle scenes",         Keywords = "battle scene backdrop terrain platform ground", Run = OpenBattleSceneBrowser },
+            new() { Gate = "ScreensEditorView", Name = "Screens", Keywords = "screen menu window text layout", Run = () => OpenScreensEditor() },
+            new() { Gate = "ScreensEditorView", Name = "Options screen", Keywords = "options config text speed frame", Shown = () => ScreenShown("options"), Run = () => OpenScreensEditor("options") },
+            new() { Gate = "ScreensEditorView", Name = "Main menu", Keywords = "continue new game title menu", Shown = () => ScreenShown("mainmenu"), Run = () => OpenScreensEditor("mainmenu") },
+            new() { Gate = "ScreensEditorView", Name = "Start menu", Keywords = "field menu pause x menu", Shown = () => ScreenShown("startmenu"), Run = () => OpenScreensEditor("startmenu") },
+            new() { Gate = "ScreensEditorView", Name = "Place-name banner", Keywords = "location map name popup sign", Shown = () => ScreenShown("banner"), Run = () => OpenScreensEditor("banner") },
+            new() { Gate = "ScreensEditorView", Name = "PC boxes", Keywords = "pc box storage wallpaper", Shown = () => ScreenShown("box"), Run = () => OpenScreensEditor("box") },
+            new() { Gate = "ScreensEditorView", Name = "Party", Keywords = "party pokemon list menu", Shown = () => ScreenShown("party"), Run = () => OpenScreensEditor("party") },
+            new() { Gate = "ScreensEditorView", Name = "Bag", Keywords = "bag items pocket list", Shown = () => ScreenShown("bag"), Run = () => OpenScreensEditor("bag") },
+            new() { Gate = "ScreensEditorView", Name = "Pokégear", Keywords = "pokegear phone radio map call", Shown = () => ScreenShown("pokegear"), Run = () => OpenScreensEditor("pokegear") },
+            new() { Gate = "SummaryScreenEditorView", Name = "Summary screen",      Keywords = "summary status pokemon info skills moves ribbons hp exp bar text box layout pst", Run = OpenSummaryScreen },
+            new() { Gate = "HpBarLayoutEditorView", Name = "HP bars",               Keywords = "hp bar gauge health name level status experience layout move position", Run = OpenHpBarLayoutEditor },
+            new() { Gate = "TilesetBuilderView", Name = "Picture to background", Keywords = "png tiles tilemap palette background", Run = OpenTilesetBuilder },
+            new() { Gate = "TitleScreenEditorView", Name = "Title screen",          Keywords = "logo copyright intro hgss", Run = OpenTitleScreenEditor },
+            new() { Gate = "BottomScreenEditorView", Name = "Bottom screen",         Keywords = "touch menu poketch pokétch bottom screen field panel icons poke ball", Run = () => OpenBottomScreenEditor() },
+            new() { Gate = "CellAnimationEditorView", Name = "Cell animations",       Keywords = "nanr animation frames cell sprite sequence playback timing", Run = OpenCellAnimationPicker },
+            new() { Gate = "DungeonCutinEditorView", Name = "Dungeon cut-in editor",  Keywords = "dungeon location splash hgss", Run = OpenDungeonCutinEditor },
+            new() { Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Run = OpenNamingScreenEditor },
+            new() { Gate = "TrainerCardEditorView", Name = "Trainer card",          Keywords = "rank front back graphics", Run = OpenTrainerCardEditor },
+            new() { Gate = "ParticleLibraryView", Name = "Particles",             Keywords = "spa particle emitter effect move animation seal burst sparkle", Run = OpenParticleLibrary },
+            new() { Gate = "BallCapsuleEditorView", Name = "Ball capsules",         Keywords = "seal sticker capsule poke ball send out particles effect", Run = OpenBallCapsuleEditor },
+            new() { Gate = "AudioEditorView", Name = "Audio editor",          Keywords = "sound cry cries music bgm fanfare sfx song", Run = () => { _ = OpenAudioEditorAsync(); } },
             new() { Name = "Pokémon editor",        Keywords = "species personal learnset evolution sprite", Run = () => { _ = OpenPokemonEditorAsync(); } },
-            new() { Beta = "WildIntroEditorView", Name = "Wild Pokémon intro editor", Keywords = "legendary wild battle intro music transition", Run = OpenWildIntroEditor },
-            new() { Beta = "HgEngineFormEditorView", Name = "Form editor (hg-engine)", Keywords = "mega regional alolan galarian gmax gigantamax primal reversion form", Run = OpenHgEngineFormEditor },
-            new() { Beta = "MoveBackgroundEditorView", Name = "Move backgrounds", Keywords = "move animation background surf psychic haikei scroll effect battle bg", Run = OpenMoveBackgroundEditor },
-            new() { Beta = "AbilityFlagsEditorView", Name = "Ability flags (hg-engine)", Keywords = "ability mold breaker neutralizing gas trace skill swap role play entrainment receiver", Run = OpenAbilityFlagsEditor },
-            new() { Beta = "HgEngineTablesView", Name = "Battle tables (hg-engine)", Keywords = "moon ball camouflage secret power terrain type boosting hold effect plate mint nature", Run = OpenHgEngineTables },
+            new() { Gate = "WildIntroEditorView", Name = "Wild Pokémon intro editor", Keywords = "legendary wild battle intro music transition", Run = OpenWildIntroEditor },
+            new() { Gate = "HgEngineFormEditorView", Name = "Form editor (hg-engine)", Keywords = "mega regional alolan galarian gmax gigantamax primal reversion form", Run = OpenHgEngineFormEditor },
+            new() { Gate = "MoveBackgroundEditorView", Name = "Move backgrounds", Keywords = "move animation background surf psychic haikei scroll effect battle bg", Run = OpenMoveBackgroundEditor },
+            new() { Gate = "AbilityFlagsEditorView", Name = "Ability flags (hg-engine)", Keywords = "ability mold breaker neutralizing gas trace skill swap role play entrainment receiver", Run = OpenAbilityFlagsEditor },
+            new() { Gate = "HgEngineTablesView", Name = "Battle tables (hg-engine)", Keywords = "moon ball camouflage secret power terrain type boosting hold effect plate mint nature", Run = OpenHgEngineTables },
             new() { Name = "Move data editor",      Keywords = "attack",   Run = () => OpenMoveDataEditor() },
             new() { Name = "TM / HM editor",        Keywords = "machine",  Run = () => OpenTMEditor() },
             new() { Name = "TM/HM bulk editor",     Keywords = "machine compatibility bulk family sync copy", Run = OpenTmHmBulkEditor },
-            new() { Beta = "GrowthCurveEditorView", Name = "Growth curves",         Keywords = "exp experience level growth rate curve", Run = OpenGrowthCurves },
-            new() { Beta = "FriendshipChangesView", Name = "Friendship changes",    Keywords = "friendship happiness walking level up faint soothe bell luxury", Run = OpenFriendshipChanges },
-            new() { Beta = "EncounterSlotOddsView", Name = "Encounter slot odds",   Keywords = "encounter slot odds chance percent wild rate fishing surf headbutt rock smash", Run = OpenEncounterSlotOdds },
-            new() { Beta = "BreedingItemsView", Name = "Breeding items",        Keywords = "incense baby egg hatch breeding wynaut azurill munchlax", Run = OpenBreedingItems },
-            new() { Beta = "TypeChartEditorView", Name = "Type chart",            Keywords = "type effectiveness matchup super effective resist immune weakness", Run = OpenTypeChart },
-            new() { Beta = "MoveTutorEditorView", Name = "Move tutors",           Keywords = "tutor tutors shards bp teach move compatibility", Run = OpenMoveTutors },
+            new() { Gate = "GrowthCurveEditorView", Name = "Growth curves",         Keywords = "exp experience level growth rate curve", Run = OpenGrowthCurves },
+            new() { Gate = "FriendshipChangesView", Name = "Friendship changes",    Keywords = "friendship happiness walking level up faint soothe bell luxury", Run = OpenFriendshipChanges },
+            new() { Gate = "EncounterSlotOddsView", Name = "Encounter slot odds",   Keywords = "encounter slot odds chance percent wild rate fishing surf headbutt rock smash", Run = OpenEncounterSlotOdds },
+            new() { Gate = "BreedingItemsView", Name = "Breeding items",        Keywords = "incense baby egg hatch breeding wynaut azurill munchlax", Run = OpenBreedingItems },
+            new() { Gate = "TypeChartEditorView", Name = "Type chart",            Keywords = "type effectiveness matchup super effective resist immune weakness", Run = OpenTypeChart },
+            new() { Gate = "MoveTutorEditorView", Name = "Move tutors",           Keywords = "tutor tutors shards bp teach move compatibility", Run = OpenMoveTutors },
             new() { Name = "Egg move editor",       Keywords = "breeding", Run = OpenEggMoveEditor },
-            new() { Beta = "BattleScriptEditorView", Name = "Move animations & battle scripts", Keywords = "battle script editor move sequence waza be_seq sub_seq effect animation", Run = () => OpenBattleScriptEditor() },
+            new() { Gate = "BattleScriptEditorView", Name = "Move animations & battle scripts", Keywords = "battle script editor move sequence waza be_seq sub_seq effect animation", Run = () => OpenBattleScriptEditor() },
             new() { Name = "Item editor",           Run = () => OpenItemEditor() },
-            new() { Beta = "BerryDataEditorView", Name = "Berry data",            Keywords = "berry berries firmness flavour flavor growth yield poffin", Run = OpenBerryData },
-            new() { Beta = "BpShopEditorView", Name = "Battle Point shop",     Keywords = "battle point bp shop exchange frontier tower tm prize", Run = OpenBpShop },
-            new() { Beta = "UndergroundMiningView", Name = "Underground mining",    Keywords = "underground mining dig treasure sphere fossil plate wall", Run = OpenUndergroundMining },
-            new() { Beta = "MartEditorView", Name = "Mart editor",           Keywords = "shop store inventory stock poke mart", Run = OpenMartEditor },
+            new() { Gate = "BerryDataEditorView", Name = "Berry data",            Keywords = "berry berries firmness flavour flavor growth yield poffin", Run = OpenBerryData },
+            new() { Gate = "BpShopEditorView", Name = "Battle Point shop",     Keywords = "battle point bp shop exchange frontier tower tm prize", Run = OpenBpShop },
+            new() { Gate = "UndergroundMiningView", Name = "Underground mining",    Keywords = "underground mining dig treasure sphere fossil plate wall", Run = OpenUndergroundMining },
+            new() { Gate = "MartEditorView", Name = "Mart editor",           Keywords = "shop store inventory stock poke mart", Run = OpenMartEditor },
             new() { Name = "Item tables (pickup, hidden, Rock Smash)", Keywords = "pickup hidden ground rock smash item table hgss", Run = OpenItemTableEditor },
             new() { Name = "Trade editor",          Keywords = "in-game",  Run = () => OpenTradeEditor() },
             new() { Name = "Starter Pokémon editor", Keywords = "turtwig chimchar piplup chikorita cyndaquil totodile rival professor", Run = OpenStarterEditor },
             new() { Name = "Trainer editor",        Keywords = "battle party", Run = () => OpenTrainerEditor() },
-            new() { Beta = "VsIntroEditorView", Name = "VS intro editor",       Keywords = "vs mugshot cut-in gym leader elite four battle intro music transition class", Run = OpenVsIntroEditor },
-            new() { Beta = "TrainerSpriteEditorView", Name = "Trainer sprite editor", Keywords = "class pixel paint", Run = () => OpenTrainerSpriteEditor() },
-            new() { Beta = "TrainerSpriteEditorView", Name = "Trainer back sprite editor", Keywords = "player back sprite throw palette animation", Run = () => OpenTrainerBackSpriteEditor() },
+            new() { Gate = "VsIntroEditorView", Name = "VS intro editor",       Keywords = "vs mugshot cut-in gym leader elite four battle intro music transition class", Run = OpenVsIntroEditor },
+            new() { Name = "Trainer sprite editor", Keywords = "class pixel paint", Run = () => OpenTrainerSpriteEditor() },
+            new() { Name = "Trainer back sprite editor", Keywords = "player back sprite throw palette animation", Run = () => OpenTrainerBackSpriteEditor() },
             new() { Name = "Vs. Seeker rematch editor", Keywords = "rematch trainer encounter chain", Shown = () => RomInfo.GameFamily == RomInfo.GameFamilies.DP || RomInfo.GameFamily == RomInfo.GameFamilies.Plat, Run = () => OpenVsSeekerRematchEditor() },
             new() { Name = "Pokégear rematch editor", Keywords = "rematch trainer phone pokegear call hgss", Shown = () => RomInfo.GameFamily == RomInfo.GameFamilies.HGSS, Run = () => OpenPokegearRematchEditor() },
-            new() { Beta = "FollowerTalkEditorView", Name = "Follower talk", Keywords = "follower walking pokemon talk reaction bubble hgss", Run = () => OpenFollowerTalk() },
-            new() { Beta = "PokegearPhoneBookView", Name = "Pokégear phone book", Keywords = "phone contact number call gift greeting pokegear hgss", Run = () => OpenPokegearPhoneBook() },
-            new() { Name = "hg-engine hooks and byte replacements", Keywords = "hook bytereplacement repoint arm9 overlay patch asm", Run = OpenHgEngineHooks },
-            new() { Shown = () => DSPRE.HgEngine.HgEngineDev.Enabled, Name = "Battle tests", Keywords = "hg-engine test scenario auto_test battle_tests", Run = OpenBattleTests },
-            new() { Name = "hg-engine settings", Keywords = "config.h config.s define toggle option fairy hidden abilities mega", Run = OpenHgEngineSettings },
+            new() { Gate = "FollowerTalkEditorView", Name = "Follower talk", Keywords = "follower walking pokemon talk reaction bubble hgss", Run = () => OpenFollowerTalk() },
+            new() { Gate = "PokegearPhoneBookView", Name = "Pokégear phone book", Keywords = "phone contact number call gift greeting pokegear hgss", Run = () => OpenPokegearPhoneBook() },
+            new() { Gate = "HgEngineHooksView", Name = "hg-engine hooks and byte replacements", Keywords = "hook bytereplacement repoint arm9 overlay patch asm", Run = OpenHgEngineHooks },
+            new() { Gate = "BattleTestsView", Name = "Battle tests", Keywords = "hg-engine test scenario auto_test battle_tests", Run = OpenBattleTests },
+            new() { Gate = "HgEngineSettingsView", Name = "hg-engine settings", Keywords = "config.h config.s define toggle option fairy hidden abilities mega", Run = OpenHgEngineSettings },
             new() { Name = "Trainer flag bulk editor", Keywords = "ai double battle bulk", Run = OpenTrainerFlagBulkEditor },
             new() { Name = "Text editor",           Keywords = "string archive message", Run = () => OpenTextEditor() },
             new() { Name = "Script editor",         Run = () => OpenScriptEditor() },
@@ -1770,21 +1775,21 @@ namespace DSPRE.Avalonia
             new() { Name = "Map & building textures", Keywords = "texture nsbtx tileset", Run = OpenNsbtxEditor },
             new() { Name = "Wild Pokémon editor",   Keywords = "encounter grass surf", Run = () => OpenWildEditor() },
             new() { Name = "Pokédex lists",         Keywords = "pokedex dex regional order sort alphabetical type search lists", Run = OpenPokedexLists },
-            new() { Beta = "WildHeldItemOddsView", Name = "Wild held items",       Keywords = "held item chance odds compound eyes wild", Run = OpenWildHeldItems },
-            new() { Beta = "ShinyOddsView", Name = "Shiny odds", Keywords = "shiny odds rate chance", Run = OpenShinyOdds },
+            new() { Gate = "WildHeldItemOddsView", Name = "Wild held items",       Keywords = "held item chance odds compound eyes wild", Run = OpenWildHeldItems },
+            new() { Gate = "ShinyOddsView", Name = "Shiny odds", Keywords = "shiny odds rate chance", Run = OpenShinyOdds },
             new() { Name = "Special encounters editor", Keywords = "headbutt tree bug contest great marsh honey safari trophy garden daily swarm roamer", Run = () => OpenSpecialEncountersEditor() },
-            new() { Beta = "BugContestEditorView", Name = "Bug Contest editor", Keywords = "bug catching contest opponents prizes sun stone national park", Run = OpenBugContestEditor },
+            new() { Gate = "BugContestEditorView", Name = "Bug Contest editor", Keywords = "bug catching contest opponents prizes sun stone national park", Run = OpenBugContestEditor },
             new() { Name = "Battle Tower editor",   Keywords = "tower trainer set party rental", Run = OpenBattleTowerEditor },
             new() { Name = "Address helper",        Run = OpenAddressHelper },
             new() { Name = "Research helper",       Run = OpenResearchHelper },
-            new() { Beta = "HgeRomReviewView", Name = "hg-engine ROM review",  Keywords = "hge binary icons sprites palettes archive", Run = OpenHgeRomReview },
-            new() { Beta = "DistortionWorldView", Name = "Distortion World",      Keywords = "giratina platinum gravity platforms torn world", Run = OpenDistortionWorldEditor },
+            new() { Gate = "HgeRomReviewView", Name = "hg-engine ROM review",  Keywords = "hge binary icons sprites palettes archive", Run = OpenHgeRomReview },
+            new() { Gate = "DistortionWorldView", Name = "Distortion World",      Keywords = "giratina platinum gravity platforms torn world", Run = OpenDistortionWorldEditor },
             new() { Name = "Character map manager",      Keywords = "text encoding", Run = OpenCharMapManager },
             new() { Name = "Script command database", Keywords = "scrcmd script commands custom import export flags vars sounds", Run = OpenScriptCommandDatabase },
-            new() { Beta = "FontEditorView", Name = "Font editor",           Keywords = "font letter glyph character typeface text", Run = OpenFontEditor },
-            new() { Beta = "BannerEditorView", Name = "Game icon & banner",    Keywords = "rom icon ds menu title", Run = () => { _ = OpenBannerEditorAsync(); } },
+            new() { Gate = "FontEditorView", Name = "Font editor",           Keywords = "font letter glyph character typeface text", Run = OpenFontEditor },
+            new() { Gate = "BannerEditorView", Name = "Game icon & banner",    Keywords = "rom icon ds menu title", Run = () => { _ = OpenBannerEditorAsync(); } },
             new() { Name = "Edit dropdown labels",  Keywords = "enum custom", Run = OpenLabelEditor },
-            new() { Beta = "ProjectChecksView", Name = "Validation and where used", Keywords = "check broken references project health", Run = OpenProjectChecks },
+            new() { Gate = "ProjectChecksView", Name = "Validation and where used", Keywords = "check broken references project health", Run = OpenProjectChecks },
             new() { Name = "Settings",              Run = OpenSettings },
             // ── Actions (not editors) ──
             new() { Name = "Toggle theme (light / dark)", Keywords = "dark light appearance", Run = ThemeManager.Toggle },

@@ -567,11 +567,11 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 if (_shownKind != GraphicAssets.Kind.TileMap) return null;
                 return ShowingArchive?.Dir switch
                 {
-                    RomInfo.DirNames.SummaryGraphics when EditorAvailability.Allows("SummaryScreenEditorView") =>
+                    RomInfo.DirNames.SummaryGraphics when Gates.CanOpen("SummaryScreenEditorView") =>
                         ("Summary screen", AvaloniaEditorLauncher.OpenSummaryScreen),
-                    RomInfo.DirNames.PokedexGraphics when EditorAvailability.Allows("PokedexGraphicsEditorView") =>
+                    RomInfo.DirNames.PokedexGraphics when Gates.CanOpen("PokedexGraphicsEditorView") =>
                         ("Pokédex graphics", AvaloniaEditorLauncher.OpenPokedexGraphics),
-                    RomInfo.DirNames.BattleBg when GraphicUnits.PanelDrawing(ShowingIndex) >= 0 && EditorAvailability.Allows("BattleScreenEditorView") =>
+                    RomInfo.DirNames.BattleBg when GraphicUnits.PanelDrawing(ShowingIndex) >= 0 && Gates.CanOpen("BattleScreenEditorView") =>
                         ("Battle screen", AvaloniaEditorLauncher.OpenBattleScreenEditor),
                     _ => null,
                 };
@@ -680,7 +680,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             string said = null;
             string err = _pending.Import(() => HpBarImport.Apply(archive, index, path, plan,
                 () => _pending.Read(HpBarImport.SheetTarget), s => _pending.Stage(HpBarImport.SheetTarget, s), out said));
-            note = said;
+            note = PngColourPrompt.WithScreensHint(said);
             return err;
         }
 

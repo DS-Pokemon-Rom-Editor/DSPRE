@@ -81,7 +81,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         // The game's odds table, so the chances follow any edit made in Wild held items.
         private DSPRE.ROMFiles.WildHeldItemOdds _heldItemOdds;
         public bool HasHeldItemOdds => _heldItemOdds != null;
-        public bool CanOpenWildHeldItems => _heldItemOdds != null && BetaEditors.Allows("WildHeldItemOddsView");
+        public bool CanOpenWildHeldItems => _heldItemOdds != null && Gates.Shows("WildHeldItemOddsView");
         public string Item1Odds => HeldItemOdds(common: true);
         public string Item2Odds => HeldItemOdds(common: false);
 

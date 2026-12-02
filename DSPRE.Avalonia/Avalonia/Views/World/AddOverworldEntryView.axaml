@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
         x:Class="DSPRE.Avalonia.Views.World.AddOverworldEntryView"
         x:DataType="vm:AddOverworldEntryViewModel"
@@ -24,12 +25,12 @@
     <Grid ColumnDefinitions="400,14,*">
     <StackPanel Grid.Column="0" Spacing="4">
       <controls:HelpTip Text="Needs the overworld sprites expansion patch and a free slot" HorizontalAlignment="Left"
-                        IsVisible="{Binding !IsHgEngine}"/>
+                        gating:Gate.Key="Vanilla.OverworldPatch"/>
       <controls:HelpTip Text="The new overworld gets the next free number" HorizontalAlignment="Left"
-                        IsVisible="{Binding IsHgEngine}"/>
+                        gating:Gate.Key="HgEngine.OverworldNumbering"/>
 
-      <TextBlock Text="Appearance ID (decimal or 0x hex)" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,6,0,0" IsVisible="{Binding !IsHgEngine}"/>
-      <TextBox Text="{Binding AppearanceIdText}" IsVisible="{Binding !IsHgEngine}"/>
+      <TextBlock Text="Appearance ID (decimal or 0x hex)" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,6,0,0" gating:Gate.Key="Vanilla.OverworldPatch"/>
+      <TextBox Text="{Binding AppearanceIdText}" gating:Gate.Key="Vanilla.OverworldPatch"/>
 
       <TextBlock Text="Image (optional, pick first)" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,6,0,0"/>
       <Grid ColumnDefinitions="*,4,*,4,Auto">

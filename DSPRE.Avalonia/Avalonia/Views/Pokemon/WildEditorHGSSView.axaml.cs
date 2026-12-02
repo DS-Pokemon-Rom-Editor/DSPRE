@@ -7,7 +7,6 @@ namespace DSPRE.Avalonia.Views.Pokemon
         public WildEditorHGSSView(WildEditorHGSSViewModel vm)
         {
             InitializeComponent();
-            SlotOddsButton.IsVisible = BetaEditors.Allows("EncounterSlotOddsView");
             DataContext = vm;
         }
     }

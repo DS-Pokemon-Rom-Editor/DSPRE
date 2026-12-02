@@ -361,7 +361,7 @@ namespace DSPRE.Avalonia.Views.Shell
                 if (layout == null || layout.IsHealthy || layout.TableBlockStart < 0) return;
 
                 // The fix is a beta editor, so a real fault switches it on.
-                BetaEditors.AllowBecauseNeeded("HgeRomReviewView");
+                Gates.AllowBecauseNeeded("HgeRomReviewView");
                 (_window.DataContext as MainWindowViewModel)?.RefreshHgEngineState();
 
                 await DialogHelper.ShowInfoAsync(

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Shell"
         xmlns:views="clr-namespace:DSPRE.Avalonia.Views.World"
         xmlns:shell="clr-namespace:DSPRE.Avalonia.Views.Shell"
@@ -44,47 +45,47 @@
                   ToolTip.Tip="The last patch or pull"/>
         <MenuItem Header="Make a release…" Click="ExportPatch_Click" IsEnabled="{Binding Changes.IsTracking}"/>
         <Separator/>
-        <MenuItem Header="hg-engine" x:Name="HgEngineMenu" IsEnabled="{Binding IsRomLoaded}">
+        <MenuItem Header="hg-engine" x:Name="HgEngineMenu" gating:Gate.Key="HgEngineMenu" IsEnabled="{Binding IsRomLoaded}">
           <MenuItem Header="Compile ROM" Click="CompileRom_Click" IsEnabled="{Binding CanCompileRom}"
                     ToolTip.Tip="{Binding HgEngineNote}"/>
-          <MenuItem Header="hg-engine settings" Click="HgEngineSettings_Click" IsEnabled="{Binding IsHgEngineLinked}"
+          <MenuItem Header="hg-engine settings" Click="HgEngineSettings_Click" gating:Gate.Key="HgEngineSettingsView" IsEnabled="{Binding IsHgEngineLinked}"
                     ToolTip.Tip="hg-engine build options"/>
-          <MenuItem Header="hg-engine hooks and byte replacements" Click="HgEngineHooks_Click" IsEnabled="{Binding IsHgEngineLinked}"
+          <MenuItem Header="hg-engine hooks and byte replacements" Click="HgEngineHooks_Click" gating:Gate.Key="HgEngineHooksView" IsEnabled="{Binding IsHgEngineLinked}"
                     ToolTip.Tip="What the checkout changes in code"/>
-          <MenuItem Header="hg-engine ROM review" Click="HgeRomReview_Click" IsVisible="{Binding Shown[HgeRomReviewView]}" IsEnabled="{Binding CanUseHgeRomReview}"
+          <MenuItem Header="hg-engine ROM review" Click="HgeRomReview_Click" gating:Gate.Key="HgeRomReviewView" IsEnabled="{Binding CanUseHgeRomReview}"
                     ToolTip.Tip="Check a built hg-engine ROM"/>
-          <MenuItem Header="Battle tests" Click="BattleTests_Click" IsVisible="{Binding HgeDevOn}" IsEnabled="{Binding IsHgEngineLinked}"
+          <MenuItem Header="Battle tests" Click="BattleTests_Click" gating:Gate.Key="BattleTestsView" IsEnabled="{Binding IsHgEngineLinked}"
                     ToolTip.Tip="hg-engine's battle test scenarios in data/battle_tests"/>
         </MenuItem>
-        <Separator/>
+        <Separator gating:Gate.Key="HgEngineMenu"/>
         <MenuItem Header="Close" Click="Close_Click"/>
       </MenuItem>
 
       <MenuItem Header="_Pokémon" x:Name="PokemonMenu" IsEnabled="{Binding IsRomLoaded}">
         <MenuItem Header="Pokémon editor"   Click="PokemonEditor_Click" IsEnabled="{Binding CanUsePokemonEditor}" ToolTip.Tip="{Binding HgeUnlinkedNote}"/>
-        <MenuItem Header="Form editor (hg-engine)" Click="HgEngineFormEditor_Click" IsVisible="{Binding Shown[HgEngineFormEditorView]}" IsEnabled="{Binding CanUseHgEngineFormEditor}"
+        <MenuItem Header="Form editor (hg-engine)" Click="HgEngineFormEditor_Click" gating:Gate.Key="HgEngineFormEditorView" IsEnabled="{Binding CanUseHgEngineFormEditor}"
                   ToolTip.Tip="Which forms each Pokémon has"/>
-        <MenuItem Header="Ability flags (hg-engine)" Click="AbilityFlags_Click" IsVisible="{Binding Shown[AbilityFlagsEditorView]}" IsEnabled="{Binding CanUseAbilityFlagsEditor}"
+        <MenuItem Header="Ability flags (hg-engine)" Click="AbilityFlags_Click" gating:Gate.Key="AbilityFlagsEditorView" IsEnabled="{Binding CanUseAbilityFlagsEditor}"
                   ToolTip.Tip="Mold Breaker, Trace and similar rules"/>
-        <MenuItem Header="Battle tables (hg-engine)" Click="HgEngineTables_Click" IsVisible="{Binding Shown[HgEngineTablesView]}" IsEnabled="{Binding Usable[HgEngineTablesView]}"
+        <MenuItem Header="Battle tables (hg-engine)" Click="HgEngineTables_Click" gating:Gate.Key="HgEngineTablesView" IsEnabled="{Binding Usable[HgEngineTablesView]}"
                   ToolTip.Tip="{Binding BlockedNote[HgEngineTablesView], TargetNullValue='Moon Ball, Camouflage, Secret Power, mints'}"/>
-        <MenuItem Header="Growth curves" Click="GrowthCurves_Click" IsVisible="{Binding Shown[GrowthCurveEditorView]}" IsEnabled="{Binding CanUseGrowthCurves}"
+        <MenuItem Header="Growth curves" Click="GrowthCurves_Click" gating:Gate.Key="GrowthCurveEditorView" IsEnabled="{Binding CanUseGrowthCurves}"
                   ToolTip.Tip="{Binding BlockedNote[GrowthCurveEditorView], TargetNullValue='The EXP each growth rate needs per level'}"/>
         <MenuItem Header="Pokédex lists" Click="PokedexLists_Click" IsEnabled="{Binding Usable[PokedexListsView]}"
                   ToolTip.Tip="{Binding BlockedNote[PokedexListsView], TargetNullValue='The regional Pokédex order and the Pokédex sort lists'}"/>
-        <MenuItem Header="Breeding items" Click="BreedingItems_Click" IsVisible="{Binding Shown[BreedingItemsView]}" IsEnabled="{Binding CanUseBreedingItems}"
+        <MenuItem Header="Breeding items" Click="BreedingItems_Click" gating:Gate.Key="BreedingItemsView" IsEnabled="{Binding CanUseBreedingItems}"
                   ToolTip.Tip="{Binding BlockedNote[BreedingItemsView], TargetNullValue='Babies that only hatch while a parent holds an incense'}"/>
-        <MenuItem Header="Follower talk" Click="FollowerTalk_Click" IsVisible="{Binding Shown[FollowerTalkEditorView]}" IsEnabled="{Binding Usable[FollowerTalkEditorView]}"
+        <MenuItem Header="Follower talk" Click="FollowerTalk_Click" gating:Gate.Key="FollowerTalkEditorView" IsEnabled="{Binding Usable[FollowerTalkEditorView]}"
                   ToolTip.Tip="{Binding BlockedNote[FollowerTalkEditorView], TargetNullValue='What followers say when talked to'}"/>
-        <MenuItem Header="Friendship changes" Click="FriendshipChanges_Click" IsVisible="{Binding Shown[FriendshipChangesView]}" IsEnabled="{Binding CanUseFriendship}"
+        <MenuItem Header="Friendship changes" Click="FriendshipChanges_Click" gating:Gate.Key="FriendshipChangesView" IsEnabled="{Binding CanUseFriendship}"
                   ToolTip.Tip="{Binding BlockedNote[FriendshipChangesView], TargetNullValue='How much friendship each event adds or takes'}"/>
         <Separator/>
         <MenuItem Header="Move data editor" Click="MoveDataEditor_Click" IsEnabled="{Binding CanUseMoveEditor}" ToolTip.Tip="{Binding HgeUnlinkedNote}"/>
-        <MenuItem Header="Move animations &amp; battle scripts" Click="BattleScriptEditor_Click" IsVisible="{Binding Shown[BattleScriptEditorView]}"
+        <MenuItem Header="Move animations &amp; battle scripts" Click="BattleScriptEditor_Click" gating:Gate.Key="BattleScriptEditorView"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Edit move animations and battle-effect scripts, with a live animation preview'}" IsEnabled="{Binding CanUseBattleScriptEditor}"/>
-        <MenuItem Header="Move backgrounds" Click="MoveBackgrounds_Click" IsVisible="{Binding Shown[MoveBackgroundEditorView]}" IsEnabled="{Binding CanUseMoveBackgrounds}"
+        <MenuItem Header="Move backgrounds" Click="MoveBackgrounds_Click" gating:Gate.Key="MoveBackgroundEditorView" IsEnabled="{Binding CanUseMoveBackgrounds}"
                   ToolTip.Tip="{Binding BlockedNote[MoveBackgroundEditorView], TargetNullValue='The full-screen backgrounds moves like Surf and Psychic draw'}"/>
-        <MenuItem Header="Type chart" Click="TypeChart_Click" IsVisible="{Binding Shown[TypeChartEditorView]}" IsEnabled="{Binding CanUseTypeChart}"
+        <MenuItem Header="Type chart" Click="TypeChart_Click" gating:Gate.Key="TypeChartEditorView" IsEnabled="{Binding CanUseTypeChart}"
                   ToolTip.Tip="{Binding BlockedNote[TypeChartEditorView], TargetNullValue='How well each type hits each other type'}"/>
         <MenuItem Header="TM / HM editor"   Click="TMEditor_Click" IsEnabled="{Binding Usable[TMEditorView]}" ToolTip.Tip="{Binding BlockedNote[TMEditorView]}"/>
         <MenuItem Header="Move tutors" Click="MoveTutors_Click" IsEnabled="{Binding CanUseMoveTutors}"
@@ -102,32 +103,32 @@
         <MenuItem Header="Starter Pokémon editor" Click="StarterEditor_Click" IsEnabled="{Binding CanUseStarterEditor}" ToolTip.Tip="{Binding HgeUnlinkedNote}"/>
         <Separator/>
         <MenuItem Header="Wild Pokémon editor"    Click="WildEditor_Click" IsEnabled="{Binding CanUseWildEditors}" ToolTip.Tip="{Binding HgeUnlinkedNote}"/>
-        <MenuItem Header="Encounter slot odds" Click="EncounterSlotOdds_Click" IsVisible="{Binding Shown[EncounterSlotOddsView]}" IsEnabled="{Binding CanUseSlotOdds}"
+        <MenuItem Header="Encounter slot odds" Click="EncounterSlotOdds_Click" gating:Gate.Key="EncounterSlotOddsView" IsEnabled="{Binding CanUseSlotOdds}"
                   ToolTip.Tip="{Binding BlockedNote[EncounterSlotOddsView], TargetNullValue='The chance of each wild encounter slot'}"/>
-        <MenuItem Header="Wild held items" Click="WildHeldItems_Click" IsVisible="{Binding Shown[WildHeldItemOddsView]}" IsEnabled="{Binding CanUseWildHeldItems}"
+        <MenuItem Header="Wild held items" Click="WildHeldItems_Click" gating:Gate.Key="WildHeldItemOddsView" IsEnabled="{Binding CanUseWildHeldItems}"
                   ToolTip.Tip="{Binding BlockedNote[WildHeldItemOddsView], TargetNullValue='How often wild Pokémon hold their common or rare item'}"/>
-        <MenuItem Header="Shiny odds" Click="ShinyOdds_Click" IsVisible="{Binding Shown[ShinyOddsView]}" IsEnabled="{Binding Usable[ShinyOddsView]}"
+        <MenuItem Header="Shiny odds" Click="ShinyOdds_Click" gating:Gate.Key="ShinyOddsView" IsEnabled="{Binding Usable[ShinyOddsView]}"
                   ToolTip.Tip="{Binding BlockedNote[ShinyOddsView], TargetNullValue='How often Pokémon are shiny'}"/>
         <MenuItem Header="Special encounters editor" Click="SpecialEncountersEditor_Click" IsEnabled="{Binding CanUseSpecialEncountersEditor}"
                   ToolTip.Tip="Headbutt, Safari, swarms and more"/>
-        <MenuItem Header="Bug Contest editor" Click="BugContestEditor_Click" IsVisible="{Binding Shown[BugContestEditorView]}" IsEnabled="{Binding Usable[BugContestEditorView]}"
+        <MenuItem Header="Bug Contest editor" Click="BugContestEditor_Click" gating:Gate.Key="BugContestEditorView" IsEnabled="{Binding Usable[BugContestEditorView]}"
                   ToolTip.Tip="{Binding BlockedNote[BugContestEditorView], TargetNullValue='Opponents and prizes'}"/>
-        <MenuItem Header="Wild Pokémon intro editor" Click="WildIntroEditor_Click" IsVisible="{Binding Shown[WildIntroEditorView]}" IsEnabled="{Binding CanUseWildIntroEditor}"
+        <MenuItem Header="Wild Pokémon intro editor" Click="WildIntroEditor_Click" gating:Gate.Key="WildIntroEditorView" IsEnabled="{Binding CanUseWildIntroEditor}"
                   ToolTip.Tip="{Binding BlockedNote[WildIntroEditorView], TargetNullValue='The intros and music of wild Pokémon battles'}"/>
       </MenuItem>
 
       <MenuItem Header="_Trainers" x:Name="TrainersMenu" IsEnabled="{Binding IsRomLoaded}">
         <MenuItem Header="Trainer editor"        Click="TrainerEditor_Click" IsEnabled="{Binding CanUseTrainerEditor}" ToolTip.Tip="{Binding HgeUnlinkedNote}"/>
-        <MenuItem Header="Trainer sprite editor" Click="TrainerSpriteEditor_Click" IsVisible="{Binding Shown[TrainerSpriteEditorView]}" IsEnabled="{Binding CanUseTrainerSpriteEditor}" ToolTip.Tip="{Binding BlockedNote[TrainerSpriteEditorView]}"/>
-        <MenuItem Header="Trainer back sprite editor" Click="TrainerBackSpriteEditor_Click" IsVisible="{Binding Shown[TrainerSpriteEditorView]}" IsEnabled="{Binding CanUseTrainerSpriteEditor}" ToolTip.Tip="{Binding BlockedNote[TrainerSpriteEditorView]}"/>
+        <MenuItem Header="Trainer sprite editor" Click="TrainerSpriteEditor_Click" IsEnabled="{Binding CanUseTrainerSpriteEditor}" ToolTip.Tip="{Binding BlockedNote[TrainerSpriteEditorView]}"/>
+        <MenuItem Header="Trainer back sprite editor" Click="TrainerBackSpriteEditor_Click" IsEnabled="{Binding CanUseTrainerSpriteEditor}" ToolTip.Tip="{Binding BlockedNote[TrainerSpriteEditorView]}"/>
         <Separator/>
         <MenuItem Header="Vs. Seeker rematch editor" Click="VsSeekerRematchEditor_Click" IsEnabled="{Binding CanUseVsSeekerRematchEditor}" IsVisible="{Binding IsDpOrPlatinum}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Rematch trainer for each trainer'}"/>
         <MenuItem Header="Pokégear rematch editor" Click="PokegearRematchEditor_Click" IsEnabled="{Binding CanUsePokegearRematchEditor}" IsVisible="{Binding !IsDpOrPlatinum}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Rematch trainer for each caller'}"/>
-        <MenuItem Header="Pokégear phone book" Click="PokegearPhoneBook_Click" IsVisible="{Binding Shown[PokegearPhoneBookView]}" IsEnabled="{Binding CanUsePokegearPhoneBook}"
+        <MenuItem Header="Pokégear phone book" Click="PokegearPhoneBook_Click" gating:Gate.Key="PokegearPhoneBookView" IsEnabled="{Binding CanUsePokegearPhoneBook}"
                   ToolTip.Tip="{Binding BlockedNote[PokegearPhoneBookView]}"/>
-        <MenuItem Header="VS intro editor" Click="VsIntroEditor_Click" IsVisible="{Binding Shown[VsIntroEditorView]}" IsEnabled="{Binding CanUseVsIntroEditor}"
+        <MenuItem Header="VS intro editor" Click="VsIntroEditor_Click" gating:Gate.Key="VsIntroEditorView" IsEnabled="{Binding CanUseVsIntroEditor}"
                   ToolTip.Tip="{Binding BlockedNote[VsIntroEditorView], TargetNullValue='The mugshots and music special trainer battles open with'}"/>
         <Separator/>
         <MenuItem Header="Trainer flag bulk editor" Click="TrainerFlagBulkEditor_Click" IsEnabled="{Binding CanUseTrainerFlagBulkEditor}"
@@ -142,9 +143,9 @@
       <MenuItem Header="_Items" x:Name="ItemsMenu" IsEnabled="{Binding IsRomLoaded}">
         <MenuItem Header="Item editor" Click="ItemEditor_Click" IsEnabled="{Binding CanUseItemEditor}"
                   ToolTip.Tip="Price, effects, description and icon"/>
-        <MenuItem Header="Mart editor" Click="MartEditor_Click" IsVisible="{Binding Shown[MartEditorView]}" IsEnabled="{Binding CanUseMartEditor}"
+        <MenuItem Header="Mart editor" Click="MartEditor_Click" gating:Gate.Key="MartEditorView" IsEnabled="{Binding CanUseMartEditor}"
                   ToolTip.Tip="{Binding MartEditorNote}"/>
-        <MenuItem Header="Berry data" Click="BerryData_Click" IsVisible="{Binding Shown[BerryDataEditorView]}" IsEnabled="{Binding CanUseBerryData}"
+        <MenuItem Header="Berry data" Click="BerryData_Click" gating:Gate.Key="BerryDataEditorView" IsEnabled="{Binding CanUseBerryData}"
                   ToolTip.Tip="{Binding BlockedNote[BerryDataEditorView], TargetNullValue='The size, firmness, growth and flavours of each berry'}"/>
         <MenuItem Header="Battle Point shop" Click="BpShop_Click" IsEnabled="{Binding CanUseBpShop}"
                   ToolTip.Tip="{Binding BlockedNote[BpShopEditorView], TargetNullValue='What the Battle Point exchange counters sell'}">
@@ -174,7 +175,7 @@
         <MenuItem Header="Script command database" Click="ScriptCommandDatabase_Click"
                   ToolTip.Tip="Commands, flags, variables and sounds"/>
         <Separator/>
-        <MenuItem Header="Font editor" Click="FontEditor_Click" IsVisible="{Binding Shown[FontEditorView]}" IsEnabled="{Binding CanUseFontEditor}"
+        <MenuItem Header="Font editor" Click="FontEditor_Click" gating:Gate.Key="FontEditorView" IsEnabled="{Binding CanUseFontEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='The letters this ROM writes with, and what a sentence looks like in them'}"/>
         <MenuItem Header="Character map manager" Click="CharMapManager_Click"/>
       </MenuItem>
@@ -190,8 +191,8 @@
         <MenuItem Header="Event editor"           Click="EventEditor_Click"/>
         <MenuItem Header="Fly / warp editor"      Click="FlyWarpEditor_Click" IsEnabled="{Binding Usable[FlyEditorView]}" ToolTip.Tip="{Binding BlockedNote[FlyEditorView]}"/>
         <MenuItem Header="Spawn point editor"     Click="SpawnEditor_Click" IsEnabled="{Binding Usable[SpawnEditorView]}" ToolTip.Tip="{Binding BlockedNote[SpawnEditorView]}"/>
-        <Separator IsVisible="{Binding BetaOn}"/>
-        <MenuItem Header="Distortion World"       Click="DistortionWorld_Click" IsVisible="{Binding Shown[DistortionWorldView]}" IsEnabled="{Binding CanUseDistortionWorld}"
+        <Separator gating:Gate.Key="DistortionWorldView"/>
+        <MenuItem Header="Distortion World"       Click="DistortionWorld_Click" gating:Gate.Key="DistortionWorldView" IsEnabled="{Binding CanUseDistortionWorld}"
                   ToolTip.Tip="Platinum's Distortion World"/>
         <Separator/>
         <MenuItem Header="Advanced header search" Click="HeaderSearch_Click"/>
@@ -199,7 +200,7 @@
 
       <MenuItem Header="_Graphics" x:Name="GraphicsMenu" IsEnabled="{Binding IsRomLoaded}" SubmenuOpened="GraphicsMenu_SubmenuOpened">
         <MenuItem Header="All graphics" Click="GraphicsBrowser_Click" IsEnabled="{Binding Usable[GraphicsBrowserView]}" ToolTip.Tip="{Binding BlockedNote[GraphicsBrowserView]}"/>
-        <MenuItem x:Name="ScreensMenu" Header="Screens" Click="Screens_Click" IsVisible="{Binding Shown[ScreensEditorView]}" IsEnabled="{Binding Usable[ScreensEditorView]}"
+        <MenuItem x:Name="ScreensMenu" Header="Screens" Click="Screens_Click" gating:Gate.Key="ScreensEditorView" IsEnabled="{Binding Usable[ScreensEditorView]}"
                   ToolTip.Tip="{Binding BlockedNote[ScreensEditorView], TargetNullValue='Game screens'}">
           <MenuItem Header="Battle screen" Tag="battle" Click="ScreensAt_Click"/>
           <MenuItem Header="HP bars" Tag="hpbar" Click="ScreensAt_Click"/>
@@ -219,39 +220,39 @@
           <MenuItem Header="Title screen" Tag="title" Click="ScreensAt_Click"/>
         </MenuItem>
         <MenuItem Header="All models and textures" Click="ModelBrowser_Click" IsEnabled="{Binding Usable[ModelBrowserView]}" ToolTip.Tip="{Binding BlockedNote[ModelBrowserView]}"/>
-        <Separator IsVisible="{Binding BetaOn}"/>
-        <MenuItem Header="Battle scenes" Click="BattleSceneBrowser_Click" IsVisible="{Binding Shown[BattleSceneBrowserView]}" IsEnabled="{Binding CanUseBattleSceneBrowser}" ToolTip.Tip="{Binding BlockedNote[BattleSceneBrowserView]}"/>
-        <MenuItem Header="Dungeon cut-in editor" Click="DungeonCutinEditor_Click" IsVisible="{Binding Shown[DungeonCutinEditorView]}" IsEnabled="{Binding CanUseDungeonCutinEditor}" ToolTip.Tip="{Binding DungeonCutinEditorNote}"/>
-        <MenuItem Header="Naming screen" Click="NamingScreenEditor_Click" IsVisible="{Binding Shown[TrainerSpriteEditorView]}" IsEnabled="{Binding CanUseNamingScreenEditor}"
+        <Separator/>
+        <MenuItem Header="Battle scenes" Click="BattleSceneBrowser_Click" gating:Gate.Key="BattleSceneBrowserView" IsEnabled="{Binding CanUseBattleSceneBrowser}" ToolTip.Tip="{Binding BlockedNote[BattleSceneBrowserView]}"/>
+        <MenuItem Header="Dungeon cut-in editor" Click="DungeonCutinEditor_Click" gating:Gate.Key="DungeonCutinEditorView" IsEnabled="{Binding CanUseDungeonCutinEditor}" ToolTip.Tip="{Binding DungeonCutinEditorNote}"/>
+        <MenuItem Header="Naming screen" Click="NamingScreenEditor_Click" IsEnabled="{Binding CanUseNamingScreenEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='The icons beside a name being typed: the player, rival, box and more'}"/>
-        <MenuItem Header="Game icon &amp; banner" Click="BannerEditor_Click" IsVisible="{Binding Shown[BannerEditorView]}" IsEnabled="{Binding CanUseBannerEditor}"
+        <MenuItem Header="Game icon &amp; banner" Click="BannerEditor_Click" gating:Gate.Key="BannerEditorView" IsEnabled="{Binding CanUseBannerEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Edit the 32×32 icon and menu titles shown in the DS system menu (ds-rom projects)'}"/>
         <Separator/>
         <MenuItem Header="Overworld editor" Click="OverworldEditor_Click" IsEnabled="{Binding Usable[BtxEditorView]}" ToolTip.Tip="{Binding BlockedNote[BtxEditorView]}"/>
         <MenuItem Header="Map &amp; building textures"   Click="NsbtxEditor_Click"/>
-        <Separator IsVisible="{Binding BetaOn}"/>
-        <MenuItem Header="Cell animations" Click="CellAnimations_Click" IsVisible="{Binding Shown[CellAnimationEditorView]}" IsEnabled="{Binding CanUseCellAnimations}"
+        <Separator gating:Gate.Key="CellAnimationEditorView"/>
+        <MenuItem Header="Cell animations" Click="CellAnimations_Click" gating:Gate.Key="CellAnimationEditorView" IsEnabled="{Binding CanUseCellAnimations}"
                   ToolTip.Tip="{Binding BlockedNote[CellAnimationEditorView]}"/>
-        <MenuItem Header="Particles" Click="Particles_Click" IsVisible="{Binding Shown[ParticleLibraryView]}" IsEnabled="{Binding CanUseParticles}"
+        <MenuItem Header="Particles" Click="Particles_Click" gating:Gate.Key="ParticleLibraryView" IsEnabled="{Binding CanUseParticles}"
                   ToolTip.Tip="{Binding BlockedNote[ParticleLibraryView]}"/>
-        <MenuItem Header="Ball capsules" Click="BallCapsules_Click" IsVisible="{Binding Shown[BallCapsuleEditorView]}" IsEnabled="{Binding CanUseBallCapsules}"
+        <MenuItem Header="Ball capsules" Click="BallCapsules_Click" gating:Gate.Key="BallCapsuleEditorView" IsEnabled="{Binding CanUseBallCapsules}"
                   ToolTip.Tip="{Binding BlockedNote[BallCapsuleEditorView]}"/>
-        <Separator IsVisible="{Binding BetaOn}"/>
-        <MenuItem Header="Picture to background" Click="TilesetBuilder_Click" IsVisible="{Binding Shown[TilesetBuilderView]}"
+        <Separator gating:Gate.Key="TilesetBuilderView"/>
+        <MenuItem Header="Picture to background" Click="TilesetBuilder_Click" gating:Gate.Key="TilesetBuilderView"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Turn a PNG into the colours, tiles and arrangement a background is drawn from'}" IsEnabled="{Binding CanUseTilesetBuilder}"/>
       </MenuItem>
 
-      <MenuItem Header="_Audio" x:Name="AudioMenu" IsEnabled="{Binding IsRomLoaded}" IsVisible="{Binding BetaOn}">
-        <MenuItem Header="Audio editor" Click="AudioEditor_Click" IsVisible="{Binding Shown[AudioEditorView]}" IsEnabled="{Binding CanUseAudioEditor}" ToolTip.Tip="{Binding BlockedNote[AudioEditorView]}"/>
+      <MenuItem Header="_Audio" x:Name="AudioMenu" IsEnabled="{Binding IsRomLoaded}" gating:Gate.Key="AudioEditorView">
+        <MenuItem Header="Audio editor" Click="AudioEditor_Click" gating:Gate.Key="AudioEditorView" IsEnabled="{Binding CanUseAudioEditor}" ToolTip.Tip="{Binding BlockedNote[AudioEditorView]}"/>
       </MenuItem>
 
       <MenuItem Header="_Tools" x:Name="ToolsMenu">
         <MenuItem Header="Go to… (Ctrl+P)" Click="CommandPalette_Click" InputGesture="Ctrl+P" IsEnabled="{Binding IsRomLoaded}"
                   ToolTip.Tip="Jump to any editor by name"/>
         <Separator/>
-        <MenuItem Header="Validation and where used" Click="ProjectChecks_Click" IsVisible="{Binding Shown[ProjectChecksView]}" IsEnabled="{Binding CanUseProjectChecks}"
+        <MenuItem Header="Validation and where used" Click="ProjectChecks_Click" gating:Gate.Key="ProjectChecksView" IsEnabled="{Binding CanUseProjectChecks}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Scan headers for broken references, and look up which headers use a matrix/event/script/…'}"/>
-        <Separator IsVisible="{Binding BetaOn}"/>
+        <Separator gating:Gate.Key="ProjectChecksView"/>
         <MenuItem Header="ROM patch toolbox" Click="PatchToolbox_Click" IsEnabled="{Binding Usable[PatchToolboxView]}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='ARM9 expansion, matrix/header/trainer-name expansion, dynamic cameras, script-command repoint, item standardization and other ROM patches'}"/>
         <MenuItem Header="Overlay editor" Click="OverlayEditor_Click" IsEnabled="{Binding Usable[OverlayEditorView]}" ToolTip.Tip="{Binding BlockedNote[OverlayEditorView]}"/>

@@ -44,6 +44,7 @@
     <Using Include="DSPRE.Graphics" />
     <Using Include="DSPRE.Screens" />
     <Using Include="DSPRE.Sound" />
+    <Using Include="DSPRE.Avalonia.Gating" />
     <Using Include="DSPRE.Avalonia.ViewModels.Audio" />
     <Using Include="DSPRE.Avalonia.ViewModels.Battle" />
     <Using Include="DSPRE.Avalonia.ViewModels.Controls" />

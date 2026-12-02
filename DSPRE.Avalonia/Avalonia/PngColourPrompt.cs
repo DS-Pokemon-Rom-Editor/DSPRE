@@ -176,7 +176,14 @@ namespace DSPRE.Avalonia
                 string trouble = GraphicAssets.AddPngColours(archive, check);
                 if (trouble != null) return trouble;
             }
-            return GraphicAssets.ImportPng(archive, index, path, out note, palette, paletteBank);
+            string error = GraphicAssets.ImportPng(archive, index, path, out note, palette, paletteBank);
+            note = WithScreensHint(note);
+            return error;
         }
+
+        public static string WithScreensHint(string note) =>
+            note == GraphicAssets.RepeatedTilesNote && Gates.CanOpen("ScreensEditorView")
+                ? note + " Import the picture in the Screens editor to rebuild the whole background."
+                : note;
     }
 }

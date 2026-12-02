@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
         xmlns:gl="clr-namespace:DSPRE.Avalonia.Gl"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         x:Class="DSPRE.Avalonia.Views.World.MapEditorView"
         x:DataType="vm:MapEditorViewModel">
 
@@ -28,7 +29,7 @@
           <controls:FusionAutoCompleteBox x:Name="MapPicker" Width="110" ItemsSource="{Binding HeaderMapNames}" SelectedIndex="{Binding SelectedHeaderMapIndex}" IsVisible="{Binding IsHeaderView}"
                     ToolTip.Tip="Follows the building or square picked"/>
           <Button controls:EditorToolbar.Slot="Extra" Content="Screenshot" controls:Icon.Key="cameraIcon" Click="Screenshot_Click"/>
-          <Button controls:EditorToolbar.Slot="Extra" Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" IsVisible="{Binding ShowBetaFeatures}"
+          <Button controls:EditorToolbar.Slot="Extra" Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" gating:Gate.Key="Beta.AnimatedPreview"
                   ToolTip.Tip="Plays the map with moving water"/>
           <Button x:Name="EditModelButton" Content="Modify map model" controls:Icon.Key="pencil" Click="EditModel_Click" IsEnabled="{Binding CanEditModel}"
                   ToolTip.Tip="Build, edit or import the model"/>
@@ -77,7 +78,7 @@
           <CheckBox Content="Textured" IsChecked="{Binding ShowTextures}" VerticalAlignment="Center"
                     ToolTip.Tip="Off: one flat colour per material"/>
           <CheckBox Content="Tile grid" IsChecked="{Binding ShowTileGrid}" VerticalAlignment="Center"/>
-          <CheckBox Content="Gizmos" IsChecked="False" VerticalAlignment="Center" IsVisible="{Binding ShowBetaFeatures}"
+          <CheckBox Content="Gizmos" IsChecked="False" VerticalAlignment="Center" gating:Gate.Key="Beta.TileBoundaries"
                     IsCheckedChanged="Gizmos_Toggled"
                     ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
           <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" IsEnabled="{Binding IsStitchedView}" VerticalAlignment="Center"

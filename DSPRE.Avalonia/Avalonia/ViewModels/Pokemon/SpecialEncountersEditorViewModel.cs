@@ -171,11 +171,15 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 PendingNote = "Not in this game";
             }
             // A linked checkout's src/swarms.c is edited directly.
-            if ((dppt || (hgss && (!headbuttOnly || DSPRE.HgEngine.HgEngineProject.IsActive))) && BetaEditors.Enabled)
+            bool liveTables = dppt || (hgss && (!headbuttOnly || DSPRE.HgEngine.HgEngineProject.IsActive));
+            if (liveTables && Gates.Shows("Beta.Swarms"))
             {
                 SwarmsVM = new SwarmsViewModel();
                 SwarmsVM.PropertyChanged += OnChildChanged;
                 ShowSwarms = true;
+            }
+            if (liveTables && Gates.Shows("Beta.Roamers"))
+            {
                 RoamersVM = new RoamersViewModel();
                 RoamersVM.PropertyChanged += OnChildChanged;
                 ShowRoamers = true;

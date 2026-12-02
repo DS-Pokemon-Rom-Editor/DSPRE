@@ -22,8 +22,8 @@ namespace DSPRE.Graphics
         }
 
         /// <summary>Pulls one entry apart into its numbers and its colours, or says why it cannot be.</summary>
-        /// <param name="source">Where to read the archive from, for a caller holding the ROM's own bytes
-        /// rather than the unpacked copy.</param>
+        /// <param name="source">Where to read the archive from, for a caller holding the ROM's bytes
+        /// instead of the unpacked copy.</param>
         /// <param name="paletteIndex">The colours to use, for a caller that knows which file the game pairs with
         /// this drawing; otherwise they are found from the archive's layout.</param>
         public static Indexed ReadIndexed(Archive a, int index, out string whynot, bool shiny = false,
@@ -320,6 +320,9 @@ namespace DSPRE.Graphics
         public static string ImportPng(Archive a, int index, string path)
             => ImportPng(a, index, path, out _);
 
+        public const string RepeatedTilesNote =
+            "This background repeats some tiles, and the picture paints the copies differently, so some places show the wrong pixels.";
+
         /// <param name="note">What the caller should tell somebody afterwards, when there is something
         /// worth saying: a background that shares its tiles changes in more places than were painted.</param>
         public static string ImportPng(Archive a, int index, string path, out string note, int paletteIndex = -1, int paletteBank = -1)
@@ -432,8 +435,7 @@ namespace DSPRE.Graphics
             if (why != null) return why;
             // A shared tile shows the same pixels everywhere, so a picture that paints its copies differently can't fit.
             if (fought > 0)
-                note = "This background repeats some tiles, and the picture paints the copies differently, so some places show the wrong pixels."
-                     + (BetaEditors.Allows("ScreensEditorView") ? " Import the picture in the Screens editor to rebuild the whole background." : "");
+                note = RepeatedTilesNote;
             else if (shared > 0)
                 note = "Some of these tiles also show in other places, so those places changed too.";
             return null;
@@ -465,7 +467,7 @@ namespace DSPRE.Graphics
                 return null;
             }
 
-            // Some of these are compressed: edit the decompressed file and compress it again, as the game reads it.
+            // Some of these are compressed: edit the decompressed file and compress it again for the game.
             byte marker = SqueezeMarker(storedRaw);
             byte[] stored = marker != 0 ? Unsqueeze(storedRaw) : storedRaw;
             if (marker == 0x11)

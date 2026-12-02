@@ -117,16 +117,16 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         private static TutorialPage BetaPage()
         {
             List<string> areas = new List<string>();
-            foreach (KeyValuePair<string, int> a in BetaEditors.CountByArea()) areas.Add($"{a.Value} in {a.Key}");
+            foreach (KeyValuePair<string, int> a in Gates.BetaEditors.CountByWhere()) areas.Add($"{a.Value} in {a.Key}");
 
             List<string> features = new List<string>();
-            foreach (BetaEditors.BetaFeature f in BetaEditors.Features) features.Add($"• {f.Name} ({f.Where}).");
+            foreach (HiddenElement.Entry f in Gates.BetaFeatures.Entries.Values) features.Add($"• {f.Name} ({f.Where}).");
 
             return new TutorialPage
             {
                 Title = "You are running the unfinished editors",
                 Body =
-                    $"DSPRE was started with beta features on, so {BetaEditors.Count} editors that "
+                    $"DSPRE was started with beta features on, so {Gates.BetaEditors.Count} editors that "
                     + "are normally hidden are available to you: " + string.Join(", ", areas)
                     + ".\n\n"
                     + "These parts of finished editors are switched on too:\n"
@@ -141,7 +141,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
 
         private static TutorialPage[] BuildPages()
         {
-            if (!BetaEditors.Enabled) return StandardPages;
+            if (!Gates.Beta) return StandardPages;
             List<TutorialPage> pages = new List<TutorialPage>(StandardPages);
             pages.Insert(1, BetaPage());
             return pages.ToArray();
@@ -200,7 +200,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         }
 
         /// <summary>Reminds the user which mode they started in after the page is gone.</summary>
-        public string WindowTitle => BetaEditors.Enabled
+        public string WindowTitle => Gates.Beta
             ? "Welcome to DSPRE (beta features on)"
             : "Welcome to DSPRE";
     }

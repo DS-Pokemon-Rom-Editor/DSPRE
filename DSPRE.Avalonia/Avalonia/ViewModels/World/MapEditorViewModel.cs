@@ -42,9 +42,6 @@ namespace DSPRE.Avalonia.ViewModels.World
     /// <summary>Edits map permissions, buildings and models, one map or a whole header.</summary>
     public partial class MapEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, ISupportsUndo, IDetachable
     {
-        /// <summary>Walking, the animated preview and drag gizmos are unfinished, so beta only.</summary>
-        public bool ShowBetaFeatures => BetaEditors.Enabled;
-
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string n = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));

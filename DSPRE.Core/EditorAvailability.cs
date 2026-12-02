@@ -23,8 +23,6 @@ namespace DSPRE
             Source,
             /// <summary>Closed: hg-engine builds this data itself and overwrites it.</summary>
             Closed,
-            /// <summary>Only a linked hg-engine checkout has it, whatever the ROM.</summary>
-            LinkedOnly,
         }
 
         private sealed class Rule
@@ -32,7 +30,6 @@ namespace DSPRE
             public string Title;
             public HgEngine Hge;
             public bool NeedsRom = true;
-            public string Beta;
             public Func<string> Unsupported;
             /// <summary>Why a Closed editor stays closed on hg-engine, when the general reason isn't it.</summary>
             public string HgeReason;
@@ -184,7 +181,7 @@ namespace DSPRE
                 Unsupported = Unless(() => ROMFiles.SummaryScreenLayout.SupportsCurrentRom,
                                      "The Summary screen editor works on English Platinum, HeartGold and SoulSilver."),
             },
-            ["NamingScreenEditor"] = new Rule { Title = "The Naming screen editor", Hge = HgEngine.NeedsLink, Beta = "TrainerSpriteEditorView" },
+            ["NamingScreenEditor"] = new Rule { Title = "The Naming screen editor", Hge = HgEngine.NeedsLink },
             ["ParticleEditorView"] = new Rule { Title = "The Particle editor", Hge = HgEngine.NeedsLink, BuiltArchives = new[] { DirNames.WazaParticle } },
             ["ParticleLibraryView"] = new Rule { Title = "Particles", Hge = HgEngine.NeedsLink },
             ["BallCapsuleEditorView"] = new Rule { Title = "Ball capsules", Hge = HgEngine.NeedsLink },
@@ -219,18 +216,7 @@ namespace DSPRE
             ["FontEditorView"] = new Rule { Title = "The Font editor", Hge = HgEngine.NeedsLink, NeedsRom = false, BuiltArchives = new[] { DirNames.Fonts } },
             ["BattleSceneBrowserView"] = new Rule { Title = "The battle scenes list", Hge = HgEngine.NeedsLink, NeedsRom = false },
 
-            ["HgEngineFormEditorView"] = new Rule { Title = "The Form editor", Hge = HgEngine.LinkedOnly },
-            ["AbilityFlagsEditorView"] = new Rule { Title = "Ability flags", Hge = HgEngine.LinkedOnly },
-            ["HgEngineTablesView"] = new Rule { Title = "Battle tables", Hge = HgEngine.LinkedOnly },
             ["MoveBackgroundEditorView"] = new Rule { Title = "Move backgrounds", Hge = HgEngine.Source },
-            ["HgEngineSettingsView"] = new Rule { Title = "hg-engine settings", Hge = HgEngine.LinkedOnly },
-            ["HgEngineHooksView"] = new Rule { Title = "hg-engine hooks and byte replacements", Hge = HgEngine.LinkedOnly },
-            ["BattleTestsView"] = new Rule { Title = "Battle tests", Hge = HgEngine.LinkedOnly },
-            ["HgeRomReviewView"] = new Rule
-            {
-                Title = "hg-engine ROM review",
-                Unsupported = Unless(() => IsHGE, "This review reads hg-engine's own archives, and this ROM isn't an hg-engine build."),
-            },
             ["DistortionWorldView"] = new Rule
             {
                 Title = "The Distortion World editor",
@@ -247,7 +233,7 @@ namespace DSPRE
         {
             Rules.TryGetValue(editor, out Rule rule);
             if ((rule?.NeedsRom ?? true) && !RomOpen) return NoRom;
-            if (rule == null) return BetaEditors.WhyNot(editor);
+            if (rule == null) return null;
 
             string title = rule.Title;
             switch (rule.Hge)
@@ -260,22 +246,17 @@ namespace DSPRE
                 case HgEngine.Closed when IsHGE:
                     return rule.HgeReason != null ? $"{title} is disabled for hg-engine ROMs: {rule.HgeReason}"
                         : $"{title} is disabled for hg-engine ROMs: hg-engine manages this data itself and would overwrite any changes made here on its next build.";
-                case HgEngine.LinkedOnly when !HgEngineProject.IsActive:
-                    return $"{title} needs an hg-engine folder project ({LinkHint}).";
             }
 
             if (rule.Unsupported?.Invoke() is string unsupported) return unsupported;
-            if (BetaEditors.WhyNot(rule.Beta ?? editor) is string beta) return beta;
             foreach (DirNames dir in rule.BuiltArchives)
                 if (HgEngineOwnedFiles.RefusalFor(dir) is string built) return $"{title} isn't available for this project. {built}";
             return null;
         }
 
-        public static bool Allows(string editor) => WhyNot(editor) == null;
-
-        /// <summary>The editor's name for a message title.</summary>
+        /// <summary>The editor's name for a message title, or its key when no rule names it.</summary>
         public static string TitleOf(string editor) =>
-            !Rules.TryGetValue(editor, out Rule rule) ? BetaEditors.Named(editor)
+            !Rules.TryGetValue(editor, out Rule rule) ? editor
             : rule.Title.StartsWith("The ", StringComparison.Ordinal) ? rule.Title.Substring(4) : rule.Title;
     }
 }

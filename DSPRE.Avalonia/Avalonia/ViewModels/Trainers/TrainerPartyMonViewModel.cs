@@ -223,10 +223,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         private bool _abilityEnabled;
         public bool AbilityEnabled { get => _abilityEnabled; set => Set(ref _abilityEnabled, value); }
 
-        // hg-engine-only advanced-field visibility, driven by the trainer-level TRAINER_DATA_TYPE_*
-        // checkboxes (TrainerEditorViewModel). false for every vanilla (non-hg-engine) trainer.
-        private bool _hgeAdvancedVisible;
-        public bool HgeAdvancedVisible { get => _hgeAdvancedVisible; set => Set(ref _hgeAdvancedVisible, value); }
+        // An hg-engine field is editable while its TRAINER_DATA_TYPE_* box is ticked.
         private bool _hgeExplicitAbilityEnabled;
         public bool HgeExplicitAbilityEnabled { get => _hgeExplicitAbilityEnabled; set => Set(ref _hgeExplicitAbilityEnabled, value); }
         private bool _hgeBallEnabled;
@@ -274,7 +271,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         private decimal _formId;
         public decimal FormId { get => _formId; set { if (Set(ref _formId, value)) { if (HgEngineProject.IsActive) RebuildAbilities(); OnPropertyChanged(nameof(FormIndex)); UpdateIcon(); Touch(); } } }
 
-        // ── Forms, by name where the game names them ────────────────────────────────
+        // ── Form names, where the game has them ─────────────────────────────────────
         public ObservableCollection<string> FormNames { get; } = new ObservableCollection<string>();
         /// <summary>The species has forms to pick from; for the rest the form box stays off.</summary>
         public bool HasForms => FormNames.Count > 1;

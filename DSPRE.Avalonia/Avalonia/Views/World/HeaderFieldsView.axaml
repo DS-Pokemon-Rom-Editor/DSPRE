@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         xmlns:vc="clr-namespace:DSPRE.Avalonia.Views.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
@@ -107,7 +108,7 @@
             <TextBlock Classes="fieldlabel" Text="Battle background" world:HeaderFieldCopy.Key="BattleBackground"/>
             <StackPanel Orientation="Horizontal" Spacing="6">
               <controls:IdNameSelector Width="260" Maximum="{Binding BattleBackgroundMax}" Value="{Binding BattleBackground}" Names="{Binding BattleBackgroundNames}"/>
-              <Button x:Name="OpenBattleSceneryButton" Content="Open" controls:Icon.Key="OpenLink" Click="OpenBattleScenery_Click" Padding="8,2"
+              <Button gating:Gate.Key="BattleSceneBrowserView" Content="Open" controls:Icon.Key="OpenLink" Click="OpenBattleScenery_Click" Padding="8,2"
                       ToolTip.Tip="Scenery and where it's used"/>
             </StackPanel>
           </StackPanel>

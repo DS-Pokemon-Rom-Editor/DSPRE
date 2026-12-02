@@ -16,9 +16,8 @@ namespace DSPRE.AvaloniaShell
         {
             PreferWslGpu();
             UnsyncXWaylandSwaps();
-            BetaEditors.ReadFrom(args);
+            Gates.ReadSwitches(args);
             DSPRE.Avalonia.ProjectWindows.ReadFrom(args);
-            DSPRE.HgEngine.HgEngineDev.ReadFrom(args);
 
             // Velopack hooks (install/update/uninstall) must run before any UI is created.
             // Cross-platform: Windows installer packages and Linux AppImages alike.

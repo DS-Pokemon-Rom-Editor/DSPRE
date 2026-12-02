@@ -35,8 +35,6 @@ namespace DSPRE
         public static void Loaded()
         {
             ProjectSourceWatcher.Start();
-            // Whatever the last ROM needed switching on, this one has to earn for itself.
-            BetaEditors.ForgetWhatWasNeeded();
         }
     }
 }

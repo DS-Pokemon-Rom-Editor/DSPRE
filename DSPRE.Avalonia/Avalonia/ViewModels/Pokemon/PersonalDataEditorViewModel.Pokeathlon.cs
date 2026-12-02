@@ -26,7 +26,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         private int _athlonSpecies;
         private byte[][] _athlon, _athlonLoaded;
 
-        public bool ShowPokeathlon => RomInfo.GameFamily == GameFamilies.HGSS && !HgEngineProject.IsActive && BetaEditors.Enabled;
+        public bool ShowPokeathlon => RomInfo.GameFamily == GameFamilies.HGSS && !HgEngineProject.IsActive && Gates.Shows("Beta.PokeathlonStats");
         public bool PokeathlonEditable => ShowPokeathlon && _athlonWhyNot == null && _athlon != null && _athlon.Length > 0;
         public string PokeathlonNote => !ShowPokeathlon ? "" : _athlonWhyNot ?? (_athlon == null || _athlon.Length == 0 ? "This Pokémon has no Pokéathlon stats." : "");
         public bool HasPokeathlonNote => PokeathlonNote.Length > 0;

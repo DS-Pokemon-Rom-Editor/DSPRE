@@ -236,7 +236,6 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         {
             foreach (TrainerPartyMonViewModel mon in Party)
             {
-                mon.HgeAdvancedVisible = IsHgeActive;
                 mon.HgeExplicitAbilityEnabled = HgeAbilityFlagChecked;
                 mon.HgeBallEnabled = HgeBallFlagChecked;
                 mon.HgeIvEvEnabled = HgeIvEvFlagChecked;

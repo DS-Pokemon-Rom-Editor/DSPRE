@@ -13,8 +13,8 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         public string Name { get; init; }
         public string Keywords { get; init; } = "";   // extra search terms
 
-        // The BetaEditors key, or null.
-        public string Beta { get; init; }
+        // The Gates key, or null.
+        public string Gate { get; init; }
         // Listed only while this says so, or always when null.
         public Func<bool> Shown { get; init; }
         public Action Run { get; init; }

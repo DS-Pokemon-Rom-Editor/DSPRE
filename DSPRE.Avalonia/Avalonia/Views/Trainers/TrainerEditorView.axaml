@@ -1,6 +1,7 @@
 <Window MinWidth="900" MinHeight="600" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Trainers"
         xmlns:views="clr-namespace:DSPRE.Avalonia.Views.Trainers"
         xmlns:data="clr-namespace:DSPRE.Avalonia.Data"
@@ -25,7 +26,7 @@
             <Button Content="Add" controls:Icon.Key="addIcon" Click="AddTrainer_Click" ToolTip.Tip="New trainer after the last"/>
             <Button Content="Remove last" controls:Icon.Key="deleteIcon" Click="RemoveTrainer_Click" ToolTip.Tip="Only when nothing uses it"/>
             <Button Content="Search…" controls:Icon.Key="lens"        Click="Search_Click"/>
-            <Button controls:EditorToolbar.Slot="Import" Content="Import" controls:Icon.Key="import" IsVisible="{Binding !IsHgeActive}">
+            <Button controls:EditorToolbar.Slot="Import" Content="Import" controls:Icon.Key="import" gating:Gate.Key="Vanilla.TrainerFiles">
               <Button.Flyout>
                 <MenuFlyout>
                   <MenuItem Header="Trainer…" Click="ImportTrainer_Click" ToolTip.Tip=".trf into this slot"/>
@@ -34,7 +35,7 @@
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
-            <Button controls:EditorToolbar.Slot="Export" Content="Export" controls:Icon.Key="export" IsVisible="{Binding !IsHgeActive}">
+            <Button controls:EditorToolbar.Slot="Export" Content="Export" controls:Icon.Key="export" gating:Gate.Key="Vanilla.TrainerFiles">
               <Button.Flyout>
                 <MenuFlyout>
                   <MenuItem Header="Trainer…" Click="ExportTrainer_Click" ToolTip.Tip="Properties and party as .trf"/>
@@ -94,17 +95,17 @@
               </Grid>
 
               <WrapPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" ItemSpacing="12" LineSpacing="4" Margin="0,4,8,0">
-                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !IsHgeActive}">
+                <StackPanel Orientation="Horizontal" Spacing="4" gating:Gate.Key="Vanilla.TrainerBattleType">
                   <TextBlock Text="Battle type" VerticalAlignment="Center"/>
                   <controls:IdNameSelector Value="{Binding BattleTypeValue}" Width="200" Maximum="4294967295"
                                            Names="{Binding BattleTypeNames}" Keys="{Binding BattleTypeKeys}"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsHgeActive}">
+                <StackPanel Orientation="Horizontal" Spacing="4" gating:Gate.Key="HgEngine.TrainerBattleType">
                   <TextBlock Text="Battle type" VerticalAlignment="Center"/>
                   <ComboBox Width="180" ItemsSource="{Binding BattleTypeOptions}" SelectedIndex="{Binding BattleTypeIndex}"/>
                 </StackPanel>
-                <CheckBox Content="Custom moves"  IsChecked="{Binding ChooseMoves}" IsVisible="{Binding !IsHgeActive}"/>
-                <CheckBox Content="Held items"    IsChecked="{Binding ChooseItems}" IsVisible="{Binding !IsHgeActive}"/>
+                <CheckBox Content="Custom moves"  IsChecked="{Binding ChooseMoves}" gating:Gate.Key="Vanilla.TrainerPartyFlags"/>
+                <CheckBox Content="Held items"    IsChecked="{Binding ChooseItems}" gating:Gate.Key="Vanilla.TrainerPartyFlags"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <TextBlock Text="Party size" VerticalAlignment="Center"/>
                   <NumericUpDown Width="90" Minimum="{Binding PartyCountMinimum}" Maximum="6" Increment="1" Value="{Binding PartyCount}"/>
@@ -126,7 +127,7 @@
           </GroupBox>
 
           <!-- hg-engine trainer data types from include/trainer_data.h; each one gates its party fields. -->
-          <GroupBox Header="Trainer data type" IsVisible="{Binding IsHgeActive}">
+          <GroupBox Header="Trainer data type" gating:Gate.Key="HgEngine.TrainerDataType">
             <ItemsControl ItemsSource="{Binding TrainerDataTypeFlags}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
@@ -154,7 +155,7 @@
           <GroupBox Header="AI flags">
             <DockPanel>
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="AI notes" controls:Icon.Key="OpenLink" Click="AiNotes_Click"
-                    IsVisible="{Binding !IsHgeActive}" ToolTip.Tip="Lhea's notes on Gen 4 AI"/>
+                    gating:Gate.Key="Vanilla.AiNotes" ToolTip.Tip="Lhea's notes on Gen 4 AI"/>
             <ItemsControl ItemsSource="{Binding AiFlags}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
@@ -364,7 +365,7 @@
                       </StackPanel>
 
                       <Expander Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Header="Advanced"
-                                IsVisible="{Binding HgeAdvancedVisible}" Margin="0,4,0,0" IsExpanded="False">
+                                gating:Gate.Key="HgEngine.TrainerPartyAdvanced" Margin="0,4,0,0" IsExpanded="False">
                         <StackPanel Spacing="6" Margin="0,4,0,0">
                           <WrapPanel>
                             <StackPanel Width="180" Margin="0,0,6,0" IsEnabled="{Binding HgeExplicitAbilityEnabled}">

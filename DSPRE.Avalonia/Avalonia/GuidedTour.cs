@@ -99,7 +99,7 @@ namespace DSPRE.Avalonia
             };
 
             // Beta editors are hidden from the menus when off, so the menu steps only name them when on.
-            bool beta = BetaEditors.Enabled;
+            bool beta = Gates.Beta;
 
             _steps = new List<Step>
             {
@@ -252,12 +252,12 @@ namespace DSPRE.Avalonia
         private static string BetaSummary()
         {
             List<string> areas = new List<string>();
-            foreach (KeyValuePair<string, int> a in BetaEditors.CountByArea()) areas.Add($"{a.Value} in {a.Key}");
+            foreach (KeyValuePair<string, int> a in Gates.BetaEditors.CountByWhere()) areas.Add($"{a.Value} in {a.Key}");
 
             List<string> features = new List<string>();
-            foreach (BetaEditors.BetaFeature f in BetaEditors.Features) features.Add(f.Name);
+            foreach (HiddenElement.Entry f in Gates.BetaFeatures.Entries.Values) features.Add(f.Name);
 
-            return $"{BetaEditors.Count} unfinished editors are on: " + string.Join(", ", areas) + ".\n\n"
+            return $"{Gates.BetaEditors.Count} unfinished editors are on: " + string.Join(", ", areas) + ".\n\n"
                  + "These parts of finished editors are unfinished too: "
                  + string.Join(", ", features).ToLowerInvariant() + ".\n\n"
                  + "They can break a project, so back up first, and when you report a problem, say whether you "

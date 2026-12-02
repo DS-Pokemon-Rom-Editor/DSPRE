@@ -6,7 +6,7 @@
 - [Editors](#editors)
 - [Agreed rules](#agreed-rules)
 - [Code patches](#code-patches)
-- [Beta editors](#beta-editors)
+- [Hidden editors and features](#hidden-editors-and-features)
 - [Tests](#tests)
 - [ROM projects](#rom-projects)
 - [Graphics](#graphics)
@@ -236,7 +236,7 @@ types from `DSPRE.Core`.
 
 ```mermaid
 flowchart LR
-    Open["Menu, Ctrl+P or another editor"] --> Launcher["AvaloniaEditorLauncher<br/>EditorAvailability, BetaEditors"]
+    Open["Menu, Ctrl+P or another editor"] --> Launcher["AvaloniaEditorLauncher<br/>EditorAvailability, Gates"]
     Launcher --> Host["EditorHostWindow<br/>ShowManaged()"]
     Host --> View["View (.axaml)"]
     View <-->|bindings| VM["View model"]
@@ -370,7 +370,7 @@ public static void OpenMyEditor()
 }
 ```
 
-Windows open with `ShowManaged()`, which places them, registers them with `OpenEditors` and asks the beta gate; a
+Windows open with `ShowManaged()`, which places them, registers them with `OpenEditors` and asks `Gates`; a
 plain `Show()` skips all three. One-table editors use `OpenTableEditor(...)`. A `Window` editor calls
 `EditorWindowChrome.Attach(window, vm)`. An editor that only ever has one window uses
 `BringForward<TView, TModel>(goTo)`. A slow first open goes through `OpenBehindCardAsync`, with only the file work
@@ -387,7 +387,7 @@ await OpenBehindCardAsync("Opening Audio Editor…", "Reading the cries, music a
 
 ### Menu
 
-In `MainWindowView.axaml` the menu item binds `IsVisible` to `Shown[MyEditorView]`, `IsEnabled` to
+In `MainWindowView.axaml` the menu item sets `gating:Gate.Key="MyEditorView"`, binds `IsEnabled` to
 `Usable[MyEditorView]` and `ToolTip.Tip` to `BlockedNote[MyEditorView]`. The editor also gets a command in
 `AvaloniaEditorLauncher.BuildCommands`, for Ctrl+P, and a tour in `EditorTours.<Folder>.cs`.
 
@@ -656,10 +656,34 @@ Each block starts with a 32-byte header: marker, version, length. `Reserved`, `P
 `SyntheticOverlaySpace` find room. A table that grows has one class with `MoveToExpansion()`, like
 `SwarmTable.MoveToExpansion`.
 
-## Beta editors
+## Hidden editors and features
 
-Beta editors are listed by window class in `DSPRE.Core/BetaEditors.cs`. They're off unless the app starts with
-`--beta`, and always on in Debug builds. The UI doesn't mention the switch.
+`DSPRE.Avalonia/Avalonia/Gating` decides what is hidden. Each list holds keys and one condition:
+
+| List | Hidden unless |
+|---|---|
+| `BetaEditors`, `BetaFeatures` | DSPRE starts with `--beta` (always on in Debug builds) |
+| `HgEngineEditors`, `HgEngineFeatures` | an hg-engine folder is open |
+| `VanillaFeatures` | no hg-engine folder is open |
+| `HgEngineBuildEditors` | the ROM is an hg-engine build |
+| `HgEngineDevEditors` | DSPRE starts with `--hge-dev` |
+
+A key in several lists is hidden if any of them hides it. Menus and views set `gating:Gate.Key`, code asks
+`Gates.Shows(key)`, and the launcher refuses a hidden editor. The UI doesn't mention the switches.
+
+- Editor keys are the window class, like `TrainerEditorView`. Feature keys start with `Beta.`, `HgEngine.` or
+  `Vanilla.`. Debug builds log a `Gate.Key` or Ctrl+P `Gate` that no list holds.
+- A new list derives from `HiddenEditors` or `HiddenFeatures`, fills `Entries` with `Build(key, name, where)`,
+  takes a `Condition` from `Condition.cs` (add one there if none fits) and goes in `Gates.All`.
+- `Name` is used in the "isn't available" message; `Where` groups the counts on the beta welcome page.
+- A hidden editor's Ctrl+P entry sets `Gate = "key"` in `BuildCommands`, or it shows in Ctrl+P.
+- `Gates` hides; `EditorAvailability` greys out an editor the ROM can't use. `Gates.WhyNot` and `Gates.CanOpen`
+  ask both.
+- Never put `Gate.Key` and an `IsVisible` binding on the same control. To combine a key with something else, bind
+  `Shown[key]` in a MultiBinding.
+- Call `Gates.Refresh()` when a condition changes outside a ROM load.
+- `Gates.AllowBecauseNeeded(key)` shows a beta editor a warning names as the fix, until the next ROM loads. Call
+  `Gates.Refresh()` after.
 
 ## Tests
 

@@ -56,7 +56,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         public int PhoneEntry => CurrentRowIndex >= 0 &&
             _phoneEntryByTrainer.TryGetValue(Rows[CurrentRowIndex].BaseTrainerId, out int entry) ? entry : -1;
 
-        public bool HasPhoneEntry => PhoneEntry >= 0 && BetaEditors.Allows("PokegearPhoneBookView");
+        public bool HasPhoneEntry => PhoneEntry >= 0 && Gates.Shows("PokegearPhoneBookView");
 
         protected override void RowChanged()
         {

@@ -28,7 +28,8 @@ namespace DSPRE.Avalonia
         {
             ProcessStartInfo start = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false };
             start.ArgumentList.Add(path);
-            if (BetaEditors.Enabled) start.ArgumentList.Add("--beta");
+            if (Gates.Beta) start.ArgumentList.Add("--beta");
+            if (Gates.HgeDev) start.ArgumentList.Add("--hge-dev");
             Process.Start(start);
         }
 

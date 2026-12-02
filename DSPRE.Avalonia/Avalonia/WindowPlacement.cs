@@ -11,15 +11,14 @@ namespace DSPRE.Avalonia
     {
         public static void ShowManaged(this Window w)
         {
-            // Every editor window opens through here, whether from a menu, the command palette, or a
-            // button inside another editor, so this is the one place a beta editor has to be stopped.
+            // Every editor window opens through here, so hidden editors are stopped here.
             // A hosted editor is known by its view, since every host window shares one class.
             string editorName = w is EditorHostWindow { Content: Control hosted } ? hosted.GetType().Name : w?.GetType().Name;
-            if (w != null && !BetaEditors.Allows(editorName))
+            if (w != null && !Gates.Shows(editorName))
             {
-                string why = BetaEditors.WhyNot(editorName);
-                AppLogger.Info("Beta editor not opened: " + editorName);
-                _ = DialogHelper.ShowInfoAsync(why, "Not available yet");
+                string why = Gates.WhyHidden(editorName);
+                AppLogger.Info("Hidden editor not opened: " + editorName);
+                _ = DialogHelper.ShowInfoAsync(why, "Not available");
                 return;
             }
 
