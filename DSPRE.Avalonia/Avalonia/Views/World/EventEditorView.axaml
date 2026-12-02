@@ -260,7 +260,6 @@
 
                   <StackPanel Spacing="3" IsVisible="{Binding OwScriptSectionVisible}">
                     <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0" ToolTip.Tip="From item or trainer unless Standard"/>
-                    <controls:FusionAutoCompleteBox ItemsSource="{Binding AvailableScripts}" SelectedIndex="{Binding OwScriptIndex}" IsVisible="{Binding !OwScriptHasCommonInfo}" IsEnabled="{Binding OwScriptEnabled}" HorizontalAlignment="Stretch"/>
                     <TextBlock Text="No such script"
                                FontSize="10" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" IsVisible="{Binding OwScriptGenericWarningVisible}"/>
                     <Border IsVisible="{Binding OwScriptHasCommonInfo}" Background="{DynamicResource Editor.PanelBg}"
@@ -275,7 +274,7 @@
                       </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,Auto">
-                      <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding OwScript}" IsEnabled="{Binding OwScriptEnabled}"/>
+                      <controls:IdNameSelector Grid.Column="0" Value="{Binding OwScript}" Names="{Binding AvailableScripts}" Keys="{Binding AvailableScriptKeys}" IsEnabled="{Binding OwScriptEnabled}"/>
                       <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToOwScript_Click"
                               ToolTip.Tip="Follows common scripts to their file"/>
                     </Grid>
@@ -367,7 +366,6 @@
                     <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Value="{Binding YMatrix}"/>
                   </Grid>
                   <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0"/>
-                  <controls:FusionAutoCompleteBox ItemsSource="{Binding AvailableScripts}" SelectedIndex="{Binding TrScriptIndex}" IsVisible="{Binding !TrScriptHasCommonInfo}" HorizontalAlignment="Stretch"/>
                   <TextBlock Text="No such script"
                              FontSize="10" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" IsVisible="{Binding TrScriptGenericWarningVisible}"/>
                   <Border IsVisible="{Binding TrScriptHasCommonInfo}" Background="{DynamicResource Editor.PanelBg}"
@@ -382,7 +380,7 @@
                     </Grid>
                   </Border>
                   <Grid ColumnDefinitions="*,Auto">
-                    <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding TrScript}"/>
+                    <controls:IdNameSelector Grid.Column="0" Value="{Binding TrScript}" Names="{Binding AvailableScripts}" Keys="{Binding AvailableScriptKeys}"/>
                     <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToTrScript_Click"
                             ToolTip.Tip="Follows common scripts to their file"/>
                   </Grid>
@@ -462,7 +460,6 @@
                   </StackPanel>
                   <StackPanel Spacing="3" IsVisible="{Binding SpScriptFieldsVisible}">
                     <TextBlock Text="Script" FontWeight="Bold" Margin="0,4,0,0"/>
-                    <controls:FusionAutoCompleteBox ItemsSource="{Binding AvailableScripts}" SelectedIndex="{Binding SpScriptIndex}" IsVisible="{Binding !SpScriptHasCommonInfo}" HorizontalAlignment="Stretch"/>
                     <TextBlock Text="No such script"
                                FontSize="10" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" IsVisible="{Binding SpScriptGenericWarningVisible}"/>
                     <Border IsVisible="{Binding SpScriptHasCommonInfo}" Background="{DynamicResource Editor.PanelBg}"
@@ -477,7 +474,7 @@
                       </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,Auto">
-                      <NumericUpDown Grid.Column="0" Minimum="0" Maximum="65535" Value="{Binding SpScript}"/>
+                      <controls:IdNameSelector Grid.Column="0" Value="{Binding SpScript}" Names="{Binding AvailableScripts}" Keys="{Binding AvailableScriptKeys}"/>
                       <Button Grid.Column="1" Content="Go to script" controls:Icon.Key="goto" Margin="4,0,0,0" Click="GoToSpScript_Click"
                               ToolTip.Tip="Follows common scripts to their file"/>
                     </Grid>

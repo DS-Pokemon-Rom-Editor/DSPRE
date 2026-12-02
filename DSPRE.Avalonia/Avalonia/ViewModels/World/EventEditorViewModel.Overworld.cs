@@ -352,6 +352,15 @@ namespace DSPRE.Avalonia.ViewModels.World
             AppEvents.EventFileSaved -= OnSavedElsewhere;
             AppEvents.MapSaved -= OnMapSavedElsewhere;
             _spritesSaved?.Dispose();
+            _scriptsSaved?.Dispose();
+            AppEvents.ScriptSourceSaved -= OnScriptSourceSaved;
+        }
+
+        // Script names come from the Rotom source, which may be written after the list.
+        private void OnScriptSourceSaved(object sender, string path)
+        {
+            if (path != null && !ProjectPaths.Same(path, RotomScriptHeaders.PathFor(_pairedScriptFileId))) return;
+            AppMessages.PostToUi(() => PopulateAvailableScripts(_pairedScriptFileId), background: true);
         }
 
         private bool _itemsStandardized;

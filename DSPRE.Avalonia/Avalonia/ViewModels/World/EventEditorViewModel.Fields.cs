@@ -167,11 +167,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public IReadOnlyList<string> SpawnableTypeNames => DSPRE.Resources.PokeDatabase.EventEditor.Spawnables.TypesArray;
         public IReadOnlyList<string> SpawnableDirectionNames => DSPRE.Resources.PokeDatabase.EventEditor.Spawnables.OrientationsArray;
 
-        public int SpScriptIndex
-        {
-            get => IndexOfAvailableScript(_spScript);
-            set { if (value >= 0 && value < _availableScriptIds.Count) SpScript = _availableScriptIds[value]; }
-        }
+        private int SpScriptIndex => IndexOfAvailableScript(_spScript);
         public bool SpScriptIndexOutOfRange => _spawn != null && SpScriptIndex < 0;
 
         // A hidden-item spawnable runs 8000 plus an entry's script, so it picks the entry.
@@ -250,11 +246,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
             }
         }
-        public int OwScriptIndex
-        {
-            get => IndexOfAvailableScript(_owScript);
-            set { if (value >= 0 && value < _availableScriptIds.Count) OwScript = _availableScriptIds[value]; }
-        }
+        private int OwScriptIndex => IndexOfAvailableScript(_owScript);
         public bool OwScriptIndexOutOfRange => _ow != null && OwScriptIndex < 0;
 
         public string OwScriptCommonInfo
@@ -285,10 +277,19 @@ namespace DSPRE.Avalonia.ViewModels.World
         public bool SpScriptHasCommonInfo => !string.IsNullOrEmpty(SpScriptCommonInfo);
         public bool SpScriptGenericWarningVisible => SpScriptIndexOutOfRange && !SpScriptHasCommonInfo;
 
+        /// <summary>Opens (file, script) in the host's Scripts tab; false when it can't.</summary>
+        public Func<int, int, bool> OpenScriptHere { get; set; }
+
         /// <summary>Opens the Script editor on the script, or on a common script in its file.</summary>
         public void GoToScript(int scriptNumber)
         {
             if (scriptNumber == EventFile.NoScript) { StatusText = "This event has no script."; return; }
+            bool common = CommonScriptId.Resolve(RomInfo.GameFamily, scriptNumber).Kind == CommonScriptId.Kind.Resolved;
+            if (!common && _pairedScriptFileId >= 0 && OpenScriptHere?.Invoke(_pairedScriptFileId, scriptNumber) == true)
+            {
+                StatusText = $"Opened script {scriptNumber} in the Scripts tab.";
+                return;
+            }
             StatusText = AvaloniaEditorLauncher.GoToScript(scriptNumber, () => _pairedScriptFileId);
         }
 
@@ -448,11 +449,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
             }
         }
-        public int TrScriptIndex
-        {
-            get => IndexOfAvailableScript(_trScript);
-            set { if (value >= 0 && value < _availableScriptIds.Count) TrScript = _availableScriptIds[value]; }
-        }
+        private int TrScriptIndex => IndexOfAvailableScript(_trScript);
         public bool TrScriptIndexOutOfRange => _trig != null && TrScriptIndex < 0;
         public decimal TrWidth { get => _trW; set { if (Set(ref _trW, value)) { OnPropertyChanged(nameof(TrNeverFires)); if (!_suppress && _trig != null) { _trig.WidthX = (ushort)value; Dirty(); RefreshMarkers(); } } } }
         public decimal TrHeight { get => _trH; set { if (Set(ref _trH, value)) { OnPropertyChanged(nameof(TrNeverFires)); if (!_suppress && _trig != null) { _trig.HeightY = (ushort)value; Dirty(); RefreshMarkers(); } } } }

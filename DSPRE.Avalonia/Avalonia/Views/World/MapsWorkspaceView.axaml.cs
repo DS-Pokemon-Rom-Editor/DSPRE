@@ -159,6 +159,13 @@ namespace DSPRE.Avalonia.Views.World
                 _wiringDone = true;
                 owner.Activated += (_, _) => vm.ReloadLocationNames();
                 vm.OpenInTab = ShowTab;
+                EventVM.OpenScriptHere = OpenScriptInTab;
+                ScriptsVM.OpenResultElsewhere = (file, line, column, length) =>
+                {
+                    if (file == (int)vm.ScriptFileId) return false;
+                    AvaloniaEditorLauncher.OpenScriptEditorAt(file, line, column, length);
+                    return true;
+                };
                 vm.LinkedEditsWouldMove = id => TabsLeavingEdits(id).GetEnumerator().MoveNext();
                 vm.ConfirmLinkedTabsAsync = async id =>
                 {
@@ -166,21 +173,7 @@ namespace DSPRE.Avalonia.Views.World
                         if (!await RecordSwitchGuard.ConfirmLeaveAsync(editor, owner, what)) return false;
                     return true;
                 };
-                vm.PropertyChanged += (_, e) =>
-                {
-                    if (_settingUp) return;
-                    switch (e.PropertyName)
-                    {
-                        case nameof(HeaderEditorViewModel.EventFileId): RetargetEvents(); break;
-                        case nameof(HeaderEditorViewModel.MatrixId): RetargetMatrix(); break;
-                        case nameof(HeaderEditorViewModel.AreaDataId): RetargetAreaData(); break;
-                        case nameof(HeaderEditorViewModel.ScriptFileId): RetargetScripts(); break;
-                        case nameof(HeaderEditorViewModel.LevelScriptId): RetargetLevelScripts(); break;
-                        case nameof(HeaderEditorViewModel.TextArchiveId): RetargetText(); break;
-                        case nameof(HeaderEditorViewModel.WildPokemon): RetargetEncounters(); break;
-                        case nameof(HeaderEditorViewModel.CurrentHeaderId): MapVM.HeaderId = vm.CurrentHeaderId; MatrixVM.FocusHeader = vm.CurrentHeaderId; break;
-                    }
-                };
+                vm.PropertyChanged += (_, e) => { if (!_settingUp) Retarget(vm, e.PropertyName); };
             }
 
             // Every tab follows the header's linked file; reset on each ROM load so an equal id still reloads.
@@ -481,6 +474,28 @@ namespace DSPRE.Avalonia.Views.World
             foreach (object item in MapTabs.Items)
                 if (item is TabItem t && global::Avalonia.Automation.AutomationProperties.GetName(t) == name) return t;
             return null;
+        }
+
+        private void Retarget(HeaderEditorViewModel vm, string property)
+        {
+            switch (property)
+            {
+                case nameof(HeaderEditorViewModel.EventFileId): RetargetEvents(); break;
+                case nameof(HeaderEditorViewModel.MatrixId): RetargetMatrix(); break;
+                case nameof(HeaderEditorViewModel.AreaDataId): RetargetAreaData(); break;
+                case nameof(HeaderEditorViewModel.ScriptFileId): RetargetScripts(); break;
+                case nameof(HeaderEditorViewModel.LevelScriptId): RetargetLevelScripts(); break;
+                case nameof(HeaderEditorViewModel.TextArchiveId): RetargetText(); break;
+                case nameof(HeaderEditorViewModel.WildPokemon): RetargetEncounters(); break;
+                case nameof(HeaderEditorViewModel.CurrentHeaderId): MapVM.HeaderId = vm.CurrentHeaderId; MatrixVM.FocusHeader = vm.CurrentHeaderId; break;
+            }
+        }
+
+        private bool OpenScriptInTab(int file, int number)
+        {
+            if (!ScriptsVM.IsShowingScriptFile(file) || !ShowTab("Scripts")) return false;
+            _ = ScriptsEmbed.JumpToScriptAsync(number);
+            return true;
         }
 
         /// <summary>Selects a tab by name. The header's Open buttons and the file chips land here.</summary>

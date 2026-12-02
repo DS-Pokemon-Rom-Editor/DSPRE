@@ -164,9 +164,11 @@ namespace DSPRE.Avalonia.ViewModels.World
             AppEvents.EventFileSaved += OnSavedElsewhere;
             AppEvents.MapSaved += OnMapSavedElsewhere;
             _spritesSaved = AppEvents.WhenSaved(() => { UpdateOwSpritePreview(); RefreshMarkers(); }, DirNames.OWSprites);
+            _scriptsSaved = AppEvents.WhenSaved(() => PopulateAvailableScripts(_pairedScriptFileId), DirNames.Scripts);
+            AppEvents.ScriptSourceSaved += OnScriptSourceSaved;
         }
 
-        private readonly IDisposable _spritesSaved;
+        private readonly IDisposable _spritesSaved, _scriptsSaved;
 
         private void OnMapSavedElsewhere(object sender, int mapIndex)
         {

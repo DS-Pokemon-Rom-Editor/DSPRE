@@ -145,7 +145,14 @@ namespace DSPRE.Avalonia.Views.Text
             JumpToLine(entry.Line);
         }
 
-        /// <summary>Places the caret at the start of a line and scrolls it into view.</summary>
+        /// <summary>Scrolls to a script's entry in the open file.</summary>
+        public async System.Threading.Tasks.Task JumpToScriptAsync(int number)
+        {
+            if (VM == null) return;
+            int? line = await VM.ResolveScriptEntryLineAsync(number);
+            if (line != null) JumpToLine(line.Value);
+        }
+
         private void JumpToLine(int line)
         {
             if (line > RotomEditor.Document.LineCount) return;

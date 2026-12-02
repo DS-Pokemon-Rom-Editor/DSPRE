@@ -699,6 +699,7 @@ it before anything is written.
 
 Rotom owns the project's command database in `.rotom/command_database/`. DSPRE reads it through
 `RotomTool.ProjectDatabaseFile()` and leaves changing it, and regenerating script sources, to Rotom.
+`RotomScriptHeaders` reads script, function and action headers from the sources; `ScriptNames` maps numbers to names.
 
 ### Track changes
 

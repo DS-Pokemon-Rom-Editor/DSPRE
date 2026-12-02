@@ -118,6 +118,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 RotomTool.Result decompiled = await RotomTool.RunAsync("decompile");
                 RotomTool.SetAsideHgEngineOwnedSources();
                 RefreshScriptList();
+                AppEvents.RaiseScriptSourceSaved(this, null);
                 // One file rotom can't read must not cost every other script; its binary stays as it is.
                 if (!decompiled.Success)
                 {

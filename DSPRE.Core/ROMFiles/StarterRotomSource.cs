@@ -44,21 +44,14 @@ namespace DSPRE.ROMFiles
         public static bool IsAvailable =>
             RomInfo.HasRotomProject && Directory.Exists(SourceDir());
 
-        private static string SourceDir() =>
-            string.IsNullOrEmpty(RomInfo.WorkDir)
-                ? null : Path.Combine(RomInfo.DspreDir, "expanded", "scripts");
+        private static string SourceDir() => RotomScriptHeaders.SourceDir();
 
-        public static string PathFor(int fileId) =>
-            Path.Combine(SourceDir() ?? "", fileId.ToString("D4") + ".rotom");
+        public static string PathFor(int fileId) => RotomScriptHeaders.PathFor(fileId);
 
         // GivePokemon <species>, <level>, <item>, <result>
         private static readonly Regex Give = new Regex(
             @"^\s*GivePokemon\s+([^,]+?)\s*,\s*([^,]+?)\s*,\s*([^,]+?)\s*,",
             RegexOptions.Compiled);
-
-        // script script_13 #13:  /  action action_4 #4:
-        private static readonly Regex Container = new Regex(
-            @"^\s*(?:script|function|action)\s+(\S+?)\s*(?:#(\d+))?\s*:", RegexOptions.Compiled);
 
         private static readonly Regex Starter = new Regex(
             @"^\s*GetPlayerStarterSpecies\s+(\S+)\s*$", RegexOptions.Compiled);
@@ -98,7 +91,7 @@ namespace DSPRE.ROMFiles
                 int inContainer = 0;
                 for (int i = 0; i < lines.Length; i++)
                 {
-                    System.Text.RegularExpressions.Match header = Container.Match(lines[i]);
+                    System.Text.RegularExpressions.Match header = RotomScriptHeaders.Header.Match(lines[i]);
                     if (header.Success)
                     {
                         container = header.Groups[1].Value;
@@ -338,7 +331,7 @@ namespace DSPRE.ROMFiles
             {
                 foreach (string line in File.ReadAllLines(path))
                 {
-                    System.Text.RegularExpressions.Match m = Container.Match(line);
+                    System.Text.RegularExpressions.Match m = RotomScriptHeaders.Header.Match(line);
                     if (m.Success) names.Add(m.Groups[1].Value);
                 }
             }

@@ -323,6 +323,7 @@ namespace DSPRE
             foreach ((int id, DateTime time) in TextArchiveTimes())
                 if (!archivesBefore.TryGetValue(id, out DateTime before) || before != time)
                     DSPRE.ROMFiles.TextArchive.RaiseSaved(Compiler, id);
+            if (result.Success) AppEvents.RaiseArchiveMemberSaved(RomInfo.DirNames.Scripts);
             if (!result.Success && string.IsNullOrWhiteSpace(result.Stdout))
             {
                 Result plain = await RunAsync("compile").ConfigureAwait(false);

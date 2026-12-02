@@ -210,6 +210,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         public ObservableCollection<string> AvailableScripts { get; } = new ObservableCollection<string>();
         private readonly List<uint> _availableScriptIds = new List<uint>();
+        public List<int> AvailableScriptKeys { get; private set; } = new List<int>();
 
         private int _pairedScriptFileId = -1;
         private void PopulateAvailableScripts(int scriptFileId)
@@ -224,14 +225,17 @@ namespace DSPRE.Avalonia.ViewModels.World
                 try
                 {
                     ScriptFile scriptFile = new ScriptFile(scriptFileId);
+                    Dictionary<int, string> names = RotomScriptHeaders.ScriptNames(scriptFileId);
                     foreach (ScriptCommandContainer container in scriptFile.AllScripts)
                     {
                         _availableScriptIds.Add(container.ManualUserID);
-                        AvailableScripts.Add($"Script {container.ManualUserID} ({Plural.Of(container.Commands?.Count ?? 0, "command")})");
+                        AvailableScripts.Add(names.TryGetValue((int)container.ManualUserID, out string name) ? name : $"Script {container.ManualUserID}");
                     }
                 }
                 catch (Exception ex) { AppLogger.Error("PopulateAvailableScripts: " + ex.Message); }
             }
+            AvailableScriptKeys = _availableScriptIds.Select(id => (int)id).ToList();
+            OnPropertyChanged(nameof(AvailableScriptKeys));
             OnPropertyChanged(nameof(TrScriptIndex)); OnPropertyChanged(nameof(TrScriptIndexOutOfRange)); OnPropertyChanged(nameof(TrScriptCommonInfo)); OnPropertyChanged(nameof(TrScriptHasCommonInfo)); OnPropertyChanged(nameof(TrScriptCommonName)); OnPropertyChanged(nameof(TrScriptGenericWarningVisible));
             OnPropertyChanged(nameof(SpScriptIndex)); OnPropertyChanged(nameof(SpScriptIndexOutOfRange)); OnPropertyChanged(nameof(SpScriptCommonInfo)); OnPropertyChanged(nameof(SpScriptHasCommonInfo)); OnPropertyChanged(nameof(SpScriptCommonName)); OnPropertyChanged(nameof(SpScriptGenericWarningVisible)); RaiseSpHidden();
             OnPropertyChanged(nameof(OwScriptIndex)); OnPropertyChanged(nameof(OwScriptIndexOutOfRange));
