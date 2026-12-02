@@ -7,10 +7,10 @@ namespace DSPRE.Avalonia
             Add("PokemonEditorView", "Pokémon editor",
                 S("name:SpeciesBar", "Pokémon", "Pick by number or name. The buttons play or open its cry."),
                 S("tab:Personal data", "Personal data", "Base stats, EV yields, types, abilities and held items."),
-                S("tab:Other", "Other", "Catch rate, EXP, friendship, gender, growth, egg groups and hatching."),
+                S("tab:Other", "Other", "Catch rate, EXP, gender, egg groups and the rest of its data."),
                 S("tab:TM/HM", "TMs and HMs", "Which TMs and HMs it can learn."),
                 S("tab:Pokéathlon", "Pokéathlon", "Its star ranges for each Pokéathlon stat."),
-                S("tab:hg-engine", "Extra data", "Hidden ability, baby form, regional number, icon colours and follower."),
+                S("tab:hg-engine", "Extra data", "hg-engine's extra data, like its hidden ability and follower."),
                 S("tab:Learnset", "Learnset", "The moves it learns by level. Bulk edit all changes many Pokémon."),
                 S("tab:Evolutions", "Evolutions", "What it evolves into, and how."),
                 S("tab:Sprites", "Sprites", "Battle sprites and colours. Import, export or paint them."),
@@ -26,7 +26,7 @@ namespace DSPRE.Avalonia
                 S("name:DescriptionBox", "Description", "The in-game description."),
                 S("name:ContestBox", "Contests", "Contest condition and appeal."),
                 S("name:FlagsBox", "Flags", "Contact, Protect, Magic Coat, Snatch and copying."),
-                S("name:AbilityBox", "Ability based", "Iron Fist and Soundproof lists. A patch can make them longer."),
+                S("name:AbilityBox", "Ability lists", "The moves Iron Fist and Soundproof affect. A patch makes room for more."),
                 S("toolbar", "Animation and script", "Open the move's animation or its battle script."),
                 S("toolbar", "Spreadsheets", "Export or import every move as CSV."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
@@ -39,7 +39,7 @@ namespace DSPRE.Avalonia
                 S("name:ScriptButtons", "Commands", "Add a command, or look one up in the guide."),
                 S("name:PreviewPanel", "Preview", "Preview the move you are editing."),
                 S("name:EditParticlesButton", "Particles", "The move's particle files."),
-                S("name:SceneOptions", "Scene", "Edit the preview's parameters: user, weather, backdrop and message box."),
+                S("name:SceneOptions", "Scene", "Set the weather, backdrop and who attacks in the preview."),
                 S("name:PlaybackBar", "Playback", "Space plays, Left and Right step a frame, Home and End jump."),
                 S("name:Timeline", "Timeline", "Every command over time. Drag a bar's end to change its length."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
@@ -53,7 +53,7 @@ namespace DSPRE.Avalonia
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("TmHmBulkEditorView", "TM/HM bulk editor",
-                S("name:ByPokemonButton", "Two ways to work", "By Pokémon, or by one TM or HM and who learns it."),
+                S("name:ByPokemonButton", "By Pokémon or by TM", "Edit one Pokémon's TMs, or one TM's Pokémon."),
                 S("name:SpeciesTree", "Pokémon", "By evolution family. Tick a family to tick its members."),
                 S("name:MachinePanel", "TMs and HMs", "Set a TM or HM for every ticked Pokémon. A filled box means only some."),
                 S("name:SyncUnionButton", "Families", "Share TMs and HMs across a family, or copy one Pokémon's to others."),
@@ -74,7 +74,7 @@ namespace DSPRE.Avalonia
                 S("name:MonPanel", "Adding Pokémon", "Pick one under the list, then add, replace or delete."),
                 S("name:MovePanel", "Egg moves", "The moves this Pokémon passes on."),
                 S("name:BulkPanel", "Bulk changes", "Swap or remove a move in every Pokémon."),
-                S("toolbar", "Space left", "How full the table is. Over the limit isn't saved."),
+                S("toolbar", "Space left", "How full the table is. Anything over the limit won't save."),
                 S("toolbar", "Spreadsheets", "Export or import the table as CSV."),
                 S(null, "Shortcuts", "Enter searches. Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -87,9 +87,9 @@ namespace DSPRE.Avalonia
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("StarterEditorView", "Starter Pokémon editor",
-                S("name:StarterGrid", "Starters", "Also updates the selection scene, rival team and text."),
+                S("name:StarterGrid", "Starters", "The three starters. Changing one also updates the rival's team and the text."),
                 S("name:StarterGrid", "Item and level", "Their item and level, where the game allows it."),
-                S("name:CommandBar", "Script", "The give-Pokémon command treated as the starter."),
+                S("name:CommandBar", "Script", "The script command that gives the starter."),
                 S("toolbar", "Linked editors", "Ctrl+click a Pokémon or item to edit it in its editor."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -153,7 +153,7 @@ namespace DSPRE.Avalonia
 
             Add("FollowerTalkEditorView", "Follower talk",
                 S("tab:Places", "Places", "Each place has 30 slots, plus 70 general ones shared by all."),
-                S("tab:Places", "Which slot plays", "The game plays the first slot down the list whose chance and conditions pass."),
+                S("tab:Places", "Which slot plays", "The game goes down the list and plays the first slot that passes."),
                 S("tab:Reactions", "Reactions", "A reaction runs up to five steps, then can ask or give something."),
                 S("tab:Movements", "Movements", "A movement turns, shuffles or hops the follower frame by frame."),
                 S("tab:Species groups", "Species groups", "Slots can ask for a group of species."),
@@ -161,15 +161,15 @@ namespace DSPRE.Avalonia
             Add("FriendshipChangesView", "Friendship changes",
                 S("name:FriendshipRows", "Friendship changes", "Each event's change at low, middle and high friendship."),
                 S("name:FriendshipRows", "Unused events", "Greyed rows are never triggered."),
-                S(null, "Too much of a gain", "A note warns when a gain could wrap into a loss."),
+                S(null, "Big gains", "A note warns when a gain is so big it wraps around into a loss."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("TypeChartEditorView", "Type chart",
                 S("name:ChartScroll", "Chart", "Attacking types down the side, defending types across."),
                 S("name:ChartScroll", "Changing a matchup", "Click a cell to step through the effects. Arrows and Enter work too."),
-                S("name:EditPanel", "Details", "The effect or a custom multiplier, and the Foresight box."),
+                S("name:EditPanel", "Details", "Set the effect, or type your own multiplier."),
                 S("name:ChartScroll", "Rows and columns", "Click a type icon to list all its matchups."),
-                S("toolbar", "Room", "How many matchups are used. Make room adds space."),
+                S("toolbar", "Space", "How many matchups are used. Make room adds space."),
                 S("toolbar", "Before saving", "Problems in red must be fixed first."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -195,7 +195,7 @@ namespace DSPRE.Avalonia
 
             Add("HgEngineFormEditorView", "Form editor",
                 S("name:SpeciesBar", "Pokémon", "A base Pokémon and its alternate forms."),
-                S("name:FormList", "Forms", "Each form's species entry, whether it reverts, and its Mega item or move."),
+                S("name:FormList", "Forms", "Each form, and the Mega item or move that triggers it."),
                 S("name:AddSlotButton", "Adding forms", "Add or remove a form. Its data is in the Pokémon editor."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -216,7 +216,7 @@ namespace DSPRE.Avalonia
                 S("tab:Regional dex>name:RegionalButtons", "Changing it", "Add, remove or move entries."),
                 S("tab:Sort lists>name:SortListChoices", "Sort lists", "Each way the Pokédex can sort."),
                 S("toolbar", "Rebuilding", "Rebuilds every sort list from the current data."),
-                S(null, "Size change", "A new regional Pokédex size offers the matching patch."),
+                S(null, "Size change", "Changing the regional Pokédex size offers the patch it needs."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
         }
     }

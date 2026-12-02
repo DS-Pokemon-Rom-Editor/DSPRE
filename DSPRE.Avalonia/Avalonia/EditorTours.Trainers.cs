@@ -8,7 +8,7 @@ namespace DSPRE.Avalonia
                 S("tab:Trainers>name:TrainerList", "Trainers", "Every trainer in the game."),
                 S("tab:Trainers>name:PartyBox", "Party", "Species, level, moves and item. The DV sets IVs and nature."),
                 S("tab:Trainers>name:PartyBox", "Linked editors", "Ctrl+click a species, move or item to edit it in its editor."),
-                S("tab:Trainers>name:TrainerToolbar", "Tools", "Search, or export and import a trainer, its properties or party."),
+                S("tab:Trainers>name:TrainerToolbar", "Tools", "Search, or export and import trainers."),
                 S("tab:Classes", "Classes", "Each class's name, gender, prize money and spotting music."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -18,7 +18,7 @@ namespace DSPRE.Avalonia
                 S("tab:Sprite>name:CanvasImage", "Paint", "Click or drag to paint with the picked colour."),
                 S("tab:Sprite>name:PaletteColumn", "Tools and colours", "Pencil, eyedropper and the palette. Double-click a colour to change it."),
                 S("tab:Sprite>name:FrameStrip", "Frames", "Click a frame to paint it. Frames that share parts change together."),
-                S("name:SpriteButtons", "Pictures in and out", "Export or import the sprite, or every frame as a sheet."),
+                S("name:SpriteButtons", "Import and export", "Export or import the sprite, or every frame as a sheet."),
                 S("tab:Animations", "Animations", "Each sequence's frames and timing. Play once previews it."),
                 S("tab:Editor", "Changing an animation", "Add or remove sequences and frames, and change poses and delays."),
                 S("tab:JSON", "As text", "The animation as text, to edit by hand."),
@@ -41,7 +41,7 @@ namespace DSPRE.Avalonia
             Add("PokegearPhoneBookView", "Pokégear phone book",
                 S("list", "Contacts", "Everyone who can be in your Pokégear."),
                 S("name:ContactGrid", "Contact", "Call type, title, trainer and home map."),
-                S("name:RematchDayBox", "Calls and gifts", "Rematch day and time, gift, greeting and call rate."),
+                S("name:RematchDayBox", "Calls and gifts", "When they want a rematch, what they give, and how often they call."),
                 S("name:SortPanel", "Sort order", "Drag contacts, use Alt+Up and Alt+Down, or Auto sort."),
                 S(null, "Names", "Contact names are in the Text editor."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
@@ -61,7 +61,7 @@ namespace DSPRE.Avalonia
 
             Add("TrainerFlagBulkEditorView", "Trainer flag bulk editor",
                 S("list", "Trainers", "Every trainer, by class. Tick the ones to change."),
-                S("toolbar", "Two ways to work", "By trainer sets every ticked trainer. By flag sets one flag."),
+                S("toolbar", "By trainer or by flag", "By trainer sets every ticked trainer. By flag sets one flag."),
                 S("name:FlagChecklist", "Flags", "AI and double battle flags. A filled box means only some."),
                 S("name:FilterBox", "Filter and select", "Narrow the list by name, then select or set them all."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
@@ -71,7 +71,7 @@ namespace DSPRE.Avalonia
                 S("tab:Trainers>name:TowerTrainerPanel", "Trainer", "Their class, name and three lines."),
                 S("tab:Trainers>name:SetIdList", "Team", "The sets this trainer picks a team from."),
                 S("tab:Pokémon sets>list", "Pokémon sets", "The shared pool of tower Pokémon."),
-                S("tab:Pokémon sets>name:SetPanel", "Set", "Species, moves, nature, item, form and maxed stats. Ctrl+click edits them."),
+                S("tab:Pokémon sets>name:SetPanel", "Set", "The Pokémon's species, moves, item and stats. Ctrl+click edits them."),
                 S("toolbar", "Files", "Export or import the open tab, or show where it is kept."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
         }

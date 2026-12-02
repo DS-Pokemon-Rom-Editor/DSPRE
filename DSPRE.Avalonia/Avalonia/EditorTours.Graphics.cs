@@ -11,7 +11,7 @@ namespace DSPRE.Avalonia
                 S("name:PartsList", "Parts", "The files an entry is made of, like front and back."),
                 S("name:PreviewPanel", "Preview", "The picture as the game draws it, enlarged."),
                 S("name:ActionsBar", "Import and export", "Export a PNG, edit it and import it back."),
-                S("name:ActionsBar", "Painting and more", "Paint it, or edit the rest in its editor."),
+                S("name:ActionsBar", "Painting", "Paint it here, or open it in its own editor."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("ModelBrowserView", "All models and textures",
@@ -34,17 +34,17 @@ namespace DSPRE.Avalonia
 
             Add("BattleScreenEditorView", "Battle screen",
                 S(null, "Battle screen", "Both screens of a battle. Every piece can be edited."),
-                S("toolbar", "Scene", "Ground, time of day, text box, backdrop and touch screen menu."),
+                S("toolbar", "Scene", "Pick the ground, time of day and backdrop to preview."),
                 S("name:PieceList", "Pieces", "Click a piece here or on a screen to pick it."),
                 S("name:BothScreens", "Screens", "Both screens as a battle draws them."),
                 S("name:PieceDetails", "Piece", "Paint, export or import it."),
-                S("name:SampleSection", "Sample", "A name, level, HP and message to try. Not saved."),
+                S("name:SampleSection", "Sample", "Try out a name, level, HP and message. These aren't saved."),
                 S(null, "Keeping changes", "Edits go into the project. Save the ROM to keep them."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("BottomScreenEditorView", "Bottom screen",
                 S("name:ScreenTabs", "Screens", "The touch screen outside battle."),
-                S("name:ScreenOptions", "Screen options", "App, casing, backlight, clock, busy menu or menu mode. Play runs an app."),
+                S("name:ScreenOptions", "Screen options", "Pick what the screen shows. Play runs the app's animation."),
                 S("name:PieceList", "Pieces", "Every piece the screen is built from."),
                 S("name:ScreenPreview", "Preview", "The screen as the game draws it."),
                 S("name:PieceDetails", "Piece", "Paint, export or import it, or edit its animation."),
@@ -65,7 +65,7 @@ namespace DSPRE.Avalonia
                 S("name:CutinList", "Splash screens", "The cut-ins shown on entering some places."),
                 S("name:LocationCard", "Location", "The place it is shown in."),
                 S("name:TimesGrid", "Times of day", "A picture for each time of day."),
-                S("name:CutinToolbar", "Table and graphics", "Export or import the table as CSV."),
+                S("name:CutinToolbar", "Spreadsheet", "Export or import the table as CSV."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("TrainerCardEditorView", "Trainer card",
@@ -83,13 +83,13 @@ namespace DSPRE.Avalonia
                 S("list", "Overworlds", "Every overworld sprite."),
                 S("name:SpritePreview", "Preview", "The sheet, and each facing standing, walking and running."),
                 S("name:SpriteButtons", "Pictures", "Import or export the sheet. Shiny palette shows shiny colours."),
-                S("name:PropertiesPanel", "Drawing", "Flat or model, shadow, footprints and reflection."),
+                S("name:PropertiesPanel", "Display", "How the overworld moves and is drawn, with its shadow and footprints."),
                 S("name:EntryButtons", "New overworlds", "Add or delete entries with the overworld expansion patch."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("NsbtxEditorView", "Map & building textures",
-                S("toolbar", "Map or building", "Map texture packs or building ones."),
-                S("name:PackList", "Packs", "Every pack. Add copies the first, Remove last deletes the last."),
+                S("toolbar", "Map or building", "Switch between map textures and building textures."),
+                S("name:PackList", "Packs", "Add copies the first pack. Remove last deletes the last one."),
                 S("name:TextureList", "Textures", "The pictures in the pack."),
                 S("name:PaletteList", "Colours", "The pack's colour sets."),
                 S("name:TexturePreview", "Preview", "The texture in the picked colours."),
@@ -101,7 +101,7 @@ namespace DSPRE.Avalonia
                 S("name:SequenceList", "Sequences", "Each animation in the file."),
                 S("name:SequenceButtons", "Adding sequences", "Add one at the end or remove the last."),
                 S("name:AnimationPreview", "Preview", "Play runs it at game speed."),
-                S("name:FramesPanel", "Sequence", "Once, looping or backwards, and where a loop returns."),
+                S("name:FramesPanel", "Sequence", "How the sequence plays, and where a loop starts again."),
                 S("name:FramesPanel", "Frames", "Each frame's drawing and time, in sixtieths of a second."),
                 S("name:PiecesPanel", "Pieces", "Move a drawing's pieces."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
@@ -124,7 +124,7 @@ namespace DSPRE.Avalonia
                 S("name:CapsulePicker", "Capsules", "The seals on a trainer's Poké Ball, and who uses it."),
                 S("name:SealList", "Seals", "Drag a seal onto the capsule, or double-click it."),
                 S("name:BoardCanvas", "Capsule", "Drag seals to move them. Right-click removes one."),
-                S("name:SealButtons", "Seal looks", "Edit the seal's sticker or its particles."),
+                S("name:SealButtons", "Seal art", "Edit the seal's sticker or its particles."),
                 S("name:SendOutPanel", "Send-out preview", "Watch the capsule play as a Pokémon is sent out."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -139,12 +139,12 @@ namespace DSPRE.Avalonia
                 S(null, "Painter", "Paint a graphic pixel by pixel."),
                 S("name:CanvasHost", "Picture", "Click or drag to paint. Ctrl+wheel zooms."),
                 S("name:ColourList", "Colours", "Pick a colour, or change it everywhere it's used."),
-                S("name:ViewBar", "View", "Zoom, the pixel grid, and the frame."),
+                S("name:ViewBar", "View", "Zoom in, and show the pixel grid or the frame."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("PokedexGraphicsEditorView", "Pokédex graphics",
                 S(null, "Pokédex graphics", "Both screens of a Pokédex page. Every piece can be edited."),
-                S("toolbar", "Page", "The page and its state."),
+                S("toolbar", "Page", "Pick the page, and which state to show it in."),
                 S("name:LayerList", "Layers", "Everything on the page, front first."),
                 S("name:Screens", "Screens", "Both screens as the game draws them."),
                 S("pick:LayerList>name:PartPanel", "Files", "The layer's files. Paint, export or import one."),
@@ -152,7 +152,7 @@ namespace DSPRE.Avalonia
 
             Add("SummaryScreenEditorView", "Summary screen",
                 S(null, "Summary screen", "Both screens of a summary page, with a sample Pokémon."),
-                S("toolbar", "Page", "The page and its state."),
+                S("toolbar", "Page", "Pick the page, and which state to show it in."),
                 S("name:LayerList", "Layers", "Everything on the page, front first."),
                 S("pick:LayerList>name:PartPanel", "Files", "The layer's files. Paint, export or import one."),
                 S("name:BoxPanel", "Text boxes and bars", "Where each text box and bar sits, in tiles."),
@@ -162,7 +162,7 @@ namespace DSPRE.Avalonia
                 S(null, "HP bars", "Where each part of a battle HP bar is drawn."),
                 S("toolbar", "Bar", "The bar to lay out. Import PNG turns a picture into its art."),
                 S("name:Board", "Bar", "Drag a part's box to move it."),
-                S("name:PartList", "Parts", "Where each part starts, how long the gauges are, and which font the name uses."),
+                S("name:PartList", "Parts", "Set where each part starts and how long the gauges are."),
                 S("name:BattlePreview", "In battle", "The bar on the battle screen."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -189,8 +189,8 @@ namespace DSPRE.Avalonia
 
             Add("MoveBackgroundEditorView", "Move backgrounds",
                 S("name:BackgroundList", "Backgrounds", "The backgrounds some moves show in battle."),
-                S("name:FileNumbers", "Files", "Its drawing, colours and three screens."),
-                S("name:PreviewPanel", "Preview", "Which of its screens to show."),
+                S("name:FileNumbers", "Files", "The files for its drawing, colours and screens."),
+                S("name:PreviewPanel", "Preview", "Pick which of its screens to show."),
                 S("toolbar", "Adding backgrounds", "In hg-engine projects, add or remove the last one."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
         }

@@ -5,19 +5,19 @@ namespace DSPRE.Avalonia
         static partial void RegisterWorld()
         {
             Add("MapEditorView", "Map editor",
-                S("type:NsbmdGlControl", "Map", "Drag to pan, right-drag to orbit, wheel to zoom. Paint and Move buildings edit it."),
+                S("type:NsbmdGlControl", "Map", "Drag to pan, right-drag to turn, wheel to zoom."),
                 S("name:ViewModeBox", "View", "One map, the whole matrix, or every map of this header."),
                 S("toolbar", "Textures and overlays", "The area's textures, and the collision or square type overlay."),
                 S("tab:Permissions", "Permissions", "Where the player can walk and what each square is."),
                 S("tab:Buildings", "Buildings", "Every building on this map. Drag its handles in 3D."),
-                S("tab:Area", "Area", "The area's light, terrain animation and indoor setting, shared by its headers."),
-                S("tab:Files", "Files", "Export the model, or import and export terrain, sound plates and permissions."),
+                S("tab:Area", "Area", "Lighting and other settings shared by every header in the area."),
+                S("tab:Files", "Files", "Import and export the map's model and other files."),
                 S("name:EditModelButton", "Ground", "Build the map from tiles, or import a map or model."),
                 S(null, "Shortcuts", "Arrow keys nudge a building. Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("EventEditorView", "Event editor",
-                S("name:GlHost", "Map", "Click an event to pick it. Move drags events. Drag pans, wheel zooms."),
-                S("name:ShowBar", "View", "Hide kinds of events, switch to 2D, or centre on the picked event."),
+                S("name:GlHost", "Map", "Click an event to select it. Drag to pan, wheel to zoom."),
+                S("name:ShowBar", "View", "Hide some kinds of events, or switch to 2D."),
                 S("tab:Overworlds", "People and objects", "Everyone on the map, with their sprite, script and movement."),
                 S("tab:Warps", "Warps", "Doors and exits. Go to destination opens the other side."),
                 S("tab:Triggers", "Triggers", "Squares that run a script when a variable matches."),
@@ -30,7 +30,7 @@ namespace DSPRE.Avalonia
                 S("name:LocationGroup", "Name and type", "The arrival name, the kind of place and its area icon."),
                 S("name:SoundGroup", "Music, weather and camera", "Music, weather, camera and battle background."),
                 S("name:LinkedFilesGroup", "Linked files", "The files this place uses. Open goes to each."),
-                S("name:MapSettingsGroup", "Map settings", "Bike, run, Escape Rope, Fly, and the HeartGold and SoulSilver extras."),
+                S("name:MapSettingsGroup", "Map settings", "Whether the player can bike, run, use an Escape Rope or Fly here."),
                 S("toolbar", "Tools", "Copy, paste, import, export, add or remove headers."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -38,12 +38,12 @@ namespace DSPRE.Avalonia
                 S("name:LocationGroup", "Name and type", "The arrival name, the kind of place and its area icon."),
                 S("name:SoundGroup", "Music, weather and camera", "Music, weather, camera and battle background."),
                 S("name:LinkedFilesGroup", "Linked files", "The files this place uses. Open shows each in its tab."),
-                S("name:MapSettingsGroup", "Map settings", "Bike, run, Escape Rope, Fly, and the HeartGold and SoulSilver extras."),
+                S("name:MapSettingsGroup", "Map settings", "Whether the player can bike, run, use an Escape Rope or Fly here."),
                 S(null, "Saving", "These fields save with the toolbar. Other tabs save separately."));
 
             Add("MatrixEditorView", "Matrix editor",
                 S("toolbar", "Matrix", "The grid that joins maps into one world."),
-                S("name:LegendBar", "Colours", "Cells by kind of place, and heights from low to high."),
+                S("name:LegendBar", "Colours", "Cell colours show the kind of place, or how high it sits."),
                 S("tab:Maps", "Maps", "The map in each cell. Double-click to edit it in the Map editor."),
                 S("tab:Headers", "Headers", "The header for each cell. Click to edit it in the Header editor."),
                 S("tab:Heights", "Heights", "How high each map sits."),
@@ -55,20 +55,20 @@ namespace DSPRE.Avalonia
             Add("AreaDataEditorView", "Area data editor",
                 S("toolbar", "Area data", "The look shared by every header in an area."),
                 S("name:AreaFields", "Textures", "The map and building texture sets."),
-                S("name:AreaFields", "Light and more", "Light type, terrain animation and indoor setting."),
+                S("name:AreaFields", "Light and animation", "Light type, terrain animation and indoor setting."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("CameraEditorView", "Camera editor",
                 S("list", "Camera angles", "Each camera a header can pick by number."),
                 S("list", "Changing a camera", "Double-click a cell to change it."),
-                S("list", "One camera", "The row's Export and Import move one camera."),
+                S("toolbar", "One camera", "Export camera and Import camera move just the selected one."),
                 S("toolbar", "Whole table", "Export or import every camera."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("BuildingEditorView", "Building editor",
                 S("list", "Buildings", "Every building model."),
                 S("name:GlHost", "Preview", "Drag to pan, right-drag to orbit, wheel to zoom."),
-                S("toolbar", "Textures and sets", "The texture set, and indoor buildings where the game has them."),
+                S("toolbar", "Textures and sets", "Pick the texture set, or switch to indoor buildings."),
                 S("toolbar", "Models", "Import or export the picked model."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
@@ -94,11 +94,11 @@ namespace DSPRE.Avalonia
             Add("DistortionWorldView", "Distortion World",
                 S("name:FloorList", "Floors", "Each Distortion World floor."),
                 S("tab:Map>name:GlHost", "Map", "Drag to pan, right-drag to orbit, wheel to zoom."),
-                S("tab:Map>name:MapViewBar", "View", "Camera, one floor or all, and gravity colours."),
+                S("tab:Map>name:MapViewBar", "View", "Show one floor or all of them, and colour by gravity."),
                 S("tab:Map>name:SurfaceBox", "Surfaces", "The surface to paint."),
                 S("tab:Collision", "Collision", "Paint walkable or blocked squares."),
                 S("tab:Tiles", "Tiles", "Paint square types."),
-                S("tab:Gravity", "Gravity", "Each walkable surface's facing, place and size."),
+                S("tab:Gravity", "Gravity", "Which way each walkable surface faces, and where it is."),
                 S("tab:Gravity changes", "Gravity changes", "Where the player flips onto another surface."),
                 S("tab:Camera", "Camera", "Zones that turn the camera."),
                 S("tab:Fading props", "Fading props", "Objects that appear or vanish, in groups."),
@@ -109,13 +109,13 @@ namespace DSPRE.Avalonia
                 S("tab:Tiles>name:SetupBar", "Getting started", "Start from this map's tiles or an import. Apply builds the map."),
                 S("tab:Tiles>name:TilePalette", "Tiles", "Pick a tile, or search by name or texture."),
                 S("tab:Tiles>name:Painter", "Painting", "Right-click picks a tile, middle-click fills."),
-                S("tab:Tiles>name:ToolStrip", "Tools", "Paint, erase, fill, shapes, heights, ramps and stairs."),
-                S("tab:Tiles>name:LayerPanel", "Layers", "Pick, hide, shift, copy or clear a layer."),
+                S("tab:Tiles>name:ToolStrip", "Tools", "Paint, erase and fill tiles, or build heights, ramps and stairs."),
+                S("tab:Tiles>name:LayerPanel", "Layers", "Pick a layer to work on, or hide, copy or clear it."),
                 S("tab:Smart", "Smart drawings", "Drawings that join their edges as you paint."),
                 S("tab:Tile", "Tile", "Size, material, offset and default collision."),
                 S("tab:Shape>name:GlHost", "Shape", "Click a face to pick it. Shift+click corners for a new face."),
-                S("tab:Shape>name:ShapePanel", "Faces", "Texture, add, delete and move faces, and walkable plates."),
-                S("tab:Shape>name:ShapeBar", "Camera and files", "Turn the camera, undo, or import and export the shape."),
+                S("tab:Shape>name:ShapePanel", "Faces", "Add, move or delete faces, and set their texture."),
+                S("tab:Shape>name:ShapeBar", "Camera and files", "Turn the camera, or import and export the shape."),
                 S("name:DoneButton", "Done", "Back to the map. Save it there."));
         }
     }

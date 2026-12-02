@@ -14,12 +14,12 @@ namespace DSPRE.Avalonia
                 S(null, "Patches", "Ready-made changes to the game's code and data."),
                 S("name:CautionBanner", "Back up first", "Some patches can't be undone."),
                 S("name:PatchList", "Patches", "What each one does, and whether it is applied or fits this game."),
-                S("name:PatchList", "Applying", "Applies after you confirm, with nothing to save."));
+                S("name:PatchList", "Applying", "A patch is applied right after you confirm. There's nothing to save."));
 
             Add("OverlayEditorView", "Overlay editor",
                 S(null, "Code overlays", "Code the game loads as it needs it, and whether it is compressed."),
                 S("list", "Overlays", "A highlighted cell means the file and the game disagree."),
-                S("toolbar", "Changing them", "Decompress all or toggle every row. Some projects show it read only."),
+                S("toolbar", "Changing them", "Decompress all overlays, or mark or unmark every row at once."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("TableEditorView", "Music & battle tables",
@@ -38,7 +38,7 @@ namespace DSPRE.Avalonia
 
             Add("ResearchHelperView", "Research helper",
                 S(null, "Research helper", "What uses a flag, variable, trainer or script, across the project."),
-                S("tab:Scripts", "Scripts", "Each script file's scripts, functions and movements."),
+                S("tab:Scripts", "Scripts", "Each script file's scripts, functions and actions."),
                 S("tab:Level scripts", "Level scripts", "Each level script file's triggers."),
                 S("tab:Variable watcher", "Variable watcher", "Every file that uses a variable."),
                 S("tab:Flag watcher", "Flag watcher", "Every script and person that uses a flag."),
@@ -53,7 +53,7 @@ namespace DSPRE.Avalonia
                 S("toolbar", "Scope", "This project only, or every ROM you open."),
                 S("name:GroupStrip", "Editors", "One tab per editor."),
                 S("list", "Categories", "The dropdown to rename."),
-                S("name:EntryRows", "Entries", "A new name beside each number and its default."),
+                S("name:EntryRows", "Entries", "Type a new name next to each number."),
                 S("toolbar", "Choices", "Add a choice, or reset to the defaults."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
