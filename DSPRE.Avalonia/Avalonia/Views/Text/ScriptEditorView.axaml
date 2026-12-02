@@ -32,33 +32,40 @@
         <Button x:Name="NewToRotom" Content="New to Rotom?" controls:EditorToolbar.Slot="Extra">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight">
-              <StackPanel Spacing="10" MaxWidth="460" Margin="4">
-                <TextBlock Text="Coming from DSPRE 1 or 2?" FontWeight="SemiBold"/>
+              <ScrollViewer MaxHeight="640" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Classes="longform" Spacing="10" MaxWidth="500" Margin="4">
                 <StackPanel Spacing="2">
-                  <TextBlock Text="Scripts" FontWeight="SemiBold"/>
-                  <SelectableTextBlock Text="Script 1:  is now  script name #1:" FontFamily="{StaticResource CodeFont}"/>
-                  <TextBlock TextWrapping="Wrap">Pick any name. The number is the script's slot, as before.</TextBlock>
+                  <TextBlock Text="Coming from DSPRE 1 or 2?" FontWeight="SemiBold"/>
+                  <TextBlock TextWrapping="Wrap">Rotom changes how some things look and feel, mainly:</TextBlock>
                 </StackPanel>
                 <StackPanel Spacing="2">
-                  <TextBlock Text="Functions are labels" FontWeight="SemiBold"/>
-                  <SelectableTextBlock FontFamily="{StaticResource CodeFont}">Function 1:  is now a label like  label_0059:</SelectableTextBlock>
-                  <TextBlock TextWrapping="Wrap">Any name works; a rename has to change every jump and call to it. Labels can go anywhere, even inside a script. A called label still needs a Return.</TextBlock>
+                  <TextBlock Text="Scripts" FontWeight="SemiBold"/>
+                  <SelectableTextBlock Text="Script 1:  ->  script scriptname #1:" FontFamily="{StaticResource CodeFont}"/>
+                  <TextBlock TextWrapping="Wrap">Where "scriptname" is a name you can freely assign and edit, instead of having to use the slot id (#1). The script keyword is just like before!</TextBlock>
+                </StackPanel>
+                <StackPanel Spacing="2">
+                  <TextBlock Text="Labels" FontWeight="SemiBold"/>
+                  <SelectableTextBlock Text="Function 1:  ->  label_1:" FontFamily="{StaticResource CodeFont}"/>
+                  <TextBlock TextWrapping="Wrap">Earlier versions of DSPRE used to call them functions, and were more restrictive about how you can use them. Now you can place them anywhere (even inside a script, try it!). You can freely pick the name, just don't forget to update it where you call this function! The number does not matter. Just like before, you can jump to this or call this (if called, it needs a Return somewhere after the label).</TextBlock>
                 </StackPanel>
                 <StackPanel Spacing="2">
                   <TextBlock Text="Actions" FontWeight="SemiBold"/>
-                  <SelectableTextBlock Text="Action 1:  is now  action name:" FontFamily="{StaticResource CodeFont}"/>
-                  <TextBlock TextWrapping="Wrap">Short ones can go straight into the command:</TextBlock>
+                  <SelectableTextBlock Text="Action 1:  ->  action somename:" FontFamily="{StaticResource CodeFont}"/>
+                  <TextBlock TextWrapping="Wrap">Just like with labels and scripts, you can pick the name freely. You can even save yourself writing down an action separately like this:</TextBlock>
                   <SelectableTextBlock Text="ApplyMovement LOCALID_PLAYER, action(WalkFastEast 2)" FontFamily="{StaticResource CodeFont}"/>
                 </StackPanel>
                 <StackPanel Spacing="2">
                   <TextBlock Text="Command names" FontWeight="SemiBold"/>
-                  <TextBlock TextWrapping="Wrap">Most names now come from the decomps. Point at a command to see its old name. Old names still work in almost every command.</TextBlock>
+                  <TextBlock TextWrapping="Wrap">You'll have noticed that most command names have changed. This is because Rotom uses the names from the decomps, as these regularly get documented. If you're ever disoriented, you can hover your mouse over a command to see what the old name for it was. Alternatively, remember to refer to the script command documentation. Also, as a little bonus, you can still use the old command names for (almost) all commands!</TextBlock>
+                  <Button Classes="link" Content="Command list" Click="CommandList_Click" HorizontalAlignment="Left"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="16">
-                  <Button Classes="link" Content="Command list" Click="CommandList_Click"/>
-                  <Button Classes="link" Content="More about Rotom" Click="RotomPage_Click"/>
+                <StackPanel Spacing="2">
+                  <TextBlock Text="More features" FontWeight="SemiBold"/>
+                  <TextBlock TextWrapping="Wrap">Rotom adds a bunch of other interesting stuff. To see more, click here:</TextBlock>
+                  <Button Classes="link" Content="More about Rotom" Click="RotomPage_Click" HorizontalAlignment="Left"/>
                 </StackPanel>
               </StackPanel>
+              </ScrollViewer>
             </Flyout>
           </Button.Flyout>
         </Button>
