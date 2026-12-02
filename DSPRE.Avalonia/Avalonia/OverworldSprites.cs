@@ -197,10 +197,18 @@ namespace DSPRE.Avalonia
             return image;
         }
 
-        /// <summary>
-        /// The bank's pictures in the order their names number them, since the file keeps them sorted as
-        /// text and ".10" then lands before ".2".
-        /// </summary>
+        /// <summary>Each texture's position in <see cref="Pictures"/>, by stored order.</summary>
+        public static int[] PicturePositions(byte[] btx0)
+        {
+            Tex0Block block = btx0 == null || btx0.Length <= 4 ? null : Tex0Block.ReadBtx0(btx0, out _);
+            if (block == null) return Array.Empty<int>();
+            int[] order = NumericOrder(block);
+            int[] at = new int[order.Length];
+            for (int p = 0; p < order.Length; p++) at[order[p]] = p;
+            return at;
+        }
+
+        // Names sort as text in the file, so ".10" comes before ".2".
         private static int[] NumericOrder(Tex0Block block)
         {
             int n = block.Textures.Count;

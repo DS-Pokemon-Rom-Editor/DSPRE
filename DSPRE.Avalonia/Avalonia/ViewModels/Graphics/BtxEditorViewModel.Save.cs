@@ -42,9 +42,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             if (_selectedIndex < 0 || _selectedIndex >= _owKeys.Count) return 0;
             _saveErrors.Clear();
             uint key = _owKeys[_selectedIndex];
-            bool hadRender = _pendingRender.ContainsKey(key);
+            bool hadRender = _pendingRender.ContainsKey(key) || _pendingTexture.ContainsKey(key) || _pendingProperties.ContainsKey(key);
             bool hadFile = _modifiedFiles.TryGetValue(key, out byte[] data);
-            bool ok = SaveRenderState(key);
+            bool ok = SaveTexture(key) && SaveProperties(key) && SaveRenderState(key);
             if (ok && hadFile) ok = SaveEntry(key, data);
             else if (ok && hadRender) StatusText = "Saved.";
             LoadEntry(_selectedIndex);
@@ -59,6 +59,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             int saved = 0;
             _saveErrors.Clear();
             foreach (uint key in _pendingTexture.Keys.ToList())
+                if (SaveTexture(key) && !_pendingProperties.ContainsKey(key) && !_pendingRender.ContainsKey(key) && !_modifiedFiles.ContainsKey(key)) saved++;
+            foreach (uint key in _pendingProperties.Keys.ToList())
+                if (SaveProperties(key) && !_pendingRender.ContainsKey(key) && !_modifiedFiles.ContainsKey(key)) saved++;
             foreach (uint key in _pendingRender.Keys.ToList())
                 if (SaveRenderState(key) && !_modifiedFiles.ContainsKey(key)) saved++;
             foreach (KeyValuePair<uint, byte[]> kvp in _modifiedFiles.ToList())

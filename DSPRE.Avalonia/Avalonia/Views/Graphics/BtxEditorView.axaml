@@ -51,24 +51,31 @@
           <StackPanel Orientation="Horizontal" Spacing="20" Margin="12"
                       HorizontalAlignment="Center" VerticalAlignment="Top">
             <Image Source="{Binding CurrentImage}" Stretch="None" VerticalAlignment="Top"/>
-            <ItemsControl ItemsSource="{Binding Facings}" IsVisible="{Binding HasFacings}" VerticalAlignment="Top">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14"/></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
+            <StackPanel Spacing="14" IsVisible="{Binding HasFacings}" VerticalAlignment="Top">
+              <StackPanel.DataTemplates>
                 <DataTemplate x:DataType="vm:FacingPreview">
                   <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" FontSize="12"/>
                     <Image Source="{Binding Looking}" Width="{Binding Width}" Height="{Binding Height}"
                            RenderOptions.BitmapInterpolationMode="None" ToolTip.Tip="Standing"/>
                     <Image Source="{Binding Walking}" Width="{Binding Width}" Height="{Binding Height}" IsVisible="{Binding HasWalking}"
-                           RenderOptions.BitmapInterpolationMode="None" ToolTip.Tip="Walking"/>
+                           RenderOptions.BitmapInterpolationMode="None" ToolTip.Tip="{Binding MovingTip}"/>
                     <Image Source="{Binding Running}" Width="{Binding Width}" Height="{Binding Height}" IsVisible="{Binding HasRunning}"
                            RenderOptions.BitmapInterpolationMode="None" ToolTip.Tip="Running"/>
                   </StackPanel>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </StackPanel.DataTemplates>
+              <ItemsControl ItemsSource="{Binding Facings}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+              <ItemsControl ItemsSource="{Binding ExtraAnimations}" IsVisible="{Binding HasExtraAnimations}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel ItemSpacing="14" LineSpacing="14"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>
@@ -103,6 +110,7 @@
             <TextBlock Text="Only this overworld" FontSize="12" FontStyle="Italic" Foreground="{DynamicResource Editor.Subtle}"
                        IsVisible="{Binding !IsShared}"/>
           </StackPanel>
+
           <Border Padding="8" CornerRadius="4" Background="{DynamicResource Editor.PanelBg}" IsVisible="{Binding IsExpansionApplied}">
             <TextBlock Text="{Binding ExpansionStatusText}" TextWrapping="Wrap" FontSize="12"/>
           </Border>
@@ -119,6 +127,32 @@
                       ToolTip.Tip="Footprints on sand"/>
             <TextBlock Text="Reflection" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
             <ComboBox ItemsSource="{Binding ReflectTypeOptions}" SelectedIndex="{Binding ReflectTypeIndex}" HorizontalAlignment="Stretch"/>
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding HasHgssDisplay}">
+            <TextBlock Text="Display" FontWeight="SemiBold"/>
+            <TextBlock Text="Copy settings from" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+            <AutoCompleteBox ItemsSource="{Binding OwEntries}" SelectedItem="{Binding CopySettingsFrom}" Text="{Binding CopySettingsText}" FilterMode="Contains"
+                             Watermark="Overworld" HorizontalAlignment="Stretch" ToolTip.Tip="Copies all three settings"/>
+            <TextBlock Text="Effects" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+            <ComboBox ItemsSource="{Binding EffectsOptions}" SelectedIndex="{Binding EffectsIndex}" HorizontalAlignment="Stretch"/>
+            <TextBlock Text="{Binding EffectsDetail}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
+            <TextBlock Text="Behaviour" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+            <ComboBox ItemsSource="{Binding BehaviourOptions}" SelectedIndex="{Binding BehaviourIndex}" HorizontalAlignment="Stretch"/>
+            <TextBlock Text="Drawing" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+            <ComboBox ItemsSource="{Binding DrawingChoices}" SelectedItem="{Binding SelectedDrawing}" HorizontalAlignment="Stretch">
+              <ComboBox.Styles>
+                <Style Selector="ComboBoxItem" x:DataType="vm:DrawingChoice">
+                  <Setter Property="IsEnabled" Value="{Binding IsChoice}"/>
+                </Style>
+              </ComboBox.Styles>
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:DrawingChoice">
+                  <TextBlock Text="{Binding Label}"/>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="{Binding DrawingWarning}" FontSize="11" Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap"
+                       IsVisible="{Binding DrawingWarning, Converter={x:Static ObjectConverters.IsNotNull}}"/>
           </StackPanel>
           <TextBlock Text="No display settings" FontSize="12" FontStyle="Italic"
                      Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"

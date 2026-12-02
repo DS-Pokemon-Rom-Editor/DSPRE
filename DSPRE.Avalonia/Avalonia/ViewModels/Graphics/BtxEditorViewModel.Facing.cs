@@ -46,7 +46,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             }
 
             int count = _pictures.Count;
-            if (count >= 4)
+            ExtraAnimations.Clear();
+            Bitmap sample = _pictures.FirstOrDefault(b => b != null);
+            bool fromGame = AddGameAnimations((sample?.PixelSize.Width ?? 32) * 3, (sample?.PixelSize.Height ?? 32) * 3);
+            if (!fromGame && count >= 4)
             {
                 int per = FieldSpriteAnimation.PerFacing(count);
                 Bitmap first = _pictures.FirstOrDefault(b => b != null);
@@ -60,6 +63,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                     });
             }
             OnPropertyChanged(nameof(HasFacings));
+            OnPropertyChanged(nameof(HasExtraAnimations));
             ShowFacingFrames();
 
             if (Facings.Count == 0) { _previewTimer?.Stop(); return; }
@@ -73,6 +77,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                     _walk.Walk(8);
                     _run.Tick();
                     _run.Dash();
+                    _tick++;
                     ShowFacingFrames();
                 };
             }
@@ -81,6 +86,11 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private void ShowFacingFrames()
         {
+            if (_frameMap != null)
+            {
+                foreach (FacingPreview f in Facings.Concat(ExtraAnimations)) ShowGameFrame(f);
+                return;
+            }
             int count = _pictures.Count;
             bool pair = FieldSpriteAnimation.PerFacing(count) == 2;
             foreach (FacingPreview f in Facings)

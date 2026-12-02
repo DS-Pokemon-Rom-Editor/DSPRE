@@ -31,7 +31,7 @@ namespace DSPRE
             NamingBottomPaletteCall, NamingBottomBanks, NamingBottomColourMode, NamingBottomTileLoad, NamingSpriteWindows,
             HgssFlySpots, OptionsTextPrinter, OptionsGetters, OptionsInit, OptionsMenuCode, OptionsMenuCodeHgss, OptionsTablesHgss,
             StartMenuBallCount, BagBerryActions, BoxMarkings, OptionsWindowsX, TrainerCardHallOfFame, BagItemAction,
-            ObjectModelTablePointer, ObjectModelCount, ObjectModelPositionsPointer, SignpostModelsPointer, BookModelLoad, DoorModelLoad,
+            ObjectModelTablePointer, ObjectModelCount, ObjectModelPositionsPointer, SignpostModelsPointer, OverworldEffectsPointer, OverworldDrawingPointer, OverworldModelMapPointer, OverworldFrameMapPointer, BookModelLoad, DoorModelLoad,
             TitleGlow,
         }
 
@@ -180,6 +180,10 @@ namespace DSPRE
             [Thing.ObjectModelTablePointer] = ObjectModelTablePointer,
             [Thing.ObjectModelCount] = ObjectModelCount,
             [Thing.ObjectModelPositionsPointer] = ObjectModelPositionsPointer,
+            [Thing.OverworldEffectsPointer] = OverworldEffectsPointer,
+            [Thing.OverworldDrawingPointer] = OverworldDrawingPointer,
+            [Thing.OverworldModelMapPointer] = OverworldModelMapPointer,
+            [Thing.OverworldFrameMapPointer] = OverworldFrameMapPointer,
             [Thing.SignpostModelsPointer] = SignpostModelsPointer,
             [Thing.BookModelLoad] = BookModelLoad,
             [Thing.DoorModelLoad] = DoorModelLoad,

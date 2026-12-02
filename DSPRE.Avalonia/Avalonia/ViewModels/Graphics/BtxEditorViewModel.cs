@@ -38,6 +38,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public double Height { get; init; }
         public bool HasWalking { get; init; }
         public bool HasRunning { get; init; }
+        public string MovingTip { get; init; } = "Walking";
+        public HgssOverworldDisplay.Sequence? Sequence { get; init; }
 
         private Bitmap _looking, _walking, _running;
         public Bitmap Looking { get => _looking; set { if (!ReferenceEquals(_looking, value)) { _looking = value; Changed(nameof(Looking)); } } }
@@ -97,7 +99,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         // Render properties wait for Save like the sprites do, so Discard can still drop them.
         private readonly Dictionary<uint, OverworldSpriteTableExpansion.OwRenderState> _pendingRender = new();
-        private int ModifiedEntries => _modifiedFiles.Keys.Union(_pendingRender.Keys).Count();
+        private int ModifiedEntries => _modifiedFiles.Keys.Union(_pendingRender.Keys).Union(_pendingTexture.Keys).Union(_pendingProperties.Keys).Count();
 
         public string ModifiedCount =>
             ModifiedEntries > 0 ? $"{ModifiedEntries} unsaved" : "";
@@ -113,6 +115,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             _metadataPatches.Clear();
             _pendingRender.Clear();
             _pendingTexture.Clear();
+            _pendingProperties.Clear();
             _newTextureFiles.Clear();
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
@@ -132,6 +135,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             try { _hasRenderTable = OverworldSpriteTableExpansion.IsRenderTableAvailable; }
             catch (Exception ex) { AppLogger.Error("Render table lookup failed: " + ex.Message); }
+            ReadHgssDisplay();
             LoadEntryList();
             ResetUndo();
             if (OwEntries.Count > 0)
@@ -154,7 +158,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             LoadEntryPicture(index);
             RefreshPicture();
+            RefreshHgssDisplay();
         }
+
         private void LoadEntryPicture(int index)
         {
             _isShiny = false;

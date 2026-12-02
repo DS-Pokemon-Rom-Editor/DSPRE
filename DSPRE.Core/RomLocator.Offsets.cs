@@ -1901,6 +1901,123 @@ namespace DSPRE
             _ => null,
         };
 
+        // Pointers to pokeheartgold ov01_02206D00, 02207318, 02207294, 022072CC; all HGSS dumps.
+        private static Spot OverworldEffectsPointer(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x13A40),   // Europe
+                GameLanguages.English => Ov(1, 0x13A40),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x138C8),
+                GameLanguages.French => Ov(1, 0x13A40),
+                GameLanguages.German => Ov(1, 0x13A40),
+                GameLanguages.Italian => Ov(1, 0x13A40),
+                GameLanguages.Spanish => Ov(1, 0x13A40),
+                GameLanguages.Korean => Ov(1, 0x13A40),
+                _ => null,
+            },
+            GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x13A40),   // Europe
+                GameLanguages.English => Ov(1, 0x13A40),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x138C8),
+                GameLanguages.French => Ov(1, 0x13A40),
+                GameLanguages.German => Ov(1, 0x13A40),
+                GameLanguages.Italian => Ov(1, 0x13A40),
+                GameLanguages.Spanish => Ov(1, 0x13A40),
+                GameLanguages.Korean => Ov(1, 0x13A40),
+                _ => null,
+            },
+            _ => null,
+        };
+
+        private static Spot OverworldDrawingPointer(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x14988),   // Europe
+                GameLanguages.English => Ov(1, 0x14988),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x14810),
+                GameLanguages.French => Ov(1, 0x14988),
+                GameLanguages.German => Ov(1, 0x14988),
+                GameLanguages.Italian => Ov(1, 0x14988),
+                GameLanguages.Spanish => Ov(1, 0x14988),
+                GameLanguages.Korean => Ov(1, 0x14988),
+                _ => null,
+            },
+            GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x14988),   // Europe
+                GameLanguages.English => Ov(1, 0x14988),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x14810),
+                GameLanguages.French => Ov(1, 0x14988),
+                GameLanguages.German => Ov(1, 0x14988),
+                GameLanguages.Italian => Ov(1, 0x14988),
+                GameLanguages.Spanish => Ov(1, 0x14988),
+                GameLanguages.Korean => Ov(1, 0x14988),
+                _ => null,
+            },
+            _ => null,
+        };
+
+        private static Spot OverworldModelMapPointer(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x140CC),   // Europe
+                GameLanguages.English => Ov(1, 0x140CC),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x13F54),
+                GameLanguages.French => Ov(1, 0x140CC),
+                GameLanguages.German => Ov(1, 0x140CC),
+                GameLanguages.Italian => Ov(1, 0x140CC),
+                GameLanguages.Spanish => Ov(1, 0x140CC),
+                GameLanguages.Korean => Ov(1, 0x140CC),
+                _ => null,
+            },
+            GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x140CC),   // Europe
+                GameLanguages.English => Ov(1, 0x140CC),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x13F54),
+                GameLanguages.French => Ov(1, 0x140CC),
+                GameLanguages.German => Ov(1, 0x140CC),
+                GameLanguages.Italian => Ov(1, 0x140CC),
+                GameLanguages.Spanish => Ov(1, 0x140CC),
+                GameLanguages.Korean => Ov(1, 0x140CC),
+                _ => null,
+            },
+            _ => null,
+        };
+
+        private static Spot OverworldFrameMapPointer(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x14140),   // Europe
+                GameLanguages.English => Ov(1, 0x14140),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x13FC8),
+                GameLanguages.French => Ov(1, 0x14140),
+                GameLanguages.German => Ov(1, 0x14140),
+                GameLanguages.Italian => Ov(1, 0x14140),
+                GameLanguages.Spanish => Ov(1, 0x14140),
+                GameLanguages.Korean => Ov(1, 0x14140),
+                _ => null,
+            },
+            GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.English when revision == 10 => Ov(1, 0x14140),   // Europe
+                GameLanguages.English => Ov(1, 0x14140),   // US, and any English revision not listed
+                GameLanguages.Japanese => Ov(1, 0x13FC8),
+                GameLanguages.French => Ov(1, 0x14140),
+                GameLanguages.German => Ov(1, 0x14140),
+                GameLanguages.Italian => Ov(1, 0x14140),
+                GameLanguages.Spanish => Ov(1, 0x14140),
+                GameLanguages.Korean => Ov(1, 0x14140),
+                _ => null,
+            },
+            _ => null,
+        };
+
         private static Spot PokedexForeignSpecies(GameVersions game, GameLanguages language, int revision) => game switch
         {
             GameVersions.Diamond => language switch

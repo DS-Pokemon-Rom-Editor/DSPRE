@@ -22,6 +22,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
     {
         // Applying a state makes an entry pending only where it differs from the project now.
         private sealed record OwState(Dictionary<uint, byte[]> Files, Dictionary<uint, int[]> Render, Dictionary<uint, byte[]> Profiles,
+            Dictionary<uint, uint> Textures, Dictionary<uint, byte[]> NewTextures, Dictionary<uint, int> Properties);
         private readonly Dictionary<uint, byte[]> _originalFiles = new();
         private readonly Dictionary<uint, int[]> _originalRender = new();
         private readonly Dictionary<uint, OverworldSpriteProfileMetadataPatch> _knownPatches = new();
@@ -59,6 +60,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 profiles[key] = _metadataPatches.TryGetValue(key, out OverworldSpriteProfileMetadataPatch pending) ? pending.Target() : known.Current();
             return DSPRE.Avalonia.UndoJson.Take(new OwState(files, render, profiles,
                 new Dictionary<uint, uint>(_pendingTexture), new Dictionary<uint, byte[]>(_newTextureFiles),
+                new Dictionary<uint, int>(_pendingProperties)));
         }
 
         private void ApplyState(byte[] state)
@@ -68,6 +70,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             _pendingTexture.Clear();
             foreach ((uint key, uint file) in s.Textures ?? new Dictionary<uint, uint>())
                 if (file != RomInfo.OverworldTable[key].spriteID) _pendingTexture[key] = file;
+            _pendingProperties.Clear();
+            foreach ((uint key, int properties) in s.Properties ?? new Dictionary<uint, int>())
+                if (properties != RomInfo.OverworldTable[key].properties) _pendingProperties[key] = properties;
             _newTextureFiles.Clear();
             foreach ((uint file, byte[] bytes) in s.NewTextures ?? new Dictionary<uint, byte[]>())
                 if (_pendingTexture.ContainsValue(file)) _newTextureFiles[file] = bytes;

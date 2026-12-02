@@ -870,6 +870,9 @@ number, and `CommonScriptLabels` holds the names users give them.
 Overworld sprites 101 to 116 are picked by a script while playing, from variable 0x4020 up. The editor draws
 `RomInfo.VariableOverworldStandIn` with an outline for them (`RomInfo.IsVariableOverworld`).
 
+`OverworldTableRows` finds an id's row in the overworld table and changes its texture file or properties.
+`HgssOverworldDisplay` reads the effects presets, drawing setups, frame maps and animations behind the HGSS properties.
+
 ## Known traps
 
 - Layouts differ between games and languages, so `RomInfo.GameFamily` and `GameLanguage` decide every offset.
