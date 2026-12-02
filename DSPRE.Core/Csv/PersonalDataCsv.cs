@@ -68,16 +68,15 @@ namespace DSPRE.Csv
 
         private static object[] Cells(Lists l, int id, PokemonPersonalData d) => new object[]
         {
-            id, NameOf(l.Pokemon, id), NameOf(l.Types, (int)d.Type1), NameOf(l.Types, (int)d.Type2),
+            id, l.Pokemon.NameAt(id), l.Types.NameAt((int)d.Type1), l.Types.NameAt((int)d.Type2),
             d.BaseHP, d.BaseAtk, d.BaseDef, d.BaseSpAtk, d.BaseSpDef, d.BaseSpeed,
             d.EvHP, d.EvAtk, d.EvDef, d.EvSpAtk, d.EvSpDef, d.EvSpeed,
-            NameOf(l.Abilities, d.FirstAbility), NameOf(l.Abilities, d.SecondAbility), NameOf(l.Items, d.Item1), NameOf(l.Items, d.Item2),
-            d.CatchRate, d.GivenExp, d.GenderVec, d.EggSteps, d.BaseFriendship, NameOf(l.GrowthCurves, (int)d.GrowthCurve),
-            NameOf(l.EggGroups, d.EggGroup1), NameOf(l.EggGroups, d.EggGroup2), d.EscapeRate, NameOf(l.DexColors, (int)d.Color), d.Flip,
+            l.Abilities.NameAt(d.FirstAbility), l.Abilities.NameAt(d.SecondAbility), l.Items.NameAt(d.Item1), l.Items.NameAt(d.Item2),
+            d.CatchRate, d.GivenExp, d.GenderVec, d.EggSteps, d.BaseFriendship, l.GrowthCurves.NameAt((int)d.GrowthCurve),
+            l.EggGroups.NameAt(d.EggGroup1), l.EggGroups.NameAt(d.EggGroup2), d.EscapeRate, l.DexColors.NameAt((int)d.Color), d.Flip,
         };
 
         // A number with no name is written as the number, which the import reads back.
-        private static string NameOf(string[] names, int index) => index >= 0 && index < names.Length && names[index].Trim().Length > 0 ? names[index] : index.ToString();
 
         private (PokemonPersonalData Data, string Error) Base(int id)
         {

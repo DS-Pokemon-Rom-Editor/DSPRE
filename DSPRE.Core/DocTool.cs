@@ -15,9 +15,8 @@ namespace DSPRE
 {
     internal class DocTool
     {
-        private static bool _eventEditorPrereqsReady = false;
-
-        public static void ExportDocs(string docsFolderPath)
+        /// <summary>Writes every doc it can; returns "file: reason" for each failure.</summary>
+        public static List<string> ExportDocs(string docsFolderPath, Action<string> progress = null)
         {
             string pokePersonalDataPath = Path.Combine(docsFolderPath, "PokemonPersonalData.csv");
             string learnsetDataPath = Path.Combine(docsFolderPath, "LearnsetData.csv");
@@ -58,36 +57,51 @@ namespace DSPRE
                 Directory.CreateDirectory(docsFolderPath);
             }
 
-            ExportPersonalDataToCSV(pokePersonalDataPath, pokeNames, abilityNames, typeNames, itemNames);
-            ExportLearnsetDataToCSV(learnsetDataPath, pokeNames, moveNames);
-            ExportEvolutionDataToCSV(evolutionDataPath, pokeNames, itemNames, moveNames);
-            ExportTrainersToText(trainerDataPath, trainerNames, trainerClassNames, pokeNames, itemNames, moveNames, abilityNames);
-            ExportMoveDataToCSV(moveDataPath, moveNames, typeNames);
-            ExportTMHMDataToCSV(TMHMDataPath, pokeNames);
+            string step = null;
+            (string File, Action Write)[] steps =
+            {
+                (pokePersonalDataPath, () => ExportPersonalDataToCSV(pokePersonalDataPath, pokeNames, abilityNames, typeNames, itemNames)),
+                (learnsetDataPath, () => ExportLearnsetDataToCSV(learnsetDataPath, pokeNames, moveNames)),
+                (evolutionDataPath, () => ExportEvolutionDataToCSV(evolutionDataPath, pokeNames, itemNames, moveNames)),
+                (trainerDataPath, () => ExportTrainersToText(trainerDataPath, trainerNames, trainerClassNames, pokeNames, itemNames, moveNames, abilityNames)),
+                (moveDataPath, () => ExportMoveDataToCSV(moveDataPath, moveNames, typeNames)),
+                (TMHMDataPath, () => ExportTMHMDataToCSV(TMHMDataPath, pokeNames)),
+                (eggMoveDataPath, () => ExportEggMoveDataToCSV(ReadEggMoveDataForDocTool(), eggMoveDataPath, pokeNames, moveNames)),
+                (eventOverworldsPath, () => ExportEventOverworldsToCSV(eventOverworldsPath)),
+                (mapHeadersPath, () => ExportMapHeadersToCSV(mapHeadersPath)),
+                (encounterJsonPath, () => ExportEncountersToJson(encounterJsonPath)),
+                ("scripts", () => ExportScriptsToDocs(Path.Combine(docsFolderPath, "scripts"),
+                    (done, total) => progress?.Invoke($"{step}: {done} of {total}"))),
+            };
 
-            ExportEggMoveDataToCSV(ReadEggMoveDataForDocTool(), eggMoveDataPath, pokeNames, moveNames);
-
-            ExportEventOverworldsToCSV(eventOverworldsPath);
-            ExportMapHeadersToCSV(mapHeadersPath);
-            ExportEncountersToJson(encounterJsonPath);
-            ExportScriptsToDocs(Path.Combine(docsFolderPath, "scripts"));
+            List<string> failed = new List<string>();
+            for (int i = 0; i < steps.Length; i++)
+            {
+                string file = Path.GetFileName(steps[i].File);
+                step = $"{file} ({i + 1} of {steps.Length})";
+                progress?.Invoke(step);
+                try { steps[i].Write(); }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Export docs: {file} wasn't written: {ex}");
+                    CrashReporter.LogHandled(ex);
+                    failed.Add($"{file}: {ex.Message}");
+                }
+            }
+            return failed;
         }
 
 
         private static void EnsureEventEditorPrereqs()
         {
-            if (_eventEditorPrereqsReady) return;
-            _eventEditorPrereqsReady = true;
-
             // The archives the Event editor unpacks.
             DSUtils.TryUnpackNarcs(new List<DirNames> {
                 DirNames.AreaData,
                 DirNames.TrainerProperties,
             });
 
-            RomInfo.SetOWtable();
-            RomInfo.Set3DOverworldsDict();
-            RomInfo.ReadOWTable();
+            if (RomInfo.OverworldTable == null) { RomInfo.SetOWtable(); RomInfo.ReadOWTable(); }
+            if (RomInfo.Ow3DSpriteDict == null) RomInfo.Set3DOverworldsDict();
         }
 
         private static void ExportEncountersToJson(string outputPath)
@@ -308,8 +322,7 @@ namespace DSPRE
 
         private static string NameForSpecies(int speciesId, string[] pokeNames)
         {
-            if (speciesId < 0 || speciesId >= pokeNames.Length) return $"UNKNOWN_{speciesId}";
-            return pokeNames[speciesId];
+            return pokeNames.NameAt(speciesId);
         }
 
         private static object SpeciesObj(int slot, int speciesId, string[] pokeNames)
@@ -382,7 +395,7 @@ namespace DSPRE
 
 
 
-        private static void ExportScriptsToDocs(string scriptsDocsDir)
+        private static void ExportScriptsToDocs(string scriptsDocsDir, Action<int, int> progress)
         {
             Directory.CreateDirectory(scriptsDocsDir);
 
@@ -402,6 +415,7 @@ namespace DSPRE
 
             for (int i = 0; i < scriptCount; i++)
             {
+                if (i % 25 == 0) progress(i, scriptCount);
                 try
                 {
                     ScriptFile sf = new ScriptFile(i, readFunctions: true, readActions: false);
@@ -539,7 +553,7 @@ namespace DSPRE
         private static void ExportPersonalDataToCSV(string pokePersonalDataPath, string[] pokeNames, string[] abilityNames, string[] typeNames, string[] itemNames)
         {
             PokemonPersonalData curPersonalData = null;
-            StreamWriter sw = new StreamWriter(PlainFiles.Create(pokePersonalDataPath));
+            using StreamWriter sw = new StreamWriter(PlainFiles.Create(pokePersonalDataPath));
 
             sw.WriteLine("ID,Name,Type1,Type2,BaseHP,BaseAttack,BaseDefense,BaseSpecialAttack,BaseSpecialDefense,BaseSpeed," +
                 "Ability1,Ability2,Item1,Item2");
@@ -548,17 +562,16 @@ namespace DSPRE
             {
                 curPersonalData = new PokemonPersonalData(i);
 
-                string type1String = (int)curPersonalData.Type1 < typeNames.Length ? typeNames[(int)curPersonalData.Type1] : "UnknownType_" + (int)curPersonalData.Type1;
-                string type2String = (int)curPersonalData.Type2 < typeNames.Length ? typeNames[(int)curPersonalData.Type2] : "UnknownType_" + (int)curPersonalData.Type2;
+                string type1String = typeNames.NameAt((int)curPersonalData.Type1);
+                string type2String = typeNames.NameAt((int)curPersonalData.Type2);
 
-                sw.WriteLine($"{i},{pokeNames[i]},{type1String},{type2String}," +
+                sw.WriteLine($"{i},{pokeNames.NameAt(i)},{type1String},{type2String}," +
                     $"{curPersonalData.BaseHP},{curPersonalData.BaseAtk},{curPersonalData.BaseDef}, " +
                     $"{curPersonalData.BaseSpAtk},{curPersonalData.BaseSpDef},{curPersonalData.BaseSpeed}," +
-                    $"{abilityNames[curPersonalData.FirstAbility]},{abilityNames[curPersonalData.SecondAbility]}," +
-                    $"{itemNames[curPersonalData.Item1]},{itemNames[curPersonalData.Item2]}");
+                    $"{abilityNames.NameAt(curPersonalData.FirstAbility)},{abilityNames.NameAt(curPersonalData.SecondAbility)}," +
+                    $"{itemNames.NameAt(curPersonalData.Item1)},{itemNames.NameAt(curPersonalData.Item2)}");
             }
 
-            sw.Close();
         }
 
         private static void ExportLearnsetDataToCSV(string learnsetDataPath, string[] pokeNames, string[] moveNames)
@@ -578,14 +591,14 @@ namespace DSPRE
                 {
                     LearnsetData curLearnsetData = new LearnsetData(i);
 
-                    sw.Write($"{i},{pokeNames[i]}");
+                    sw.Write($"{i},{pokeNames.NameAt(i)}");
 
                     int entryIndex = 0;
                     foreach ((byte level, ushort move) entry in curLearnsetData.List)
                     {
                         if (entryIndex >= 20)
                             break;
-                        string moveName = moveNames[entry.move];
+                        string moveName = moveNames.NameAt(entry.move);
 
                         sw.Write($",{entry.level}|{moveName}");
 
@@ -624,7 +637,7 @@ namespace DSPRE
                 }
                 else if (i < pokeNames.Length)
                 {
-                    speciesName = $"SPECIES_{pokeNames[i].ToUpper().Replace(" ", "_").Replace("-", "_").Replace("__", "_")}";
+                    speciesName = $"SPECIES_{pokeNames.NameAt(i).ToUpper().Replace(" ", "_").Replace("-", "_").Replace("__", "_")}";
                 }
 
                 List<Dictionary<string, object>> levelMoves = new List<Dictionary<string, object>>();
@@ -657,7 +670,7 @@ namespace DSPRE
         private static void ExportEvolutionDataToCSV(string evolutionDataPath, string[] pokeNames, string[] itemNames, string[] moveNames)
         {
             EvolutionFile curEvolutionFile = null;
-            StreamWriter sw = new StreamWriter(PlainFiles.Create(evolutionDataPath));
+            using StreamWriter sw = new StreamWriter(PlainFiles.Create(evolutionDataPath));
 
             sw.WriteLine("ID,Name,[Method|Param|Target]");
 
@@ -665,13 +678,13 @@ namespace DSPRE
             {
                 curEvolutionFile = new EvolutionFile(i);
 
-                sw.Write($"{i},{pokeNames[i]}");
+                sw.Write($"{i},{pokeNames.NameAt(i)}");
 
                 foreach (EvolutionData entry in curEvolutionFile.Data)
                 {
-                    EvolutionParamMeaning meaning = EvolutionFile.EvoDescriptions[entry.Method];
-
-                    string paramString = "";
+                    string paramString = entry.Param.ToString();
+                    EvolutionParamMeaning meaning = EvolutionFile.EvoDescriptions.TryGetValue(entry.Method, out EvolutionParamMeaning known)
+                        ? known : EvolutionParamMeaning.FromLevel;
 
                     switch (meaning)
                     {
@@ -682,13 +695,13 @@ namespace DSPRE
                             paramString = entry.Param.ToString();
                             break;
                         case EvolutionParamMeaning.ItemName:
-                            paramString = itemNames[entry.Param];
+                            paramString = itemNames.NameAt(entry.Param);
                             break;
                         case EvolutionParamMeaning.MoveName:
-                            paramString = moveNames[entry.Param];
+                            paramString = moveNames.NameAt(entry.Param);
                             break;
                         case EvolutionParamMeaning.PokemonName:
-                            paramString = pokeNames[entry.Param];
+                            paramString = pokeNames.NameAt(entry.Param);
                             break;
                         case EvolutionParamMeaning.BeautyValue:
                             paramString = entry.Param.ToString();
@@ -698,14 +711,13 @@ namespace DSPRE
                     {
                         break;
                     }
-                    sw.Write($",[{entry.Method}|{paramString}|{pokeNames[entry.Target]}]");
+                    sw.Write($",[{entry.Method}|{paramString}|{pokeNames.NameAt(entry.Target)}]");
                 }
 
                 sw.WriteLine();
 
             }
 
-            sw.Close();
         }
 
         /// <summary>Reads egg move data from the ROM for use by DocTool exports.</summary>
@@ -722,7 +734,7 @@ namespace DSPRE
             TrainerFile curTrainerFile = null;
             TrainerProperties curTrainerProperties = null;
             FileStream curTrainerParty = null;
-            StreamWriter sw = new StreamWriter(PlainFiles.Create(trainerDataPath));
+            using StreamWriter sw = new StreamWriter(PlainFiles.Create(trainerDataPath));
 
             int trainerCount = NarcAPI.Narc.MemberCount(RomInfo.GameDirs[DirNames.TrainerProperties].unpackedDir);
             bool shinyPatch = TrainerShinyPatch.DetectCurrentProject();
@@ -736,11 +748,11 @@ namespace DSPRE
 
                 curTrainerParty = new FileStream(RomInfo.GameDirs[DirNames.TrainerParty].unpackedDir + suffix, FileMode.Open, FileAccess.Read);
 
-                curTrainerFile = new TrainerFile(curTrainerProperties, curTrainerParty, trainerNames[i]);
+                curTrainerFile = new TrainerFile(curTrainerProperties, curTrainerParty, trainerNames.NameAt(i));
 
-                string trainerName = trainerNames[i];
-                string trainerClass = trainerClassNames[curTrainerProperties.TrainerClass];
-                string[] trainerItems = curTrainerProperties.TrainerItems.Select(item => item != 0 ? itemNames[(int)item] : "None").ToArray();
+                string trainerName = trainerNames.NameAt(i);
+                string trainerClass = trainerClassNames.NameAt(curTrainerProperties.TrainerClass);
+                string[] trainerItems = curTrainerProperties.TrainerItems.Select(item => item != 0 ? itemNames.NameAt((int)item) : "None").ToArray();
 
                 PartyPokemon[] partyPokemon = new PartyPokemon[curTrainerProperties.PartyCount];
 
@@ -756,12 +768,12 @@ namespace DSPRE
                     // Assumes the filled slots come first, as the game stores them.
                     partyPokemon[j] = curTrainerFile.Party[j];
                     // Type cast can be done because CountNonEmptyMons() only returns non-empty mons i.e. mons with non-null pokeID
-                    monNames[j] = pokeNames[(int)partyPokemon[j].PokeID];
+                    monNames[j] = pokeNames.NameAt((int)partyPokemon[j].PokeID);
                     monFlags[j] = partyPokemon[j].GenderAndAbility;
 
                     if (partyPokemon[j].HeldItem != null)
                     {
-                        items[j] = itemNames[(int)partyPokemon[j].HeldItem];
+                        items[j] = itemNames.NameAt((int)partyPokemon[j].HeldItem);
                     }
                     else
                     {
@@ -774,11 +786,11 @@ namespace DSPRE
                     if (partyPokemon[j].Moves == null)
                     {
                         LearnsetData learnset = new LearnsetData((int)partyPokemon[j].PokeID);
-                        moves[j] = learnset.GetLearnsetAtLevel(levels[j]).Select(move => moveNames[move]).ToArray();
+                        moves[j] = learnset.GetLearnsetAtLevel(levels[j]).Select(move => moveNames.NameAt(move)).ToArray();
                     }
                     else
                     {
-                        moves[j] = partyPokemon[j].Moves.Select(move => moveNames[move]).ToArray();
+                        moves[j] = partyPokemon[j].Moves.Select(move => moveNames.NameAt(move)).ToArray();
                     }
 
                 }
@@ -793,13 +805,12 @@ namespace DSPRE
                 sw.Write(TrainerToDocFormat(i, trainerName, trainerClass, trainerItems, monNames, monGenders, items, abilities, levels, natures, ivs, moves));
             }
 
-            sw.Close();
 
         }
 
         private static void ExportMoveDataToCSV(string moveDataPath, string[] moveNames, string[] typeNames)
         {
-            StreamWriter sw = new StreamWriter(PlainFiles.Create(moveDataPath));
+            using StreamWriter sw = new StreamWriter(PlainFiles.Create(moveDataPath));
 
             string[] moveFlags = Enum.GetNames(typeof(MoveData.MoveFlags));
             string[] battleSeqDesc = PokeDatabase.MoveData.BattleSequenceDescriptions;
@@ -819,22 +830,20 @@ namespace DSPRE
                 string battleSeqDescString = curMoveDataFile.Battleeffect < battleSeqDesc.Length ?
                     battleSeqDesc[curMoveDataFile.Battleeffect] : "UnknownEffect_" + curMoveDataFile.Battleeffect;
 
-                string typeString = (int)curMoveDataFile.Movetype < typeNames.Length ?
-                    typeNames[(int)curMoveDataFile.Movetype] : "UnknownType_" + (int)curMoveDataFile.Movetype;
+                string typeString = typeNames.NameAt((int)curMoveDataFile.Movetype);
 
-                sw.WriteLine($"{i},{moveNames[i]},{typeString},{curMoveDataFile.Split}," +
+                sw.WriteLine($"{i},{moveNames.NameAt(i)},{typeString},{curMoveDataFile.Split}," +
                              $"{curMoveDataFile.Damage},{curMoveDataFile.Accuracy},{curMoveDataFile.Priority}," +
                              $"{curMoveDataFile.SideEffectProbability},{curMoveDataFile.Pp}," +
                              $"{attackRangeString},[{moveFlagsString}],{battleSeqDescString}");
             }
 
-            sw.Close();
         }
 
         private static void ExportTMHMDataToCSV(string THHMDataPath, string[] pokeNames)
         {
             PokemonPersonalData curPersonalData = null;
-            StreamWriter sw = new StreamWriter(PlainFiles.Create(THHMDataPath));
+            using StreamWriter sw = new StreamWriter(PlainFiles.Create(THHMDataPath));
 
             sw.Write("ID,Name");
 
@@ -844,7 +853,7 @@ namespace DSPRE
             for (int i = 0; i < totalTMs; i++)
             {
                 string currentItem = TMEditor.MachineLabelFromIndex(i);
-                sw.Write($",{currentItem} - {machineMoveNames[i]}");
+                sw.Write($",{currentItem} - {machineMoveNames.NameAt(i)}");
 
             }
 
@@ -853,7 +862,7 @@ namespace DSPRE
             for (int i = 0; i < RomInfo.GetPersonalFilesCount(); i++)
             {
                 curPersonalData = new PokemonPersonalData(i);
-                sw.Write($"{i},{pokeNames[i]},[");
+                sw.Write($"{i},{pokeNames.NameAt(i)},[");
 
                 for (byte b = 0; b < totalTMs; b++)
                 {
@@ -864,7 +873,6 @@ namespace DSPRE
                 sw.WriteLine("]");
 
             }
-            sw.Close();
         }
 
         private static string TrainerToDocFormat(int index, string trainerName, string trainerClass, string[] trainerItems, string[] monNames, string[] monGenders, string[] items, string[] abilities,
@@ -961,10 +969,10 @@ namespace DSPRE
                 switch (PID % 2) // Lowest bit of PID determines the ability
                 {
                     case 0:
-                        abilities[j] = abilityNames[new PokemonPersonalData((int)partyPokemon[j].PokeID).FirstAbility];
+                        abilities[j] = abilityNames.NameAt(new PokemonPersonalData((int)partyPokemon[j].PokeID).FirstAbility);
                         break;
                     case 1:
-                        abilities[j] = abilityNames[new PokemonPersonalData((int)partyPokemon[j].PokeID).SecondAbility];
+                        abilities[j] = abilityNames.NameAt(new PokemonPersonalData((int)partyPokemon[j].PokeID).SecondAbility);
                         break;
                 }
             }

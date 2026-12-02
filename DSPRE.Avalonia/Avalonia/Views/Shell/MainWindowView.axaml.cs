@@ -591,14 +591,26 @@ namespace DSPRE.Avalonia.Views.Shell
             if (AvaloniaEditorLauncher.Refused("ExportDocs")) return;
             string folder = await DialogHelper.OpenFolderAsync(this, "Choose where to export the docs");
             if (string.IsNullOrEmpty(folder)) return;
-            string error = null;
-            await System.Threading.Tasks.Task.Run(() =>
+            MainWindowViewModel vm = DataContext as MainWindowViewModel;
+            if (vm != null) { vm.BusyText = "Exporting docs"; vm.BusyHint = ""; vm.IsBusy = true; }
+            System.Collections.Generic.List<string> failed;
+            try
             {
-                try { DocTool.ExportDocs(folder); }
-                catch (System.Exception ex) { error = ex.Message; }
-            });
-            if (error == null) SaveNotice.ExportedTo("the docs", folder);
-            else await DialogHelper.ShowErrorAsync("Exporting docs failed:\n" + error, "Export docs error");
+                failed = await BusyOverlay.RunLockedAsync(() => DocTool.ExportDocs(folder, step =>
+                    global::Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (vm != null) vm.BusyHint = step; })));
+            }
+            catch (System.Exception ex)
+            {
+                CrashReporter.LogHandled(ex);
+                AppLogger.Error("Export docs failed: " + ex);
+                await DialogHelper.ShowErrorAsync("The docs weren't exported:\n" + ex.Message, "Export docs");
+                return;
+            }
+            finally { if (vm != null) vm.IsBusy = false; }
+
+            if (failed.Count == 0) SaveNotice.ExportedTo("the docs", folder);
+            else await DialogHelper.ShowErrorAsync("These docs weren't exported:\n\n" + string.Join("\n", failed)
+                + "\n\nDetails are in application.log.", "Export docs");
         }
 
         private async void TrainerUsageCsv_Click(object sender, RoutedEventArgs e)

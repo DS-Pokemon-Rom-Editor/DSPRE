@@ -95,6 +95,10 @@ namespace DSPRE
                 return NumberStyles.Integer;
             }
         }
+        /// <summary>The name at index, or the number when the list has no name for it.</summary>
+        public static string NameAt(this string[] names, int index)
+            => index >= 0 && index < names.Length && !string.IsNullOrWhiteSpace(names[index]) ? names[index] : index.ToString();
+
         public static bool IgnoreCaseEquals(this string str, string other)
         {
             return str.Equals(other, StringComparison.InvariantCultureIgnoreCase);

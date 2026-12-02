@@ -64,21 +64,20 @@ namespace DSPRE.Csv
             foreach ((int id, IReadOnlyList<Slot> slots) in pokemon)
             {
                 List<Slot> used = slots.Where(s => s.Method != setup.NoneMethod).ToList();
-                if (used.Count == 0) writer.WriteLine(CsvText.Row(id, Named(setup.Pokemon, id), Named(setup.Methods, setup.NoneMethod), "", ""));
+                if (used.Count == 0) writer.WriteLine(CsvText.Row(id, setup.Pokemon.NameAt(id), setup.Methods.NameAt(setup.NoneMethod), "", ""));
                 foreach (Slot s in used)
-                    writer.WriteLine(CsvText.Row(id, Named(setup.Pokemon, id), Named(setup.Methods, s.Method), ParamText(setup, s),
-                        setup.NeedsTarget(s.Method) ? Named(setup.Pokemon, s.Target) : ""));
+                    writer.WriteLine(CsvText.Row(id, setup.Pokemon.NameAt(id), setup.Methods.NameAt(s.Method), ParamText(setup, s),
+                        setup.NeedsTarget(s.Method) ? setup.Pokemon.NameAt(s.Target) : ""));
             }
         }
 
-        private static string Named(string[] names, int i) => i >= 0 && i < names.Length && names[i].Trim().Length > 0 ? names[i] : i.ToString();
 
         private static string ParamText(Setup setup, Slot s) => setup.Meaning(s.Method) switch
         {
             EvolutionParamMeaning.Ignored => "",
-            EvolutionParamMeaning.ItemName => Named(setup.Items, s.Param),
-            EvolutionParamMeaning.MoveName => Named(setup.Moves, s.Param),
-            EvolutionParamMeaning.PokemonName => Named(setup.Pokemon, s.Param),
+            EvolutionParamMeaning.ItemName => setup.Items.NameAt(s.Param),
+            EvolutionParamMeaning.MoveName => setup.Moves.NameAt(s.Param),
+            EvolutionParamMeaning.PokemonName => setup.Pokemon.NameAt(s.Param),
             _ => s.Param.ToString(),
         };
 
@@ -194,8 +193,8 @@ namespace DSPRE.Csv
             {
                 if (s.Method == _setup.NoneMethod) continue;
                 string param = ParamText(_setup, s);
-                string text = Named(_setup.Methods, s.Method) + (param.Length > 0 ? " " + param : "");
-                if (_setup.NeedsTarget(s.Method)) text += " to " + Named(_setup.Pokemon, s.Target);
+                string text = _setup.Methods.NameAt(s.Method) + (param.Length > 0 ? " " + param : "");
+                if (_setup.NeedsTarget(s.Method)) text += " to " + _setup.Pokemon.NameAt(s.Target);
                 parts.Add(text);
             }
             return parts.Count == 0 ? "None" : string.Join("; ", parts);
