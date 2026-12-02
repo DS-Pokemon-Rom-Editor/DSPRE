@@ -118,7 +118,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 "Reload database?", "Read now", "Next time");
             if (reload)
             {
-                // The app's command list is built from the legacy copy with the Rotom project's names laid over it.
+                // The legacy copy, with the Rotom database's names and parameters laid over it.
                 await ReloadAndReparseScriptsAsync(rotom ? Path.Combine(DSPRE.ROMFiles.ScriptFile.CurrentRomDatabaseFolder(), "scrcmd_database.json") : targetPath);
             }
         }

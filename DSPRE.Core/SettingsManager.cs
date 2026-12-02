@@ -57,6 +57,7 @@ namespace DSPRE
         public bool ConvertLegacyText { get; set; } = true;
         public string RotomEditorTheme { get; set; } = "OneDark";
 
+
         /// <summary>The light or dark skin, so the choice survives closing the program.</summary>
         public bool DarkTheme { get; set; } = true;
 
@@ -81,6 +82,9 @@ namespace DSPRE
 
         /// <summary>Script editor: draw rotom-lsp's parameter names before each value.</summary>
         public bool ScriptEditorInlineHints { get; set; } = true;
+
+        /// <summary>Rotom projects: take every parameter kind from Rotom.</summary>
+        public bool RotomParameterKindsOnly { get; set; }
 
         /// <summary>Whether the first-time guided tour has already run (or been skipped). While false,
         /// the tour starts automatically after the next successful ROM load in the Avalonia shell.</summary>

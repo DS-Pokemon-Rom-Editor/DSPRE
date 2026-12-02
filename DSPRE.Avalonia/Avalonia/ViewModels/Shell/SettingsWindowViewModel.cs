@@ -163,6 +163,20 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             set => Set(ref _noticePlayerIndex, value);
         }
 
+        private bool _showParameterNames;
+        public bool ShowParameterNames { get => _showParameterNames; set => Set(ref _showParameterNames, value); }
+
+        // Names, kinds and cached exports follow the setting, so reload like a database import.
+        private static void ReloadScriptDatabase()
+        {
+            string database = System.IO.Path.Combine(DSPRE.ROMFiles.ScriptFile.CurrentRomDatabaseFolder(), "scrcmd_database.json");
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try { DSPRE.ROMFiles.ScriptFile.ReloadDatabaseAndReparseAll(database); }
+                catch (Exception ex) when (AppLogger.Noted("SettingsWindowViewModel.ReloadScriptDatabase", ex)) { }
+            });
+        }
+
         // Order matches SettingsManager.Settings.TextEditorTyping.
         public string[] TextTypingChoices { get; } = { "Replaces the line", "Adds to the end", "Does nothing" };
 
@@ -306,6 +320,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             ShowWelcomeOnStartup = SettingsManager.Settings.ShowWelcomeOnStartup;
             AskBeforeSwitchingProject = SettingsManager.Settings.AskBeforeSwitchingProject;
             TextTypingIndex = Math.Clamp(SettingsManager.Settings.TextEditorTyping, 0, TextTypingChoices.Length - 1);
+            ShowParameterNames = !SettingsManager.Settings.RotomParameterKindsOnly;
             ShowGuidedTourNextLoad = !SettingsManager.Settings.GuidedTourShown;
             UiScale           = (decimal)SettingsManager.Settings.UiScale;
             // Saved only if the same project is still open, as with the test save.
@@ -362,6 +377,8 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             SettingsManager.Settings.ShowWelcomeOnStartup   = ShowWelcomeOnStartup;
             SettingsManager.Settings.AskBeforeSwitchingProject = AskBeforeSwitchingProject;
             SettingsManager.Settings.TextEditorTyping       = TextTypingIndex;
+            bool reloadScripts = SettingsManager.Settings.RotomParameterKindsOnly == ShowParameterNames;
+            SettingsManager.Settings.RotomParameterKindsOnly = !ShowParameterNames;
             SettingsManager.Settings.GuidedTourShown        = !ShowGuidedTourNextLoad;
             if (ShowGuidedTourNextLoad) SettingsManager.Settings.EditorToursShown?.Clear();
             SettingsManager.Settings.UiScale                = (double)UiScale;
@@ -400,6 +417,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             _oldOpenDefaultPath = OpenDefaultRom;
 
             SettingsManager.Save();
+            if (reloadScripts && RomInfo.HasRotomProject) ReloadScriptDatabase();
             SaveNotice.Saved("settings");
         }
 

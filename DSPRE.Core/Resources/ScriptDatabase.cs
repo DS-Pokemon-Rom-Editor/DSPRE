@@ -133,7 +133,7 @@ public static class ScriptDatabaseJsonLoader
             }
 
             // The names come from the old database, where command 0 is "Nop".
-            ApplyRotomNames(expandedPath, commandInfoDict, gameVersion);
+            ApplyRotomDatabase(expandedPath, commandInfoDict, gameVersion);
 
             if (root.TryGetProperty("sounds", out JsonElement soundsRoot))
             {
@@ -184,16 +184,18 @@ public static class ScriptDatabaseJsonLoader
         /// Swaps in the rotom command names from a v2 database. A Rotom project's own database comes first, so the
         /// app shows the names its sources use; otherwise <c>&lt;game&gt;_v2.json</c> beside the per-ROM copy in
         /// <c>edited_databases/&lt;rom&gt;/scrcmd_database.json</c>, then the shared one in <see cref="AppPaths.DatabasePath"/>.
+        /// A Rotom project's database also sets parameters and adds commands the legacy copy lacks.
         /// </summary>
-        internal static int ApplyRotomNames(string legacyJsonPath, Dictionary<ushort, ScriptCommandInfo> commands,
+        internal static int ApplyRotomDatabase(string legacyJsonPath, Dictionary<ushort, ScriptCommandInfo> commands,
             GameVersions gameVersion)
         {
             string dir = Path.GetDirectoryName(legacyJsonPath);
             string file = Path.GetFileNameWithoutExtension(legacyJsonPath) ?? "";
             string stem = file.Replace("_scrcmd_database", "");
             string byGame = V2FileName(gameVersion);
-        List<string> candidates = new List<string>();
-            if (RomInfo.HasRotomProject && DSPRE.RotomTool.ProjectDatabaseFile() is string project) candidates.Add(project);
+            List<string> candidates = new List<string>();
+            string project = RomInfo.HasRotomProject ? DSPRE.RotomTool.ProjectDatabaseFile() : null;
+            if (project != null) candidates.Add(project);
             candidates.AddRange(new[]
             {
                 Path.Combine(dir ?? "", stem + "_v2.json"),
@@ -208,8 +210,10 @@ public static class ScriptDatabaseJsonLoader
             string v2 = candidates.FirstOrDefault(File.Exists);
             ScriptDatabase.VarNames.Clear();
             if (v2 == null) return 0;
+            bool withParameters = project != null && string.Equals(v2, project, StringComparison.Ordinal);
+            bool kindsOnly = SettingsManager.Settings?.RotomParameterKindsOnly == true;
 
-            int renamed = 0;
+            int renamed = 0, changed = 0, added = 0;
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(v2));
@@ -226,19 +230,108 @@ public static class ScriptDatabaseJsonLoader
 
                     if (!prop.Value.TryGetProperty("id", out JsonElement idElem)) continue;
                     if (!idElem.TryGetInt32(out int id) || id < 0 || id > ushort.MaxValue) continue;
-                    if (!commands.TryGetValue((ushort)id, out ScriptCommandInfo info)) continue;
-
                     string rotom = prop.Name;
                     if (string.IsNullOrWhiteSpace(rotom)) continue;
+
+                    bool known = commands.TryGetValue((ushort)id, out ScriptCommandInfo info);
+                    RotomParameters parameters = withParameters ? RotomParameters.Read(rotom, prop.Value) : null;
+                    if (!known)
+                    {
+                        if (parameters == null) continue;
+                        info = new ScriptCommandInfo { CommandId = (ushort)id, Name = rotom, LegacyName = rotom };
+                        if (prop.Value.TryGetProperty("description", out JsonElement desc)) info.Description = desc.GetString();
+                        commands[(ushort)id] = info;
+                        added++;
+                    }
+
                     if (!string.Equals(info.Name, rotom, StringComparison.Ordinal)) renamed++;
                     info.Name = rotom;
+                    if (parameters != null && parameters.ApplyTo(info, kindsOnly || !known)) changed++;
                 }
             }
             catch (Exception ex)
             {
                 AppLogger.Info("Couldn't read the rotom command names from " + v2 + ": " + ex.Message);
             }
+            if (withParameters)
+                AppLogger.Info($"Script database: parameters from {v2} for {Plural.Of(changed, "command")}, {added} new.");
             return renamed;
+        }
+
+        private sealed class RotomParameters
+        {
+            private byte[] _sizes;
+            private List<ScriptParameter.ParameterType> _kinds;
+            private List<string> _names;
+
+            // Null when mode-dependent: ScriptFile reads those with fixed code.
+            public static RotomParameters Read(string command, JsonElement entry)
+            {
+                if (entry.TryGetProperty("variants", out JsonElement variants) && HasModeVariant(variants)) return null;
+                if (!entry.TryGetProperty("params", out JsonElement list) || list.ValueKind != JsonValueKind.Array) return null;
+
+                RotomParameters read = new RotomParameters
+                {
+                    _kinds = new List<ScriptParameter.ParameterType>(),
+                    _names = new List<string>(),
+                };
+                List<byte> sizes = new List<byte>();
+                foreach (JsonElement p in list.EnumerateArray())
+                {
+                    string type = p.TryGetProperty("type", out JsonElement t) ? t.GetString() : null;
+                    byte size = SizeOf(type);
+                    if (size == 0)
+                    {
+                        AppLogger.Info($"Script database: {command} has a parameter of unknown type \"{type}\", so its old layout stays.");
+                        return null;
+                    }
+                    sizes.Add(size);
+                    read._kinds.Add(type == "var" ? ScriptParameter.ParameterType.Variable
+                        : type == "flex" ? ScriptParameter.ParameterType.Flex
+                        : ScriptParameter.ParameterType.Integer);
+                    read._names.Add(p.TryGetProperty("name", out JsonElement n) ? n.GetString() ?? "" : "");
+                }
+                read._sizes = sizes.ToArray();
+                return read;
+            }
+
+            public bool ApplyTo(ScriptCommandInfo info, bool rotomKinds)
+            {
+                bool sameSizes = info.ParameterSizes != null && info.ParameterSizes.AsSpan().SequenceEqual(_sizes);
+                if (sameSizes && !rotomKinds) return false;
+                if (info.ParameterTypes != null && info.ParameterSizes != null)
+                {
+                    // Keep jump kinds: Rotom types jumps as plain u32 and renumbering needs them.
+                    for (int i = 0; i < _kinds.Count && i < info.ParameterTypes.Count && i < info.ParameterSizes.Length; i++)
+                        if ((info.ParameterTypes[i] == ScriptParameter.ParameterType.Function
+                            || info.ParameterTypes[i] == ScriptParameter.ParameterType.Action) && info.ParameterSizes[i] == _sizes[i])
+                            _kinds[i] = info.ParameterTypes[i];
+                }
+                info.ParameterSizes = _sizes;
+                info.ParameterTypes = _kinds;
+                info.ParameterNames = _names;
+                return true;
+            }
+
+            private static byte SizeOf(string type) => type switch
+            {
+                "u8" => 1,
+                "u16" or "var" or "flex" or "flag" or "msg_id" => 2,
+                "u32" or "label" => 4,
+                _ => 0,
+            };
+
+            private static bool HasModeVariant(JsonElement variants)
+            {
+                if (variants.ValueKind == JsonValueKind.Object) return variants.EnumerateObject().Any();
+                if (variants.ValueKind != JsonValueKind.Array) return false;
+                foreach (JsonElement v in variants.EnumerateArray())
+                {
+                    if (!v.TryGetProperty("params", out JsonElement ps) || ps.ValueKind != JsonValueKind.Array) continue;
+                    if (ps.EnumerateArray().Any(p => p.TryGetProperty("const", out _))) return true;
+                }
+                return false;
+            }
         }
 
         // A number can have a plain alias (VAR_0x800C) and a meaningful one (VAR_RESULT); the meaningful one wins.

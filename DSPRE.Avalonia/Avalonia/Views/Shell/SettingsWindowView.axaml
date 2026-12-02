@@ -37,6 +37,10 @@
 			  <ComboBox Width="170" ItemsSource="{Binding TextTypingChoices}" SelectedIndex="{Binding TextTypingIndex}"/>
 			</StackPanel>
 
+			<TextBlock Text="Script editor" FontWeight="SemiBold" Margin="0,8,0,0"/>
+			<CheckBox Content="Show names for trainers, items and Pokémon" IsChecked="{Binding ShowParameterNames}"
+			          ToolTip.Tip="Rotom projects"/>
+
 			<TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,8,0,0"/>
 			<CheckBox Content="Check app updates automatically" IsChecked="{Binding AutoCheckUpdates}"/>
 			<CheckBox Content="Update databases automatically"  IsChecked="{Binding AutoUpdateDBs}"/>
