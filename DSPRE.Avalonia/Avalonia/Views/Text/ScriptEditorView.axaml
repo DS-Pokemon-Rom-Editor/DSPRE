@@ -27,6 +27,8 @@
                   ToolTip.Tip="Parameter names before each value"/>
         <TextBlock Text="Theme" VerticalAlignment="Center" Foreground="{DynamicResource Editor.Text}"/>
         <ComboBox Width="170" ItemsSource="{Binding EditorThemeNames}" SelectedIndex="{Binding SelectedEditorThemeIndex}"/>
+        <Button Content="Open in Script command database" controls:Icon.Key="OpenLink" controls:EditorToolbar.Slot="Extra"
+                Click="Commands_Click"/>
         <Button x:Name="NewToRotom" Content="New to Rotom?" controls:EditorToolbar.Slot="Extra">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight">

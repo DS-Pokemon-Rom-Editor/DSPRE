@@ -344,12 +344,6 @@ namespace DSPRE.Avalonia.Views.Shell
 
         private void ScriptCommandDatabase_Click(object sender, RoutedEventArgs e) => AvaloniaEditorLauncher.OpenScriptCommandDatabase();
 
-        private void CustomCommandManager_Click(object sender, RoutedEventArgs e)
-        {
-            try { AvaloniaEditorLauncher.OpenCustomCommandManager(); }
-            catch (System.Exception ex) { _ = DialogHelper.ShowErrorAsync("Couldn't open the Custom script command manager: " + ex.Message, "Custom script command manager"); }
-        }
-
         private void AudioEditor_Click(object sender, RoutedEventArgs e)
             => _ = AvaloniaEditorLauncher.OpenAudioEditorAsync();
 

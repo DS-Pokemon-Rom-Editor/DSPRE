@@ -769,6 +769,7 @@ namespace DSPRE.Avalonia.Views.Text
 
         private async void CommandList_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(CommandListUrl);
 
+        private void Commands_Click(object sender, RoutedEventArgs e) => AvaloniaEditorLauncher.OpenScriptCommandDatabase();
 
         private void OpenLevelScript_Click(object sender, RoutedEventArgs e)
         {

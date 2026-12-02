@@ -13,10 +13,11 @@ namespace DSPRE
         public string Title { get; }
         public string Params { get; }
         public string Description { get; }
+        public string OldName { get; }
 
-        public GuideEntry(string command, string title, string paramsText, string description)
+        public GuideEntry(string command, string title, string paramsText, string description, string oldName = "")
         {
-            Command = command; Title = title; Params = paramsText; Description = description;
+            Command = command; Title = title; Params = paramsText; Description = description; OldName = oldName;
         }
     }
 
@@ -60,7 +61,8 @@ namespace DSPRE
                         bool named = info.ParameterNames != null && i < info.ParameterNames.Count && !string.IsNullOrWhiteSpace(info.ParameterNames[i]);
                         ps.Add(named ? info.ParameterNames[i] : $"{info.ParameterSizes[i]} bytes");
                     }
-                list.Add(new GuideEntry(info.Name, $"0x{kv.Key:X4}", string.Join(", ", ps), info.Description ?? ""));
+                string oldName = info.LegacyName != null && info.LegacyName != info.Name ? info.LegacyName : "";
+                list.Add(new GuideEntry(info.Name, $"0x{kv.Key:X4}", string.Join(", ", ps), info.Description ?? "", oldName));
             }
             list.Sort((a, b) => string.CompareOrdinal(a.Title, b.Title));
             return list;
@@ -74,6 +76,36 @@ namespace DSPRE
             list.Sort((a, b) => string.CompareOrdinal(a.Title, b.Title));
             return list;
         }
+
+        /// <summary>Rotom database sounds, flags or vars by number.</summary>
+        public static IReadOnlyList<GuideEntry> ForRotomList(string key)
+        {
+            List<(int Id, GuideEntry Entry)> rows = new List<(int, GuideEntry)>();
+            string path = RomInfo.HasRotomProject ? RotomTool.ProjectDatabaseFile() : null;
+            if (path == null || !System.IO.File.Exists(path)) return Array.Empty<GuideEntry>();
+            try
+            {
+                using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(PlainFiles.ReadBytes(path));
+                if (!doc.RootElement.TryGetProperty(key, out System.Text.Json.JsonElement list)) return Array.Empty<GuideEntry>();
+                foreach (System.Text.Json.JsonProperty p in list.EnumerateObject())
+                {
+                    bool byNumber = int.TryParse(p.Name, out int id);
+                    string name = byNumber ? Text(p.Value, "name") : p.Name;
+                    if (!byNumber && !(p.Value.TryGetProperty("id", out System.Text.Json.JsonElement v) && v.TryGetInt32(out id))) continue;
+                    rows.Add((id, new GuideEntry(name ?? "", id.ToString(), "", Text(p.Value, "description") ?? "")));
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is System.Text.Json.JsonException || ex is InvalidOperationException)
+            {
+                AppLogger.WarnOnce("ScriptCommandGuide.ForRotomList", ex);
+            }
+            rows.Sort((a, b) => a.Id.CompareTo(b.Id));
+            return rows.ConvertAll(r => r.Entry);
+        }
+
+        private static string Text(System.Text.Json.JsonElement e, string property) =>
+            e.ValueKind == System.Text.Json.JsonValueKind.Object && e.TryGetProperty(property, out System.Text.Json.JsonElement v)
+            && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
 
         public static IReadOnlyList<GuideEntry> ForComparisonOperators()
         {

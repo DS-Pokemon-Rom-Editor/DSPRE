@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using DSPRE.Avalonia.Data;
@@ -37,8 +38,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             set
             {
                 if (value < 0 || value >= _sections.Count || !Set(ref _sectionIndex, value)) return;
-                _all = new List<GuideEntry>(_sections[value].Load());
-                Refresh();
+                Reload();
             }
         }
         public ObservableCollection<GuideEntry> Entries { get; } = new();
@@ -57,7 +57,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         /// <summary>The event-script command database for the loaded ROM: commands, movements and comparison operators.</summary>
         public static ScriptCommandGuideViewModel ForEventScripts() => new ScriptCommandGuideViewModel(
             "Script command database",
-            "Commands, movements and comparison operators, as the script editor reads them",
+            "What the script editor knows by name",
             true);
 
         private ScriptCommandGuideViewModel(string title, string hint, bool eventScript)
@@ -65,11 +65,36 @@ namespace DSPRE.Avalonia.ViewModels.Text
             Title = title;
             Hint = hint;
             IsEventScript = eventScript;
+            Database = new CustomScrcmdManagerViewModel(true);
             _sections.Add(("Commands", ScriptCommandGuide.ForEventScripts));
             _sections.Add(("Movements", ScriptCommandGuide.ForMovements));
             _sections.Add(("Comparison operators", ScriptCommandGuide.ForComparisonOperators));
+            if (RomInfo.HasRotomProject)
+            {
+                _sections.Add(("Sounds", () => ScriptCommandGuide.ForRotomList("sounds")));
+                _sections.Add(("Flags", () => ScriptCommandGuide.ForRotomList("flags")));
+                _sections.Add(("Variables", () => ScriptCommandGuide.ForRotomList("vars")));
+            }
             foreach ((string Name, Func<IReadOnlyList<GuideEntry>> Load) section in _sections) SectionNames.Add(section.Name);
-            _all = new List<GuideEntry>(_sections[0].Load());
+            Reload();
+        }
+
+        /// <summary>The project's command database file, for the import and export buttons.</summary>
+        public CustomScrcmdManagerViewModel Database { get; }
+
+        public bool ShowParams { get; private set; } = true;
+        public bool ShowOldName { get; private set; }
+        public bool ShowDescription { get; private set; } = true;
+
+        public void Reload()
+        {
+            _all = new List<GuideEntry>(_sections.Count > 0 ? _sections[_sectionIndex].Load() : _all ?? new List<GuideEntry>());
+            ShowParams = !IsEventScript || _all.Any(e => !string.IsNullOrEmpty(e.Params));
+            ShowOldName = _all.Any(e => !string.IsNullOrEmpty(e.OldName));
+            ShowDescription = _all.Any(e => !string.IsNullOrEmpty(e.Description));
+            OnPropertyChanged(nameof(ShowParams));
+            OnPropertyChanged(nameof(ShowOldName));
+            OnPropertyChanged(nameof(ShowDescription));
             Refresh();
         }
 
@@ -85,7 +110,8 @@ namespace DSPRE.Avalonia.ViewModels.Text
                     && !SearchMatch.Contains(e.Command, q)
                     && !SearchMatch.Contains(e.Title, q)
                     && !SearchMatch.Contains(e.Params, q)
-                    && !SearchMatch.Contains(e.Description, q))
+                    && !SearchMatch.Contains(e.Description, q)
+                    && !SearchMatch.Contains(e.OldName, q))
                     continue;
                 Entries.Add(e);
             }

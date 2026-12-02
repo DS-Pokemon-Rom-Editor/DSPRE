@@ -172,9 +172,7 @@
         <MenuItem Header="Script editor" Click="ScriptEditor_Click"/>
         <MenuItem Header="Level script editor" Click="LevelScriptEditor_Click"/>
         <MenuItem Header="Script command database" Click="ScriptCommandDatabase_Click"
-                  ToolTip.Tip="Commands, movements and operators"/>
-        <MenuItem Header="Custom script command manager" Click="CustomCommandManager_Click"
-                  ToolTip.Tip="Manage custom script-command databases (.scrcmd)"/>
+                  ToolTip.Tip="Commands, flags, variables and sounds"/>
         <Separator/>
         <MenuItem Header="Font editor" Click="FontEditor_Click" IsVisible="{Binding Shown[FontEditorView]}" IsEnabled="{Binding CanUseFontEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='The letters this ROM writes with, and what a sentence looks like in them'}"/>

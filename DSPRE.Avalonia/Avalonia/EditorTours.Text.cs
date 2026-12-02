@@ -29,11 +29,10 @@ namespace DSPRE.Avalonia
                 S("name:AddTriggerPanel", "Adding a trigger", "When it fires and which script it runs."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
-            Add("CustomScrcmdManagerView", "Custom script command manager",
-                S(null, "Script commands", "The project's list of script commands."),
-                S("list", "This project", "The open project's command list."),
-                S("name:DatabaseActions", "Refresh", "Reads the list again after editing the files by hand."),
-                S("name:DatabaseActions", "Import and export", "Import replaces the list after a backup. Export saves a copy."));
+            Add("ScriptCommandGuideView", "Script command database",
+                S(null, "Script commands", "Every command, movement, flag, variable and sound the scripts use."),
+                S("list", "List", "Search by name, old name, number or description."),
+                S("name:DatabaseActions", "Import and export", "Import replaces the project's list after a backup. Export saves a copy."));
 
             Add("FontEditorView", "Font editor",
                 S(null, "Fonts", "The letters the game writes with."),

@@ -75,11 +75,13 @@ namespace DSPRE.Avalonia.ViewModels.Text
                 Folders.Add($"{RomInfo.ProjectName} (Rotom project)");
                 _files.Add((rotom, true));
                 FolderHelp = "The project's scripts are read and written with this database";
+                SelectedIndex = 0;
                 return;
             }
             Folders.Add($"{RomInfo.ProjectName} (scripts not converted to Rotom yet)");
             _files.Add((Path.Combine(DSPRE.ROMFiles.ScriptFile.CurrentRomDatabaseFolder(), "scrcmd_database.json"), false));
             FolderHelp = "Rotom carries these commands over when the scripts are first opened";
+            SelectedIndex = 0;
         }
 
         private string _folderHelp;
@@ -98,7 +100,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
             if (rotom && DSPRE.RotomTool.WhyNotRotomDatabase(picked) is string why)
             {
-                await DialogHelper.ShowErrorAsync(why, "Custom script command manager");
+                await DialogHelper.ShowErrorAsync(why, "Script command database");
                 return;
             }
             try
@@ -107,7 +109,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             }
             catch (Exception ex) when (AppLogger.Noted("CustomScrcmdManagerViewModel.ImportAsync", ex))
             {
-                await DialogHelper.ShowErrorAsync($"Couldn't replace the database:\n{ex.Message}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"Couldn't replace the database:\n{ex.Message}", "Script command database");
                 return;
             }
 
@@ -173,7 +175,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             }
             catch (Exception ex) when (AppLogger.Noted("CustomScrcmdManagerViewModel.ReloadAndReparseScriptsAsync", ex))
             {
-                await DialogHelper.ShowErrorAsync($"Couldn't reload the database: {ex.Message}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"Couldn't reload the database: {ex.Message}", "Script command database");
                 StatusText = "";
             }
             finally
@@ -189,7 +191,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
             if (!PlainFiles.Exists(sourcePath))
             {
-                await DialogHelper.ShowErrorAsync($"Script command database not found:\n{sourcePath}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"Script command database not found:\n{sourcePath}", "Script command database");
                 return;
             }
 
@@ -205,15 +207,15 @@ namespace DSPRE.Avalonia.ViewModels.Text
             }
             catch (DirectoryNotFoundException)
             {
-                await DialogHelper.ShowErrorAsync($"That folder doesn't exist:\n{Path.GetDirectoryName(dest)}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"That folder doesn't exist:\n{Path.GetDirectoryName(dest)}", "Script command database");
             }
             catch (UnauthorizedAccessException)
             {
-                await DialogHelper.ShowErrorAsync($"That folder can't be written to:\n{Path.GetDirectoryName(dest)}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"That folder can't be written to:\n{Path.GetDirectoryName(dest)}", "Script command database");
             }
             catch (Exception ex) when (AppLogger.Noted("CustomScrcmdManagerViewModel.ExportAsync", ex))
             {
-                await DialogHelper.ShowErrorAsync($"Couldn't export:\n{ex.Message}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"Couldn't export:\n{ex.Message}", "Script command database");
             }
         }
 
@@ -222,7 +224,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             string folder = Path.GetDirectoryName(Selected.Path ?? "");
             if (string.IsNullOrEmpty(folder) || !PlainFiles.FolderExists(folder))
             {
-                await DialogHelper.ShowErrorAsync($"Folder not found:\n{folder}", "Custom script command manager");
+                await DialogHelper.ShowErrorAsync($"Folder not found:\n{folder}", "Script command database");
                 return;
             }
             SystemShell.OpenWithDefaultApp(folder);

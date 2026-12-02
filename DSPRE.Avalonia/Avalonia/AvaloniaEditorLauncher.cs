@@ -335,7 +335,13 @@ namespace DSPRE.Avalonia
             if (Refused("ScriptEditorView")) return;
             new EditorHostWindow("Script editor",
                 new ScriptEditorView(new ScriptEditorViewModel(true) { InitialIndex = initialIndex, InitialScriptNumber = scriptNumber }),
+                980, 760).ShowManaged();
+        }
+
         public static void OpenScriptEditorAt(int fileId, int line, int column, int length)
+        {
+            if (Refused("ScriptEditorView")) return;
+            new EditorHostWindow("Script editor",
                 new ScriptEditorView(new ScriptEditorViewModel(true) { InitialIndex = fileId, InitialRange = (line, column, length) }),
                 980, 760).ShowManaged();
         }
@@ -1316,12 +1322,6 @@ namespace DSPRE.Avalonia
             (view.DataContext as PatchToolboxViewModel)?.ShowOnly(key);
         }
 
-        public static void OpenCustomCommandManager()
-        {
-            if (!IsRomLoaded) return;
-            new CustomScrcmdManagerView(new CustomScrcmdManagerViewModel(true)).ShowManaged();
-        }
-
         public static void OpenScriptCommandDatabase()
         {
             if (!IsRomLoaded) return;
@@ -1780,7 +1780,7 @@ namespace DSPRE.Avalonia
             new() { Beta = "HgeRomReviewView", Name = "hg-engine ROM review",  Keywords = "hge binary icons sprites palettes archive", Run = OpenHgeRomReview },
             new() { Beta = "DistortionWorldView", Name = "Distortion World",      Keywords = "giratina platinum gravity platforms torn world", Run = OpenDistortionWorldEditor },
             new() { Name = "Character map manager",      Keywords = "text encoding", Run = OpenCharMapManager },
-            new() { Name = "Custom script command manager", Keywords = "scrcmd script commands database", Run = OpenCustomCommandManager },
+            new() { Name = "Script command database", Keywords = "scrcmd script commands custom import export flags vars sounds", Run = OpenScriptCommandDatabase },
             new() { Beta = "FontEditorView", Name = "Font editor",           Keywords = "font letter glyph character typeface text", Run = OpenFontEditor },
             new() { Beta = "BannerEditorView", Name = "Game icon & banner",    Keywords = "rom icon ds menu title", Run = () => { _ = OpenBannerEditorAsync(); } },
             new() { Name = "Edit dropdown labels",  Keywords = "enum custom", Run = OpenLabelEditor },
