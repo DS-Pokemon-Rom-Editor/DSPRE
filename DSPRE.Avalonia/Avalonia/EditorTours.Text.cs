@@ -19,6 +19,7 @@ namespace DSPRE.Avalonia
                 S("name:RotomEditor", "Code", "Point at a command for help. F12 or Ctrl+click goes to its definition."),
                 S("tab:Search", "Search", "This tab searches every script file, and Ctrl+F searches the open one."),
                 S("tab:Diagnostics", "Problems", "Lists unknown commands and wrong arguments."),
+                S("name:NewToRotom", "New to Rotom?", "What changed since DSPRE 1 and 2, with links."),
                 S(null, "Shortcuts", "Ctrl+S saves and builds. Build errors show under Problems."));
 
             Add("LevelScriptEditorView", "Level script editor",

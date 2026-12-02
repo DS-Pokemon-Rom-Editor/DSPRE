@@ -741,6 +741,15 @@ namespace DSPRE.Avalonia.Views.Text
         }
 
         private const string ErrorTitle = "Script editor";
+        private const string CommandListUrl = "https://docs.google.com/spreadsheets/d/1WE6aCJeVbIMDfWYPykQEqLyBAZCDK8YlYFBD6hChiVA/edit?gid=477913801#gid=477913801";
+        private const string RotomUrl = "https://github.com/KalaayPT/rotom";
+        private async void CommandList_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(CommandListUrl);
+        private async void RotomPage_Click(object sender, RoutedEventArgs e) => await OpenUrlAsync(RotomUrl);
+        private async Task OpenUrlAsync(string url)
+        {
+            TopLevel top = TopLevel.GetTopLevel(this);
+            if (top != null) await top.Launcher.LaunchUriAsync(new Uri(url));
+        }
 
         private async void Discard_Click(object sender, RoutedEventArgs e)
         {
