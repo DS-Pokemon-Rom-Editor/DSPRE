@@ -18,9 +18,9 @@
       <Button Content="Save all" controls:Icon.Key="saveButton" Click="SaveAll_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
       <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
       <controls:UndoRedoButtons/>
-      <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click" IsEnabled="{Binding HasSelectedEntry}" Margin="12,2,6,2" ToolTip.Tip="PNG image"/>
-      <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click" IsEnabled="{Binding HasSelectedEntry}" ToolTip.Tip="PNG image"/>
-      <Button Content="Show file" Click="ShowFile_Click" IsEnabled="{Binding HasSelectedEntry}"/>
+      <Button Content="Import…" controls:Icon.Key="import" Click="Import_Click" IsEnabled="{Binding CanEditPicture}" Margin="12,2,6,2" ToolTip.Tip="{Binding EditPictureNote}"/>
+      <Button Content="Export…" controls:Icon.Key="export" Click="Export_Click" IsEnabled="{Binding HasPicture}" ToolTip.Tip="PNG image"/>
+      <Button Content="Show file" Click="ShowFile_Click" IsEnabled="{Binding HasPicture}"/>
       <CheckBox Content="Shiny palette" IsChecked="{Binding IsShiny}"
                 IsEnabled="{Binding HasShinyPalette}" ToolTip.Tip="{Binding ShinyPaletteNote}"/>
       <StackPanel x:Name="EntryButtons" Orientation="Horizontal" Spacing="6" Margin="12,2,6,2" IsVisible="{Binding ShowEntryButtons}">
@@ -75,11 +75,34 @@
     </DockPanel>
 
     <!-- Right: overworld properties (render state + expansion-patch add/delete) -->
-    <Grid x:Name="PropertiesPanel" Grid.Column="4" RowDefinitions="Auto,*" IsVisible="{Binding HasRenderTable}">
+    <Grid x:Name="PropertiesPanel" Grid.Column="4" RowDefinitions="Auto,*">
       <TextBlock Grid.Row="0" Text="Overworld properties" FontWeight="SemiBold" Margin="0,0,0,4"/>
 
       <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="10">
+          <StackPanel Spacing="4" IsVisible="{Binding HasPicture}">
+            <TextBlock Text="Picture" FontWeight="SemiBold"/>
+            <TextBlock Text="Texture file" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <NumericUpDown Value="{Binding TextureFile}" Minimum="0" Maximum="{Binding TextureFileMaximum}" FormatString="0" Increment="1"
+                             Width="120" IsEnabled="{Binding CanChangeTexture}" ToolTip.Tip="{Binding ChangeTextureNote}"/>
+              <Button Content="Copy to new file" Click="CopyToNewFile_Click" IsEnabled="{Binding CanCopyToNewFile}"
+                      ToolTip.Tip="{Binding CopyToNewFileNote}"/>
+            </StackPanel>
+            <TextBlock Text="Also used by" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" IsVisible="{Binding IsShared}"/>
+            <ItemsControl ItemsSource="{Binding SharedWith}" IsVisible="{Binding IsShared}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SharedOverworld">
+                  <Button Classes="link" Content="{Binding Label}" Tag="{Binding Index}" Click="SharedOverworld_Click" Margin="0,0,10,0"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Only this overworld" FontSize="12" FontStyle="Italic" Foreground="{DynamicResource Editor.Subtle}"
+                       IsVisible="{Binding !IsShared}"/>
+          </StackPanel>
           <Border Padding="8" CornerRadius="4" Background="{DynamicResource Editor.PanelBg}" IsVisible="{Binding IsExpansionApplied}">
             <TextBlock Text="{Binding ExpansionStatusText}" TextWrapping="Wrap" FontSize="12"/>
           </Border>
@@ -99,7 +122,7 @@
           </StackPanel>
           <TextBlock Text="No display settings" FontSize="12" FontStyle="Italic"
                      Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"
-                     IsVisible="{Binding !HasRenderState}"/>
+                     IsVisible="{Binding NoDisplaySettings}"/>
 
           <StackPanel Spacing="4" IsVisible="{Binding IsExpansionApplied}">
             <TextBlock Text="Copied settings (read-only)" FontWeight="SemiBold"

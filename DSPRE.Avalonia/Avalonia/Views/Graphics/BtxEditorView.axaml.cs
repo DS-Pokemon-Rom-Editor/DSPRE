@@ -105,6 +105,13 @@ namespace DSPRE.Avalonia.Views.Graphics
             if (await DialogHelper.ConfirmDiscardAsync(this)) VM?.DiscardChanges();
         }
 
+        private void CopyToNewFile_Click(object sender, RoutedEventArgs e) => VM?.CopyToNewFile();
+
+        private void SharedOverworld_Click(object sender, RoutedEventArgs e)
+        {
+            if (VM != null && sender is Button { Tag: int index }) VM.SelectedIndex = index;
+        }
+
         private void ShowFile_Click(object sender, RoutedEventArgs e)
         {
             string path = VM?.GetCurrentFilePath();

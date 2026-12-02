@@ -47,6 +47,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             bool ok = SaveRenderState(key);
             if (ok && hadFile) ok = SaveEntry(key, data);
             else if (ok && hadRender) StatusText = "Saved.";
+            LoadEntry(_selectedIndex);
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
             ReportSaveErrors();
@@ -57,6 +58,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         {
             int saved = 0;
             _saveErrors.Clear();
+            foreach (uint key in _pendingTexture.Keys.ToList())
             foreach (uint key in _pendingRender.Keys.ToList())
                 if (SaveRenderState(key) && !_modifiedFiles.ContainsKey(key)) saved++;
             foreach (KeyValuePair<uint, byte[]> kvp in _modifiedFiles.ToList())
@@ -66,6 +68,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
             if (saved > 0) SaveNotice.Show($"Saved {saved} overworld{(saved == 1 ? "" : "s")}.");
+            LoadEntry(_selectedIndex);
             ReportSaveErrors();
             return saved;
         }

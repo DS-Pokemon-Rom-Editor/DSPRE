@@ -21,7 +21,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
     public partial class BtxEditorViewModel
     {
         // Applying a state makes an entry pending only where it differs from the project now.
-        private sealed record OwState(Dictionary<uint, byte[]> Files, Dictionary<uint, int[]> Render, Dictionary<uint, byte[]> Profiles);
+        private sealed record OwState(Dictionary<uint, byte[]> Files, Dictionary<uint, int[]> Render, Dictionary<uint, byte[]> Profiles,
         private readonly Dictionary<uint, byte[]> _originalFiles = new();
         private readonly Dictionary<uint, int[]> _originalRender = new();
         private readonly Dictionary<uint, OverworldSpriteProfileMetadataPatch> _knownPatches = new();
@@ -57,13 +57,20 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             Dictionary<uint, byte[]> profiles = new Dictionary<uint, byte[]>();
             foreach ((uint key, OverworldSpriteProfileMetadataPatch known) in _knownPatches)
                 profiles[key] = _metadataPatches.TryGetValue(key, out OverworldSpriteProfileMetadataPatch pending) ? pending.Target() : known.Current();
-            return DSPRE.Avalonia.UndoJson.Take(new OwState(files, render, profiles));
+            return DSPRE.Avalonia.UndoJson.Take(new OwState(files, render, profiles,
+                new Dictionary<uint, uint>(_pendingTexture), new Dictionary<uint, byte[]>(_newTextureFiles),
         }
 
         private void ApplyState(byte[] state)
         {
             OwState s = DSPRE.Avalonia.UndoJson.Read<OwState>(state);
             bool unreadable = false;
+            _pendingTexture.Clear();
+            foreach ((uint key, uint file) in s.Textures ?? new Dictionary<uint, uint>())
+                if (file != RomInfo.OverworldTable[key].spriteID) _pendingTexture[key] = file;
+            _newTextureFiles.Clear();
+            foreach ((uint file, byte[] bytes) in s.NewTextures ?? new Dictionary<uint, byte[]>())
+                if (_pendingTexture.ContainsValue(file)) _newTextureFiles[file] = bytes;
             foreach (uint key in _originalFiles.Keys)
             {
                 byte[] want = s.Files != null && s.Files.TryGetValue(key, out byte[] f) ? f : _originalFiles[key];

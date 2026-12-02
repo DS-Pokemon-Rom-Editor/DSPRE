@@ -112,6 +112,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             _modifiedFiles.Clear();
             _metadataPatches.Clear();
             _pendingRender.Clear();
+            _pendingTexture.Clear();
+            _newTextureFiles.Clear();
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
             LoadEntry(_selectedIndex);
@@ -150,6 +152,11 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private void LoadEntry(int index)
         {
+            LoadEntryPicture(index);
+            RefreshPicture();
+        }
+        private void LoadEntryPicture(int index)
+        {
             _isShiny = false;
             OnPropertyChanged(nameof(IsShiny));
             if (index < 0 || index >= _owKeys.Count)
@@ -163,8 +170,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             }
 
             uint key    = _owKeys[index];
-            uint sprite = RomInfo.OverworldTable[key].spriteID;
-            if (sprite == 0x3D3D)
+            uint sprite = TextureOf(key);
+            if (Is3D(key))
             {
                 _btxData = null;
                 CurrentImage = null;
@@ -179,8 +186,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
             if (_modifiedFiles.TryGetValue(key, out byte[] mod))
                 _btxData = mod;
-            else if (ArchiveMembers.Has(DirNames.OWSprites, (int)sprite))
-                _btxData = ArchiveMembers.Read(DirNames.OWSprites, (int)sprite);
+            else if (TextureBytes(sprite) is byte[] texture)
+                _btxData = texture;
             else
             {
                 _btxData = null;
@@ -299,9 +306,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public string GetCurrentFilePath()
         {
             if (_selectedIndex < 0 || _selectedIndex >= _owKeys.Count) return null;
-            uint key    = _owKeys[_selectedIndex];
-            uint sprite = RomInfo.OverworldTable[key].spriteID;
-            return ArchiveMembers.PathOf(DirNames.OWSprites, (int)sprite);
+            uint sprite = TextureOf(_owKeys[_selectedIndex]);
+            return _newTextureFiles.ContainsKey(sprite) ? null : ArchiveMembers.PathOf(DirNames.OWSprites, (int)sprite);
         }
 
         private static uint CountColors(RawImage img) => (uint)BTX0.CountColors(img);

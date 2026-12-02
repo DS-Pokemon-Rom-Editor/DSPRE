@@ -47,7 +47,8 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public string[] ReflectTypeOptions { get; } = { "None", "On (billboard reflection)" };
 
         private bool _hasRenderState;
-        public bool HasRenderState { get => _hasRenderState; private set => Set(ref _hasRenderState, value); }
+        public bool HasRenderState { get => _hasRenderState; private set { if (Set(ref _hasRenderState, value)) OnPropertyChanged(nameof(NoDisplaySettings)); } }
+        public bool NoDisplaySettings => HasRenderTable && !HasRenderState;
 
         private bool _loadingRenderState;
         private int _drawTypeIndex, _shadowTypeIndex, _footmarkTypeIndex, _reflectTypeIndex;
