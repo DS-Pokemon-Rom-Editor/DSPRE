@@ -107,9 +107,10 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         private bool _saveEnabled = true;
         public bool SaveEnabled { get => _saveEnabled; private set => Set(ref _saveEnabled, value); }
 
-        // The value each bulk toggle button applies next.
-        private bool _currentValComp = true;
+        // The value the Toggle marked button applies next.
         private bool _currentValMark = true;
+
+        public string CompressAllLabel => Overlays.Any(r => r.IsCompressed) ? "Decompress all" : "Compress all";
 
         public OverlayEditorViewModel()
         {
@@ -141,9 +142,9 @@ namespace DSPRE.Avalonia.ViewModels.Tools
 
         public void ToggleAllCompressed()
         {
+            bool compress = !Overlays.Any(r => r.IsCompressed);
             foreach (OverlayRow row in Overlays)
-                row.IsCompressed = _currentValComp;
-            _currentValComp = !_currentValComp;
+                row.IsCompressed = compress;
             RefreshMismatch();
             SetDirty();
         }
@@ -282,6 +283,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
 
         private void RefreshMismatch()
         {
+            OnPropertyChanged(nameof(CompressAllLabel));
             if (_isDsRomProject)
             {
                 foreach (OverlayRow r in Overlays) r.MismatchBrush = Brushes.Transparent;
