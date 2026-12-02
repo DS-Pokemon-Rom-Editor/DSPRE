@@ -405,10 +405,10 @@ namespace DSPRE
 
 
         /// <summary>
-        /// HGSS arm9 file offsets of the follower tables read by SpeciesToOverworldModelIndexOffset,
+        /// ARM9 offsets of the pointers to the HGSS follower tables of SpeciesToOverworldModelIndexOffset,
         /// OverworldModelLookupFormCount and OverworldModelLookupHasFemaleForm.
         /// </summary>
-        public sealed record FollowerTableSites(int Models, int FormCounts, int Female);
+        public sealed record FollowerTableSites(int ModelsPointer, int FormCountsPointer, int FemalePointer);
 
         /// <summary>The trainer class prize multipliers: overlay, pointer literal there (0 when none is known), table, length.</summary>
         public sealed record TrainerPrizeTable(int Overlay, uint Pointer, uint Table, int Count, bool Paired);
@@ -1525,6 +1525,21 @@ namespace DSPRE
                         if ((ramAddressOfTable >> 0x18) != 0x02)
                         {
                             ShowWarning?.Invoke("The overworld table couldn't be read, so the Event editor may show overworld sprites wrong or not at all.", "Overworld table unreadable");
+                            return;
+                        }
+
+                        // Below overlay 1 is ARM9, where a patch such as dynamic headers can free room.
+                        if (ramAddressOfTable < ov1Address)
+                        {
+                            (int inArm9, int arm9Offset) = ARM9.IsStillCompressed() ? (-1, -1)
+                                : RamAddress.Find(ramAddressOfTable, 6, RamAddress.Arm9(new FileInfo(Arm9Path).Length));
+                            if (inArm9 < 0)
+                            {
+                                ShowWarning?.Invoke($"DSPRE can't read the overworld table at 0x{ramAddressOfTable:X8} in the ARM9.", "Overworld table unreadable");
+                                return;
+                            }
+                            OWTableOffset = (uint)arm9Offset;
+                            OWtablePath = Arm9Path;
                             return;
                         }
 

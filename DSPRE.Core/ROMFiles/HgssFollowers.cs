@@ -60,19 +60,34 @@ namespace DSPRE.ROMFiles
             FollowerTableSites tables = RomLocator.FollowerTables;
             if (tables == null || !File.Exists(Arm9Path)) return "The follower tables weren't found.";
             if (ARM9.IsStillCompressed()) return "The ARM9 is still compressed.";
-            // The tables must still read as the retail ones: Bulbasaur 0, Ivysaur 1, Venusaur 2 with a female model, Unown 27 forms.
-            if (Lut(tables.Models, 4) is not [0, 0, 1, 2]
-                || Lut(tables.FormCounts + 200 * 2, 1)[0] != 27
-                || Lut(tables.Female + 2 * 2, 1)[0] != 1) return "The follower tables have been moved.";
+            if (WhyNotTable(tables.ModelsPointer, SpeciesCount + 1) is string models) return models;
+            if (WhyNotTable(tables.FormCountsPointer, SpeciesCount) is string forms) return forms;
+            if (WhyNotTable(tables.FemalePointer, SpeciesCount) is string female) return female;
             // A path kept from the last ROM would point at its table.
             SetOWtable();
             if (RowOffset(FirstSprite) < 0) return "Follower sprites are missing from the overworld table.";
             return null;
         }
 
-        private static ushort[] Lut(int offset, int count)
+        private static string WhyNotTable(int pointer, int count)
+            => FindTable(pointer, count) is (_, < 0) ? $"DSPRE can't read the follower table at 0x{TableAddress(pointer):X8}." : null;
+
+        private static uint TableAddress(int pointer) => BitConverter.ToUInt32(DSUtils.ReadFromFile(Arm9Path, pointer, 4), 0);
+
+        // A patch can move each table into free ARM9 or synthetic overlay space
+        private static (string Path, int Offset) FindTable(int pointer, int count)
         {
-            byte[] bytes = DSUtils.ReadFromFile(Arm9Path, offset, count * 2);
+            long synthetic = File.Exists(Filesystem.ExpArmPath) ? new FileInfo(Filesystem.ExpArmPath).Length : 0;
+            (int region, int offset) = RamAddress.Find(TableAddress(pointer), count * 2,
+                RamAddress.Arm9(new FileInfo(Arm9Path).Length), RamAddress.Synthetic(synthetic));
+            return (region == 1 ? Filesystem.ExpArmPath : Arm9Path, offset);
+        }
+
+        private static ushort[] Lut(int pointer, int index, int count)
+        {
+            (string path, int offset) = FindTable(pointer, index + count);
+            if (offset < 0) return null;
+            byte[] bytes = DSUtils.ReadFromFile(path, offset + index * 2, count * 2);
             ushort[] values = new ushort[count];
             for (int i = 0; i < count; i++) values[i] = BitConverter.ToUInt16(bytes, i * 2);
             return values;
@@ -91,34 +106,23 @@ namespace DSPRE.ROMFiles
             List<(int, string)> list = new List<(int, string)>();
             FollowerTableSites tables = RomLocator.FollowerTables;
             if (tables == null || species < 1 || species > SpeciesCount) return list;
-            int first = Lut(tables.Models + species * 2, 1)[0];
+            ushort[] model = Lut(tables.ModelsPointer, species, 1), female = Lut(tables.FemalePointer, species - 1, 1),
+                formCount = Lut(tables.FormCountsPointer, species - 1, 1);
+            if (model == null || female == null || formCount == null) return list;
+            int first = model[0];
             // The form models follow the game's form numbers, so they take the species' form names.
             string[] names = PokemonForms.NamesOf(species);
             string NameOf(int form) => names != null && form < names.Length ? names[form] : form == 0 ? "Normal" : $"Form {form}";
             list.Add((first, NameOf(0)));
-            if (Lut(tables.Female + (species - 1) * 2, 1)[0] != 0) list.Add((first + 1, FemaleLabel));
+            if (female[0] != 0) list.Add((first + 1, FemaleLabel));
             else
-                for (int f = 1, forms = Lut(tables.FormCounts + (species - 1) * 2, 1)[0]; f <= forms; f++)
+                for (int f = 1; f <= formCount[0]; f++)
                     list.Add((first + f, NameOf(f)));
             return list;
         }
 
-        // Where the row for a sprite sits in the file holding the object graphics table, or -1.
-        private static long RowOffset(int sprite)
-        {
-            if (string.IsNullOrEmpty(OWtablePath) || !File.Exists(OWtablePath)) return -1;
-            using BinaryReader reader = new BinaryReader(File.OpenRead(OWtablePath));
-            reader.BaseStream.Position = OWTableOffset;
-            while (reader.BaseStream.Position + 6 <= reader.BaseStream.Length)
-            {
-                long at = reader.BaseStream.Position;
-                ushort id = reader.ReadUInt16();
-                if (id == 0xFFFF) break;
-                if (id == sprite) return at;
-                reader.BaseStream.Position += 4;
-            }
-            return -1;
-        }
+        private static long RowOffset(int sprite) =>
+            OverworldTableRows.TryLocate((uint)sprite, out _, out long row, out _, out _) ? row : -1;
 
         private static List<long> RowsUsingModelFile(ushort modelFile)
         {
