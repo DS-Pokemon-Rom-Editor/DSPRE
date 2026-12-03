@@ -158,7 +158,6 @@ namespace DSPRE.Graphics
 
         private static readonly (string Name, string Says)[] Spoken =
         {
-            ("HpBar.Debug", "HP bar colours"),
             ("HpBar.Shared", "Shared HP bar colours"),
 
             // Which file is whose comes from the games' own gauge tables, not from the names.
@@ -169,7 +168,8 @@ namespace DSPRE.Graphics
             ("HpBar.OpponentDouble", "Opponent HP bar (double battle)"),
             ("HpBar.OpponentPartner", "Opponent partner HP bar (double battle)"),
 
-            // Nothing in the games ever loads these four.
+            // Nothing in the games ever loads these five.
+            ("HpBar.Debug", "Unused HP bar colours"),
             ("HpBar.SpareA", "Unused spare HP bar"),
             ("HpBar.SpareB", "Unused spare HP bar"),
             ("NameBox.SpareA", "Unused spare name box"),
@@ -444,8 +444,6 @@ namespace DSPRE.Graphics
             if (section == Section.Gauges)
             {
                 int shared = IndexOf(names, "HpBar.Shared", "Colours");
-                if (shared >= 0) return shared;
-                shared = IndexOf(names, "HpBar.Debug", "Colours");
                 if (shared >= 0) return shared;
             }
             return -1;
