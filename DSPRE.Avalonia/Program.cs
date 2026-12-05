@@ -69,6 +69,14 @@ namespace DSPRE.AvaloniaShell
         {
             AppBuilder builder = AppBuilder.Configure<DSPRE.AvaloniaApp>()
                 .UsePlatformDetect()
+                .With(new AvaloniaNativePlatformOptions
+                {
+                    RenderingMode = new[]
+                    {
+                        AvaloniaNativeRenderingMode.OpenGl,
+                        AvaloniaNativeRenderingMode.Software
+                    }
+                })
                 .WithInterFont()
                 .LogToTrace();
             global::Avalonia.Logging.Logger.Sink = new DSPRE.Avalonia.AvaloniaLogSink(global::Avalonia.Logging.Logger.Sink);
