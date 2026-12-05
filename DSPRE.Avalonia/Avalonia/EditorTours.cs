@@ -147,7 +147,7 @@ namespace DSPRE.Avalonia
                 if (++visibleTicks < 3) return;
                 timer.Stop();
                 DspreSettings settings = SettingsManager.Settings;
-                if (settings == null) return;
+                if (settings == null || !settings.ShowEditorTours) return;
                 settings.EditorToursShown ??= new List<string>();
                 if (settings.EditorToursShown.Contains(key)) return;
                 settings.EditorToursShown.Add(key);

@@ -29,6 +29,8 @@
 			<CheckBox Content="Ask before switching project" IsChecked="{Binding AskBeforeSwitchingProject}"/>
 			<CheckBox Content="Show the guided tours again" IsChecked="{Binding ShowGuidedTourNextLoad}"
 			          ToolTip.Tip="Also in Tools > Guided tour"/>
+			<CheckBox Content="Show editor tours" IsChecked="{Binding ShowEditorTours}"
+			          ToolTip.Tip="F1 or ? plays a tour"/>
 			<Button Content="Open welcome &amp; tutorial" controls:Icon.Key="OpenLink" HorizontalAlignment="Left" Click="ShowWelcome_Click"/>
 
 			<TextBlock Text="Text editor" FontWeight="SemiBold" Margin="0,8,0,0"/>

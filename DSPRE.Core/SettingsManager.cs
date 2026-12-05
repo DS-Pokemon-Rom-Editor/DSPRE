@@ -93,6 +93,9 @@ namespace DSPRE
         /// <summary>Editors whose first-open tour has run; the rest show a tour the next time they open.</summary>
         public List<string> EditorToursShown { get; set; } = new List<string>();
 
+        /// <summary>Off: an editor plays its tour only on F1 or "?".</summary>
+        public bool ShowEditorTours { get; set; } = true;
+
         /// <summary>Project folders that generated patch credits or declined the offer after saving.</summary>
         public List<string> PatchCreditsHandled { get; set; } = new List<string>();
 

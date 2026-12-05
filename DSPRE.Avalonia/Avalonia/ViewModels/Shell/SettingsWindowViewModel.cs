@@ -93,6 +93,13 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             set => Set(ref _showGuidedTourNextLoad, value);
         }
 
+        private bool _showEditorTours;
+        public bool ShowEditorTours
+        {
+            get => _showEditorTours;
+            set => Set(ref _showEditorTours, value);
+        }
+
         private bool _autoUpdateDBs;
         public bool AutoUpdateDBs
         {
@@ -322,6 +329,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             TextTypingIndex = Math.Clamp(SettingsManager.Settings.TextEditorTyping, 0, TextTypingChoices.Length - 1);
             ShowParameterNames = !SettingsManager.Settings.RotomParameterKindsOnly;
             ShowGuidedTourNextLoad = !SettingsManager.Settings.GuidedTourShown;
+            ShowEditorTours = SettingsManager.Settings.ShowEditorTours;
             UiScale           = (decimal)SettingsManager.Settings.UiScale;
             // Saved only if the same project is still open, as with the test save.
             _noticeProject = HasProject ? RomInfo.WorkDir : null;
@@ -381,6 +389,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             SettingsManager.Settings.RotomParameterKindsOnly = !ShowParameterNames;
             SettingsManager.Settings.GuidedTourShown        = !ShowGuidedTourNextLoad;
             if (ShowGuidedTourNextLoad) SettingsManager.Settings.EditorToursShown?.Clear();
+            SettingsManager.Settings.ShowEditorTours        = ShowEditorTours;
             SettingsManager.Settings.UiScale                = (double)UiScale;
             if (_noticeProject != null && _noticeProject == RomInfo.WorkDir)
             {
