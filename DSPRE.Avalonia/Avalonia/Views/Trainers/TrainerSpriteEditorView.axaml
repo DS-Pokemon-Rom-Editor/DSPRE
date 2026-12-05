@@ -142,7 +142,7 @@
         </DockPanel>
       </TabItem>
 
-      <TabItem Header="Animations" IsVisible="{Binding ShowsAnimationsTab}">
+      <TabItem Header="Animations" IsVisible="{Binding HasAnimationsTab}">
         <DockPanel Margin="0,8,0,0">
           <TextBlock DockPanel.Dock="Top" Text="{Binding AnimJsonStatusText}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}"
                      TextWrapping="Wrap" Margin="0,0,0,8"

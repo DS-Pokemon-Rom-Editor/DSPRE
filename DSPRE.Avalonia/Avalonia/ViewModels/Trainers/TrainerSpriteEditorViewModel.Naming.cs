@@ -100,6 +100,13 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
 
         public bool HasTopBar => _set.NamingScreen;
         public bool ShowsAnimationsTab => !_set.NamingScreen;
+        public bool HasAnimationsTab => ShowsAnimationsTab && (HasAnimation || CanEditAnimJson);
+
+        private void RaiseHasAnimation()
+        {
+            OnPropertyChanged(nameof(HasAnimation));
+            OnPropertyChanged(nameof(HasAnimationsTab));
+        }
 
         private Bitmap _topBarPreview;
         public Bitmap TopBarPreview { get => _topBarPreview; private set => Set(ref _topBarPreview, value); }
@@ -152,7 +159,6 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             RebuildTopBar();
         }
 
-        // The naming screen's top as the game draws it: background, icon, underlines, sample name.
         private void RebuildTopBar()
         {
             if (!_set.NamingScreen || _sprite == null) return;
