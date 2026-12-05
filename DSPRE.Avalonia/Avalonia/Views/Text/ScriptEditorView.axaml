@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Text"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
-        xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:viewcontrols="clr-namespace:DSPRE.Avalonia.Views.Controls"
         x:Class="DSPRE.Avalonia.Views.Text.ScriptEditorView"
         x:DataType="vm:ScriptEditorViewModel">
 
@@ -190,7 +190,7 @@
       </TabControl>
     </Border>
 
-    <ae:TextEditor x:Name="RotomEditor"
+    <viewcontrols:CodeEditor x:Name="RotomEditor"
                   
                    Margin="4"
                    ShowLineNumbers="True"

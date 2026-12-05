@@ -2,7 +2,6 @@
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Trainers"
-        xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
         xmlns:av="clr-namespace:DSPRE.Avalonia"
         xmlns:v="clr-namespace:DSPRE.Avalonia.Views.Controls"
         x:Class="DSPRE.Avalonia.Views.Trainers.TrainerSpriteEditorView"
@@ -243,7 +242,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
                   <Button Content="Save animation JSON" controls:Icon.Key="saveButton" Click="SaveAnimJson_Click" IsEnabled="{Binding AnimJsonDirty}"/>
                 </StackPanel>
-                <ae:TextEditor x:Name="AnimJsonEditor" ShowLineNumbers="True" WordWrap="False"
+                <v:CodeEditor x:Name="AnimJsonEditor" ShowLineNumbers="True" WordWrap="False"
                                FontFamily="{StaticResource CodeFont}" FontSize="12"
                                SyntaxHighlighting="{x:Static av:JsonSyntax.Definition}"
                                BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"

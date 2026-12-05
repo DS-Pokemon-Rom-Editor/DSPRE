@@ -427,6 +427,7 @@ In `MainWindowView.axaml` the menu item sets `gating:Gate.Key="MyEditorView"`, b
 | Members without unpacking | `ScriptNarc.IfUnpacked` |
 | Frame names | `WindowFrames.Names` |
 | Fixed-width text | `CodeFont` resource, `UiFonts.Code` |
+| Code text boxes (scripts, JSON) | `CodeEditor` in `Views/Controls`, not `ae:TextEditor` |
 | Figure beside content | `NoticeFigure.Beside` |
 
 An editor that only draws archive members redraws with `AppEvents.WhenSaved(redraw, dirs)`.
