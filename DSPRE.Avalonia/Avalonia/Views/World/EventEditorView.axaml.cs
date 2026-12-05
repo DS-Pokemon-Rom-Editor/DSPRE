@@ -34,6 +34,7 @@ namespace DSPRE.Avalonia.Views.World
                 Pick = PickEvent,
                 // A click that does not drag selects an event outside Move too.
                 Click = PickEvent,
+                PlaceAt = PlaceEvent,
                 NudgeAxis = (axis, normDelta) =>
                 {
                     if (VM == null) return;
@@ -52,29 +53,8 @@ namespace DSPRE.Avalonia.Views.World
             };
             GlHost.PointerExited += (s, e) => VM?.ClearHoverCoords();
 
-            // Arrow keys act only while the 3D view has focus, so side-panel inputs keep their own.
-            GlHost.KeyDown += (s, e) =>
-            {
-                // In edit mode with an event selected, arrow keys nudge it one tile along X/Z; else pan.
-                if (VM != null && VM.EditMode3D && VM.HasSelectedEvent)
-                {
-                    switch (e.Key)
-                    {
-                        case Key.Left:  VM.NudgeSelectedEventTiles(-1, 0); e.Handled = true; return;
-                        case Key.Right: VM.NudgeSelectedEventTiles(1, 0);  e.Handled = true; return;
-                        case Key.Up:    VM.NudgeSelectedEventTiles(0, -1); e.Handled = true; return;
-                        case Key.Down:  VM.NudgeSelectedEventTiles(0, 1);  e.Handled = true; return;
-                    }
-                }
-                const float step = 24f;
-                switch (e.Key)
-                {
-                    case Key.Left:  GlView.PanByScreen(step, 0); e.Handled = true; break;
-                    case Key.Right: GlView.PanByScreen(-step, 0); e.Handled = true; break;
-                    case Key.Up:    GlView.PanByScreen(0, step); e.Handled = true; break;
-                    case Key.Down:  GlView.PanByScreen(0, -step); e.Handled = true; break;
-                }
-            };
+            // Only while the 3D view has focus, so typing in side-panel boxes still works.
+            GlHost.KeyDown += ViewKeyDown;
 
             Loaded += OnLoadedSetup;
             Loaded += (_, _) => VM?.Attach();
@@ -133,10 +113,32 @@ namespace DSPRE.Avalonia.Views.World
                 GlView.ClearGizmoTarget();
         }
 
-        /// <summary>Selects the event whose anchor is nearest the screen point (within a pixel radius).</summary>
-        private void PickEvent(Point p)
+        // Arrows move the selected event a tile; with Ctrl or nothing selected they pan.
+        private void ViewKeyDown(object sender, KeyEventArgs e)
         {
-            if (VM == null) return;
+            if (VM == null || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Control)) return;
+            bool pan = e.KeyModifiers == KeyModifiers.Control || !VM.HasSelectedEvent;
+            const float step = 24f;
+            (int dx, int dz) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), Key.Down => (0, 1), _ => (0, 0) };
+            e.Handled = true;
+            if ((dx, dz) != (0, 0) && pan) GlView.PanByScreen(-dx * step, -dz * step);
+            else if ((dx, dz) != (0, 0)) VM.NudgeSelectedEventTiles(dx, dz);
+            else if (e.KeyModifiers != KeyModifiers.None) e.Handled = false;
+            else if (e.Key == Key.G) VM.ShowTileGrid = !VM.ShowTileGrid;
+            else if (e.Key == Key.M) VM.EditMode3D = !VM.EditMode3D;
+            else if (e.Key is Key.D2 or Key.NumPad2) VM.Flat2D = !VM.Flat2D;
+            else e.Handled = false;
+        }
+
+        private void PlaceEvent(Point p)
+        {
+            if (VM == null || NearestEvent(p).Type >= 0) return;
+            VM.MoveSelectedEventTo(p.X, p.Y,
+                (x, y, z) => { bool k = GlView.WorldToScreen(x, y, z, out float sx, out float sy); return (k, sx, sy); });
+        }
+
+        private (int Type, int Index) NearestEvent(Point p)
+        {
             int bestType = -1, bestIdx = -1; float bestD = 18f;
             foreach ((int type, int index, float nx, float ny, float nz) in VM.EventAnchorsNorm())
             {
@@ -144,7 +146,14 @@ namespace DSPRE.Avalonia.Views.World
                 float d = (float)Math.Sqrt((p.X - sx) * (p.X - sx) + (p.Y - sy) * (p.Y - sy));
                 if (d < bestD) { bestD = d; bestType = type; bestIdx = index; }
             }
-            if (bestType >= 0) VM.SelectEvent(bestType, bestIdx);
+            return (bestType, bestIdx);
+        }
+
+        private void PickEvent(Point p)
+        {
+            if (VM == null) return;
+            (int type, int index) = NearestEvent(p);
+            if (type >= 0) VM.SelectEvent(type, index);
         }
 
         private void Gizmos_Toggled(object sender, RoutedEventArgs e)
@@ -162,7 +171,7 @@ namespace DSPRE.Avalonia.Views.World
 
         private void CamTop_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(0f, 89f);
         private void CamIso_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(30f, 30f);
-        private void CamReset_Click(object sender, RoutedEventArgs e) { GlView.SetOrientation(30f, 20f); GlView.ResetView(); }
+        private void CamReset_Click(object sender, RoutedEventArgs e) => GlView.ResetCamera();
 
         private async void CenterOnEvent_Click(object sender, RoutedEventArgs e)
         {

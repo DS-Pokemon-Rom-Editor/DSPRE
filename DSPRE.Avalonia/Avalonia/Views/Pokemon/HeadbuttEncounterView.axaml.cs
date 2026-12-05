@@ -193,6 +193,6 @@ namespace DSPRE.Avalonia.Views.Pokemon
         private void RemoveTree_Click(object sender, RoutedEventArgs e) => VM?.RemoveSelectedTree();
         private void CamTop_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(0f, 89f);
         private void CamIso_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(30f, 30f);
-        private void CamReset_Click(object sender, RoutedEventArgs e) { GlView.SetOrientation(30f, 20f); GlView.ResetView(); }
+        private void CamReset_Click(object sender, RoutedEventArgs e) => GlView.ResetCamera();
     }
 }

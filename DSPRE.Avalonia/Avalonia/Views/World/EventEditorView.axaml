@@ -79,7 +79,7 @@
               <CheckBox Content="Warps"      IsChecked="{Binding ShowWarps}" FontSize="12"/>
               <CheckBox Content="Triggers"   IsChecked="{Binding ShowTriggers}" FontSize="12"/>
               <CheckBox Content="Spawnables" IsChecked="{Binding ShowSpawnables}" FontSize="12"/>
-              <CheckBox Content="Tile grid"  IsChecked="{Binding ShowTileGrid}" FontSize="12"/>
+              <CheckBox Content="Tile grid"  IsChecked="{Binding ShowTileGrid}" FontSize="12" ToolTip.Tip="Key: G"/>
               <CheckBox Content="Map edges"  IsChecked="{Binding ShowGrid}" IsEnabled="{Binding GridToggleEnabled}" FontSize="12"
                         ToolTip.Tip="Only on 4 maps or fewer"/>
               <CheckBox Content="Gizmos" IsChecked="False" FontSize="12" gating:Gate.Key="Beta.TileBoundaries"
@@ -89,11 +89,11 @@
                         ToolTip.Tip="Off lays maps out by geometry"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <ToggleButton Content="Move" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}" FontSize="12" Padding="6,2"
-                            ToolTip.Tip="Drag handles or use arrow keys"/>
+                            ToolTip.Tip="Click a tile to place (M)"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <TextBlock Text="View" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ToggleButton x:Name="Mode2DToggle" Content="2D" IsChecked="{Binding Flat2D}" FontSize="12" Padding="6,2"
-                            ToolTip.Tip="Top-down, every map in the header"/>
+                            ToolTip.Tip="Top-down, all header maps (2)"/>
               <Button Content="Top" Click="CamTop_Click" FontSize="12" Padding="6,2" ToolTip.Tip="Top-down camera"
                       IsEnabled="{Binding !Flat2D}"/>
               <Button Content="Iso" Click="CamIso_Click" FontSize="12" Padding="6,2" ToolTip.Tip="Isometric camera"

@@ -106,7 +106,7 @@ namespace DSPRE.Avalonia.Views.World
         private void CamIso_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(30f, 30f);
         private void CamFront_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(0f, 8f);
         private void CamSide_Click(object sender, RoutedEventArgs e) => GlView.SetOrientation(90f, 8f);
-        private void CamReset_Click(object sender, RoutedEventArgs e) { GlView.SetOrientation(30f, 20f); GlView.ResetView(); }
+        private void CamReset_Click(object sender, RoutedEventArgs e) => GlView.ResetCamera();
 
         public MapEditorView(MapEditorViewModel vm) : this()
         {

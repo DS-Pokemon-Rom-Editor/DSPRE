@@ -398,12 +398,6 @@ namespace DSPRE.Avalonia.ViewModels.World
             GizmoTargetChanged?.Invoke(this, EventArgs.Empty);   // keep the move-gizmo on the selected event
         }
 
-        private (float x, float y, float z) MarkerFoot(NsbmdRenderModel m, Event e)
-        {
-            (float rawX, float rawZ) = EventCellRaw(m, e);
-            return m.ToNormalized(rawX, EventSurfaceY(m, rawX, rawZ, e), rawZ);
-        }
-
         private void AddIcon(List<float> v, NsbmdRenderModel m, Event e, int icon, int dx = 0, int dz = 0)
         {
             float tileX = m.CellStrideX / MapTiles, tileZ = m.CellStrideZ / MapTiles;
@@ -459,10 +453,10 @@ namespace DSPRE.Avalonia.ViewModels.World
             foreach (Overworld ow in _file.Overworlds)
             {
                 bool sel = ReferenceEquals(ow, _current);
+                (float rawX, float rawZ) = EventCellRaw(m, ow);
                 // Markers draw over sprites, so the selection is a frame that leaves a small sprite showing.
                 if (sel)
                 {
-                    (float rawX, float rawZ) = EventCellRaw(m, ow);
                     float y = EventSurfaceY(m, rawX, rawZ, ow), hx = 0.5f * tileX, hz = 0.5f * tileZ, t = 0.08f * tileX;
                     (float, float, float, float) white = _markerIcons.Uv[IconWhite];
                     AddFlatQuad(v, m, rawX - hx, rawZ - hz, rawX + hx, rawZ - hz + t, y, (1f, 1f, 1f), white);
@@ -474,7 +468,9 @@ namespace DSPRE.Avalonia.ViewModels.World
                 if (Overworld3DObjects.IsModel(ow.OverlayTableEntry) && modelsAsBuilt) continue;
 
                 OverworldSprites.SpritePixels pix = OverworldSprites.Get(ow.OverlayTableEntry, (ushort)Math.Max((short)0, ow.Orientation));
-                (float x, float y, float z) foot = MarkerFoot(m, ow);
+                // In 2D the sprite stands on the tile's south edge.
+                float footZ = Flat2D ? rawZ + 0.5f * tileZ : rawZ;
+                (float x, float y, float z) foot = m.ToNormalized(rawX, EventSurfaceY(m, rawX, rawZ, ow), footZ);
                 if (pix != null && pix.Width > 0 && pix.Height > 0)
                 {
                     // A script picks a dynamic overworld's sprite while playing, so its picture is outlined.
@@ -491,6 +487,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                         Rgba = pix.Rgba,
                         Width = pix.Width,
                         Height = pix.Height,
+                        StandsOnFoot = true,
                     });
                 }
                 else AddIcon(v, m, ow, IconOverworld);

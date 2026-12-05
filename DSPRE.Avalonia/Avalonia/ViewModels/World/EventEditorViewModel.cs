@@ -128,6 +128,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     SettingsManager.Save();
                 }
                 ViewModeChanged?.Invoke(this, EventArgs.Empty);
+                RefreshMarkers();
             }
         }
 
