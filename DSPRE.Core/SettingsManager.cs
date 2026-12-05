@@ -96,6 +96,8 @@ namespace DSPRE
         /// <summary>Off: an editor plays its tour only on F1 or "?".</summary>
         public bool ShowEditorTours { get; set; } = true;
 
+        public int CryVolume { get; set; } = 100;
+
         /// <summary>Project folders that generated patch credits or declined the offer after saving.</summary>
         public List<string> PatchCreditsHandled { get; set; } = new List<string>();
 
