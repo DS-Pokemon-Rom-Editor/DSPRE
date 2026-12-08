@@ -2292,6 +2292,29 @@ namespace DSPRE
             _ => null,
         };
 
+        // HGSS: the movs that sets every starter's level; the held item's movs is 28 bytes later.
+        private static Spot StarterLevelCode(GameVersions game, GameLanguages language, int revision) => game switch
+        {
+            GameVersions.HeartGold => language switch
+            {
+                GameLanguages.Japanese => Arm9(0x958E2),
+                GameLanguages.Korean => Arm9(0x967D6),
+                GameLanguages.Spanish => Arm9(0x960DA),   // not a known good dump
+                GameLanguages.French => Arm9(0x960E2),   // not a known good dump
+                GameLanguages.English or GameLanguages.German or GameLanguages.Italian => Arm9(0x960E2),
+                _ => null,
+            },
+            GameVersions.SoulSilver => language switch
+            {
+                GameLanguages.Japanese => Arm9(0x958E2),
+                GameLanguages.Korean => Arm9(0x967CE),
+                GameLanguages.French => Arm9(0x960E2),   // not a known good dump
+                GameLanguages.English or GameLanguages.German or GameLanguages.Italian or GameLanguages.Spanish => Arm9(0x960E2),
+                _ => null,
+            },
+            _ => null,
+        };
+
         /// <summary>The three species whose cries the HGSS starter scene plays.</summary>
         private static Spot StarterCries(GameVersions game, GameLanguages language, int revision) => game switch
         {
