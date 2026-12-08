@@ -62,6 +62,100 @@ namespace DSPRE
                 e.Handled = true;
             });
 
+        // Grey secondary text in list rows is unreadable on the blue selection, in both themes.
+        private static void InstallSelectionText()
+        {
+            SolidColorBrush subtleOnSelection = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0xD8, 0xE8, 0xF4));
+            void Selected(global::Avalonia.Controls.Control row, bool on)
+            {
+                if (on) row.Resources["Editor.Subtle"] = subtleOnSelection;
+                else row.Resources.Remove("Editor.Subtle");
+            }
+            global::Avalonia.Controls.ListBoxItem.IsSelectedProperty.Changed.AddClassHandler<global::Avalonia.Controls.ListBoxItem>((row, e) => Selected(row, row.IsSelected));
+            global::Avalonia.Controls.TreeViewItem.IsSelectedProperty.Changed.AddClassHandler<global::Avalonia.Controls.TreeViewItem>((row, e) => Selected(row, row.IsSelected));
+        }
+
+        private static void InstallCoreHooks()
+        {
+            // RomInfo warnings → an Avalonia dialog (marshalled to the UI thread; loads run off-thread).
+            DSPRE.RomInfo.ShowWarning = (msg, title) =>
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = DSPRE.Avalonia.DialogHelper.ShowErrorAsync(msg, title));
+
+            // Refuse a write that hg-engine's build would undo, so it isn't lost silently.
+            DSPRE.HgEngine.HgEngineWriteGuard.OnRefused = msg =>
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(
+                    () => _ = DSPRE.Avalonia.DialogHelper.ShowErrorAsync(msg, "Built by hg-engine"));
+
+            // Archive members saved from Core keep hg-engine's PNGs in step and reach open editors.
+            DSPRE.ArchiveMembers.Written += BuiltPngSources.OnMemberWritten;
+            // A patch or editor that rewrites the font palettes changes what message previews draw with.
+            DSPRE.ArchiveMembers.Written += (dir, _, _, _) => { if (dir == DSPRE.RomInfo.DirNames.Fonts) DSPRE.Avalonia.Views.Controls.FieldMessageBoxView.ForgetPalette(); };
+            // Previews cache fonts and number glyphs, so a font save clears them before editors redraw.
+            AppEvents.ArchiveMemberSaved += (_, dir) =>
+            {
+                if (dir != DSPRE.RomInfo.DirNames.Fonts) return;
+                GameTextScreens.ForgetFonts();
+                DSPRE.Avalonia.Views.Controls.FieldMessageBoxView.ForgetPalette();
+                DSPRE.Avalonia.Data.TextScreenPreviews.ForgetFonts();
+                BattleGaugeTextRenderer.Reset();
+            };
+        }
+
+        private static void OpenFirstProject(MainWindowView main)
+        {
+            string defaultRom = SettingsManager.Settings?.OpenDefaultRom;
+            bool haveDefaultRom = !string.IsNullOrWhiteSpace(defaultRom) &&
+                (System.IO.File.Exists(defaultRom) || System.IO.Directory.Exists(defaultRom));
+
+            // Reopened from Tools > Welcome & tutorial or Settings.
+            void ShowWelcomeIfEnabled()
+            {
+                if (SettingsManager.Settings?.ShowWelcomeOnStartup != false)
+                    DSPRE.Avalonia.Views.Shell.WelcomeView.ShowWelcome(main);
+            }
+
+            // Started from "Open in new window", or with a ROM or folder on the command line.
+            if (DSPRE.Avalonia.ProjectWindows.StartupPath is string startup)
+            {
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(async () => await main.OpenRecentAsync(startup));
+            }
+            else if (haveDefaultRom)
+            {
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+                {
+                    bool open = SettingsManager.Settings.NeverAskForOpening ||
+                        await DSPRE.Avalonia.DialogHelper.AskYesNoAsync(
+                            $"Open the default ROM?\n\n{defaultRom}", "DSPRE");
+                    if (open) await main.OpenRecentAsync(defaultRom);
+                    else ShowWelcomeIfEnabled();
+                });
+            }
+            else if (!string.IsNullOrWhiteSpace(defaultRom))
+            {
+                // Moved or deleted since it was chosen: say so once and stop trying it on every launch.
+                SettingsManager.Settings.OpenDefaultRom = "";
+                SettingsManager.Save();
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+                {
+                    await DSPRE.Avalonia.DialogHelper.ShowInfoAsync(
+                        $"The default ROM is gone, so Settings no longer opens it:\n\n{defaultRom}", "DSPRE");
+                    ShowWelcomeIfEnabled();
+                });
+            }
+            else
+            {
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(ShowWelcomeIfEnabled);
+            }
+        }
+
+        private static void ShowLauncherNotice()
+        {
+            if (!DSPRE.ParentProcess.IsExternalLauncher()) return;
+            const string Started = "This version of DSPRE has been launched by an external tool.";
+            const string Official = "Official builds: https://github.com/DS-Pokemon-Rom-Editor/DSPRE";
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = DSPRE.Avalonia.DialogHelper.ShowInfoAsync(Started + "\n\n" + Official, "DSPRE"));
+        }
+
         public override void OnFrameworkInitializationCompleted()
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -75,16 +169,7 @@ namespace DSPRE
                 DSPRE.Avalonia.OwnerWindow.Install();
                 DSPRE.Avalonia.EditorTours.Install();
                 InstallPaletteShortcut();
-
-                // Grey secondary text in list rows is unreadable on the blue selection, in both themes.
-                SolidColorBrush subtleOnSelection = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0xD8, 0xE8, 0xF4));
-                void Selected(global::Avalonia.Controls.Control row, bool on)
-                {
-                    if (on) row.Resources["Editor.Subtle"] = subtleOnSelection;
-                    else row.Resources.Remove("Editor.Subtle");
-                }
-                global::Avalonia.Controls.ListBoxItem.IsSelectedProperty.Changed.AddClassHandler<global::Avalonia.Controls.ListBoxItem>((row, e) => Selected(row, row.IsSelected));
-                global::Avalonia.Controls.TreeViewItem.IsSelectedProperty.Changed.AddClassHandler<global::Avalonia.Controls.TreeViewItem>((row, e) => Selected(row, row.IsSelected));
+                InstallSelectionText();
 
                 // ndstool/blz/apicula have no native Linux build yet, so without
                 // Wine (or WSL's own interop) nothing DSPRE does can actually touch a ROM.
@@ -111,29 +196,7 @@ namespace DSPRE
                 AppLogger.Initialize(DSPRE.Avalonia.ProjectWindows.LogFileName());
                 DatabaseSetup.CopyBundledDatabases();
 
-                // RomInfo warnings → an Avalonia dialog (marshalled to the UI thread; loads run off-thread).
-                DSPRE.RomInfo.ShowWarning = (msg, title) =>
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = DSPRE.Avalonia.DialogHelper.ShowErrorAsync(msg, title));
-
-                // Refuse a write that hg-engine's build would undo, so it isn't lost silently.
-                DSPRE.HgEngine.HgEngineWriteGuard.OnRefused = msg =>
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(
-                        () => _ = DSPRE.Avalonia.DialogHelper.ShowErrorAsync(msg, "Built by hg-engine"));
-
-                // Archive members saved from Core keep hg-engine's PNGs in step and reach open editors.
-                DSPRE.ArchiveMembers.Written += BuiltPngSources.OnMemberWritten;
-                // A patch or editor that rewrites the font palettes changes what message previews draw with.
-                DSPRE.ArchiveMembers.Written += (dir, _, _, _) => { if (dir == DSPRE.RomInfo.DirNames.Fonts) DSPRE.Avalonia.Views.Controls.FieldMessageBoxView.ForgetPalette(); };
-                // Previews cache fonts and number glyphs, so a font save clears them before editors redraw.
-                AppEvents.ArchiveMemberSaved += (_, dir) =>
-                {
-                    if (dir != DSPRE.RomInfo.DirNames.Fonts) return;
-                    GameTextScreens.ForgetFonts();
-                    DSPRE.Avalonia.Views.Controls.FieldMessageBoxView.ForgetPalette();
-                    DSPRE.Avalonia.Data.TextScreenPreviews.ForgetFonts();
-                    BattleGaugeTextRenderer.Reset();
-                };
-
+                InstallCoreHooks();
                 DSPRE.Avalonia.CoreDialogs.Install();
 
                 // Velopack update check (cross-platform), unless the host already provided one.
@@ -148,52 +211,10 @@ namespace DSPRE
                 main.Show();
                 LogRenderingMode(main);
 
-                // The default ROM opens at boot, asking first unless "Open the default ROM without asking" is set, and the welcome window doesn't open.
-                string defaultRom = SettingsManager.Settings?.OpenDefaultRom;
-                bool haveDefaultRom = !string.IsNullOrWhiteSpace(defaultRom) &&
-                    (System.IO.File.Exists(defaultRom) || System.IO.Directory.Exists(defaultRom));
-
-                // Reopened from Tools > Welcome & tutorial or Settings.
-                void ShowWelcomeIfEnabled()
-                {
-                    if (SettingsManager.Settings?.ShowWelcomeOnStartup != false)
-                        DSPRE.Avalonia.Views.Shell.WelcomeView.ShowWelcome(main);
-                }
-
                 desktop.Exit += (_, _) => DSPRE.Avalonia.ProjectWindows.Release();
 
-                // Started from "Open in new window", or with a ROM or folder on the command line.
-                if (DSPRE.Avalonia.ProjectWindows.StartupPath is string startup)
-                {
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(async () => await main.OpenRecentAsync(startup));
-                }
-                else if (haveDefaultRom)
-                {
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
-                    {
-                        bool open = SettingsManager.Settings.NeverAskForOpening ||
-                            await DSPRE.Avalonia.DialogHelper.AskYesNoAsync(
-                                $"Open the default ROM?\n\n{defaultRom}", "DSPRE");
-                        if (open) await main.OpenRecentAsync(defaultRom);
-                        else ShowWelcomeIfEnabled();
-                    });
-                }
-                else if (!string.IsNullOrWhiteSpace(defaultRom))
-                {
-                    // Moved or deleted since it was chosen: say so once and stop trying it on every launch.
-                    SettingsManager.Settings.OpenDefaultRom = "";
-                    SettingsManager.Save();
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
-                    {
-                        await DSPRE.Avalonia.DialogHelper.ShowInfoAsync(
-                            $"The default ROM is gone, so Settings no longer opens it:\n\n{defaultRom}", "DSPRE");
-                        ShowWelcomeIfEnabled();
-                    });
-                }
-                else
-                {
-                    global::Avalonia.Threading.Dispatcher.UIThread.Post(ShowWelcomeIfEnabled);
-                }
+                ShowLauncherNotice();
+                OpenFirstProject(main);
             }
 
             base.OnFrameworkInitializationCompleted();
