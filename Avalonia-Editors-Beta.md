@@ -22,7 +22,7 @@ Use `--beta` in Release builds to access beta editors.
 | Pokémon | Wild held items | Editor | DPPt & HGSS | No |  | - | [DevHam88 - #266](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/266 "Wild held item probabilities (global)") |  |
 | Pokémon | Shiny odds | Editor | DPPt & HGSS | No |  | - |  |  |
 | Pokémon | Swarms | Editor | DPPt & HGSS | No | [pattyGH83 - #315](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/315 "Encounter Editors") | Broad | [DevHam88 - #270](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/270 "Swarm locations") | Within Special encounters. |
-| Pokémon | Roamers | Editor | DPPt & HGSS | Partial |  | - |  | Within Special encounters. Check legacy coverage. |
+| Pokémon | Roamers | Editor | DPPt & HGSS | No |  | - |  | Within Special encounters. |
 | Pokémon | Bug Contest editor | Editor | HGSS | Partial |  | - | [DevHam88 - #264](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/264 "Bug Catching Contestants") | v2 includes encounter editing. |
 | Pokémon | Wild Pokémon intro editor | Editor | DPPt & HGSS | No |  | - |  |  |
 | Trainers | Pokégear phone book | Editor | HGSS | No |  | - |  |  |
@@ -36,7 +36,7 @@ Use `--beta` in Release builds to access beta editors.
 | World | Animated preview | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
 | World | Tile boundary overlay | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
 | World | Distortion World | Editor | Pt | No |  | - |  |  |
-| Graphics / Screens | Battle screen | Editor | Pt & HGSS | Partial |  | - |  |  |
+| Graphics / Screens | Battle screen | Editor | Pt & HGSS | No |  | - |  |  |
 | Graphics / Screens | HP bar layout | Editor | Pt & HGSS | No |  | - |  |  |
 | Graphics / Screens | Battle Pokémon | Editor | Pt & HGSS | No |  | - |  |  |
 | Graphics / Screens | Battle bag | Editor | Pt & HGSS | No |  | - |  |  |
