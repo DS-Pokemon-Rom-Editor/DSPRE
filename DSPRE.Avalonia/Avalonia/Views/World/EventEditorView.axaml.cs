@@ -83,7 +83,12 @@ namespace DSPRE.Avalonia.Views.World
                 _setupDone = true;
                 // No EditorWindowChrome (it needs a Window); EditorHostWindow or the Maps workspace guards unsaved
                 // changes.
-                vm.MapLoaded += (_, _) => { GlView.SetModel(VM.Model3D, keepView: VM.KeepViewOnLoad); RefreshGizmo(); LoadPegmanIcon(); };
+                vm.MapLoaded += (_, _) =>
+                {
+                    GlView.SetModel(VM.Model3D, keepView: VM.KeepViewOnLoad);
+                    GlView.BuildingAnimator = SceneBuildingAnimator.ForArea(VM.Model3D, VM.AreaDataId, "event map");
+                    RefreshGizmo(); LoadPegmanIcon();
+                };
                 vm.OwModelPreviewChanged += (_, _) => OwModelView.SetModel(VM.OwModelPreview);
                 vm.WalkTileChanged += (_, _) =>
                     GlView.SetTileTint(VM.WalkTintOn, VM.WalkTintStrength, VM.WalkTintOx, VM.WalkTintOz,

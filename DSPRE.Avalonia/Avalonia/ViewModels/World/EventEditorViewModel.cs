@@ -104,6 +104,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private Dictionary<int, (ushort matrixId, byte areaId, ushort scriptFileId, ushort headerId)> _eventToHeader;
         private GameMatrix _matrix;
         private byte _areaDataId;
+        public byte AreaDataId => _areaDataId;
         private readonly Dictionary<long, byte[,]> _collisionCache = new Dictionary<long, byte[,]>();
 
         public event EventHandler MapLoaded;
