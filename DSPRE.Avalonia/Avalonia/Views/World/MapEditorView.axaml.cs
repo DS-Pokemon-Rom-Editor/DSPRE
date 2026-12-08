@@ -27,18 +27,14 @@ namespace DSPRE.Avalonia.Views.World
                 w => SettingsManager.Settings.MapEditorSidePanelWidth = w);
             CollisionThumb.IsCollision = true;
             TypeThumb.IsCollision = false;
+            FootstepThumb.ShowsFootsteps = true;
             PermGrid.Changed += (_, _) =>
             {
-                VM?.MarkDirty(); VM?.RebuildOverlay();
-                CollisionThumb.InvalidateVisual(); TypeThumb.InvalidateVisual();
+                VM?.MarkPermissionsEdited();
+                CollisionThumb.InvalidateVisual(); TypeThumb.InvalidateVisual(); FootstepThumb.InvalidateVisual();
             };
             PermGrid.Hovered += (_, at) => VM?.HoverPermission(at);
-            PermGrid.Picked += (_, value) =>
-            {
-                if (VM == null) return;
-                if (VM.PermissionShowsType) VM.TypeValue = value;
-                else VM.CollisionValue = value;
-            };
+            PermGrid.Picked += (_, value) => VM?.PickPermission(value);
 
             // Left-drag pans, right-drag orbits, wheel zooms. In 3D edit mode a left-press grabs a
             // gizmo axis (to drag the building) or picks a building. See Gl3DPointerNavigation.
@@ -142,6 +138,7 @@ namespace DSPRE.Avalonia.Views.World
                 vm.PaintModeChanged += (_, _) => { if (VM.PaintMode) GlView.SetOrientation(0f, 89f); };   // lock to Top
                 vm.ViewModeChanged += (_, _) => ApplyViewMode();
                 vm.PaintedTile += (_, _) => ShowPermissions();
+                vm.PermissionMapChanged += (_, _) => ShowPermissions();
                 vm.PropertyChanged += OnVmPropertyChanged;
                 GlView.ShowTextures = vm.ShowTextures;
                 GlView.ShowTileGrid = vm.ShowTileGrid;
@@ -158,14 +155,20 @@ namespace DSPRE.Avalonia.Views.World
             bool type = VM.PermissionShowsType;
             CollisionThumb.SetData(VM.Collisions);
             TypeThumb.SetData(VM.Types);
+            FootstepThumb.Behaviours = VM.Types;
+            FootstepThumb.SetData(VM.Collisions);
             PermGrid.IsCollision = !type;
+            PermGrid.ShowsFootsteps = VM.PermissionShowsFootsteps;
+            PermGrid.Behaviours = VM.Types;
+            PermGrid.Painter = type ? null : VM.PaintCollisionOver;
             PermGrid.SetData(type ? VM.Types : VM.Collisions);
-            PermGrid.PaintValue = type ? VM.TypePaintValue : VM.CollisionPaintValue;
+            PermGrid.PaintValue = VM.TypePaintValue;
+            VM.RefreshPermissionLegend();
         }
 
         private void OnMapLoaded(object sender, EventArgs e)
         {
-            ShowPermissions();
+            VM.RefreshPermissionMap();
             GlView.SetModel(VM.Model3D);
             GlView.BuildingAnimator = BuildingAnimatorFor(VM.Model3D);
             RefreshGizmo();
@@ -232,10 +235,11 @@ namespace DSPRE.Avalonia.Views.World
                 VM.PaintTile(cellIndex, col, row);
         }
 
+        private void PlayFootstep_Click(object sender, RoutedEventArgs e) => VM?.PlayFootstep();
+
         private void OnVmPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(MapEditorViewModel.CollisionPaintValue) or nameof(MapEditorViewModel.TypePaintValue)
-                or nameof(MapEditorViewModel.PermissionShowsType)) ShowPermissions();
+            if (e.PropertyName is nameof(MapEditorViewModel.TypePaintValue) or nameof(MapEditorViewModel.ShownLayer)) ShowPermissions();
             else if (e.PropertyName == nameof(MapEditorViewModel.ShowTextures)) GlView.ShowTextures = VM.ShowTextures;
             else if (e.PropertyName == nameof(MapEditorViewModel.ShowTileGrid)) GlView.ShowTileGrid = VM.ShowTileGrid;
         }
@@ -328,15 +332,6 @@ namespace DSPRE.Avalonia.Views.World
         private void BlankSound_Click(object sender, RoutedEventArgs e) => VM?.BlankSound();
         private async void ImportPerms_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.ImportPermissionsAsync() ?? Task.CompletedTask, "The permissions weren't imported.", ErrorTitle);
         private async void ExportPerms_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.ExportPermissionsAsync() ?? Task.CompletedTask, "The permissions weren't exported.", ErrorTitle);
-
-        private async void ScanTypes_Click(object sender, RoutedEventArgs e)
-        {
-            if (VM == null) return;
-            string report = VM.ScanUsedTypes();
-            IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
-            clip?.SetTextAsync(report);
-            await DialogHelper.ShowInfoAsync($"Used types across all maps (copied to clipboard):\n\n{report}", "Used collision types");
-        }
 
         private const string ErrorTitle = "Map editor";
     }

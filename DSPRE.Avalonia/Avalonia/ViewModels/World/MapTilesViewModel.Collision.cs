@@ -98,6 +98,35 @@ namespace DSPRE.Avalonia.ViewModels.World
             set { if (value >= 0 && value < _walkValues.Count) SetCellValue(TileCollisions.CollisionLayer, _walkValues[value]); }
         }
 
+        public bool HasFootsteps => TilePermissions.HasFootsteps(RomInfo.GameFamily);
+        public ObservableCollection<string> CellWalkingChoices { get; } = new ObservableCollection<string> { "No default", "Walkable", "Blocked" };
+        public ObservableCollection<string> CellFootstepChoices { get; } = new ObservableCollection<string>(
+            Enumerable.Range(0, TilePermissions.FootstepCount).Select(s => $"[{s:X2}] {TilePermissions.FootstepName(s)}"));
+
+        public int CellWalking
+        {
+            get { int v = CellValue(TileCollisions.CollisionLayer); return v < 0 ? 0 : TilePermissions.IsBlocked((byte)v) ? 2 : 1; }
+            set
+            {
+                if (value == 0) { SetCellValue(TileCollisions.CollisionLayer, -1); return; }
+                int v = Math.Max(0, CellValue(TileCollisions.CollisionLayer));
+                if (value > 0) SetCellValue(TileCollisions.CollisionLayer, TilePermissions.WithCollision((byte)v, value == 2, -1));
+            }
+        }
+
+        public bool CellHasWalking => CellValue(TileCollisions.CollisionLayer) >= 0;
+        public string CellFootstepTip => CellHasWalking ? null : "Pick walking first";
+
+        public int CellFootstep
+        {
+            get { int v = CellValue(TileCollisions.CollisionLayer); return v < 0 ? -1 : TilePermissions.SoundOf((byte)v); }
+            set
+            {
+                int v = CellValue(TileCollisions.CollisionLayer);
+                if (v >= 0 && value >= 0) SetCellValue(TileCollisions.CollisionLayer, TilePermissions.WithCollision((byte)v, null, value));
+            }
+        }
+
         public int CellTypeIndex
         {
             get => _typeValues.IndexOf(CellValue(TileCollisions.TypeLayer));
@@ -147,6 +176,11 @@ namespace DSPRE.Avalonia.ViewModels.World
             Raise(nameof(CollisionRows));
             Raise(nameof(ChosenFromTileset));
             Raise(nameof(CellWalkIndex));
+            Raise(nameof(CellWalking));
+            Raise(nameof(CellFootstep));
+            Raise(nameof(CellHasWalking));
+            Raise(nameof(CellFootstepTip));
+            Raise(nameof(HasFootsteps));
             Raise(nameof(CellTypeIndex));
         }
 

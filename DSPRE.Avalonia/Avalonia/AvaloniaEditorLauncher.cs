@@ -1227,6 +1227,14 @@ namespace DSPRE.Avalonia
             new ResearchHelperView(new ResearchHelperViewModel(true)).ShowManaged();
         }
 
+        public static async System.Threading.Tasks.Task ShowUsedTileTypesAsync()
+        {
+            if (!IsRomLoaded) return;
+            string report = null;
+            await BusyOverlay.RunAsync("Reading every map…", null, () => report = DSPRE.ROMFiles.MapFile.UsedTypesReport());
+            if (report != null) await DialogHelper.ShowCopyableTextAsync(report, "Tile types used by maps");
+        }
+
         /// <summary>Not gated on a linked checkout, so someone with only the ROM can see what the game reads.</summary>
         public static void OpenHgeRomReview() => _ = OpenHgeRomReviewAsync();
 

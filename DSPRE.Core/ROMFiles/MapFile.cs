@@ -344,6 +344,26 @@ namespace DSPRE.ROMFiles
             return newData.ToArray();
         }
 
+        /// <summary>Every tile type the maps use, with how many maps use it, one per line.</summary>
+        public static string UsedTypesReport()
+        {
+            SortedDictionary<byte, int> maps = new SortedDictionary<byte, int>();
+            int count = Filesystem.GetMapCount();
+            for (int i = 0; i < count; i++)
+            {
+                try
+                {
+                    foreach (byte type in new MapFile(i, GameFamily, discardMoveperms: false).GetUsedTypes())
+                        maps[type] = maps.GetValueOrDefault(type) + 1;
+                }
+                catch (Exception ex) when (AppLogger.Noted("MapFile.UsedTypesReport", ex)) { }
+            }
+            List<string> lines = new List<string>();
+            foreach (KeyValuePair<byte, int> used in maps)
+                lines.Add($"{ROMFiles.TilePermissions.BehaviourLabel(used.Key, GameFamily)}: {Plural.Of(used.Value, "map")}");
+            return string.Join("\n", lines);
+        }
+
         public SortedSet<byte> GetUsedTypes()
         {
             SortedSet<byte> sortedBytes = new SortedSet<byte>();

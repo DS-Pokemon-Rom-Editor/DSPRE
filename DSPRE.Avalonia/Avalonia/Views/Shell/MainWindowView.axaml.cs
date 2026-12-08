@@ -640,6 +640,9 @@ namespace DSPRE.Avalonia.Views.Shell
         private void ResearchHelper_Click(object sender, RoutedEventArgs e)
             => AvaloniaEditorLauncher.OpenResearchHelper();
 
+        private void UsedTileTypes_Click(object sender, RoutedEventArgs e)
+            => _ = DialogHelper.GuardAsync(AvaloniaEditorLauncher.ShowUsedTileTypesAsync, "The tile types couldn't be listed.", "Tile types used by maps", this);
+
         private void HgeRomReview_Click(object sender, RoutedEventArgs e)
             => AvaloniaEditorLauncher.OpenHgeRomReview();
 

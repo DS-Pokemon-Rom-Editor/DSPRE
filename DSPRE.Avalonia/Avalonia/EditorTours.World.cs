@@ -8,7 +8,7 @@ namespace DSPRE.Avalonia
                 S("type:NsbmdGlControl", "Map", "Drag to pan, right-drag to turn, wheel to zoom."),
                 S("name:ViewModeBox", "View", "One map, the whole matrix, or every map of this header."),
                 S("toolbar", "Textures and overlays", "The area's textures, and the collision or square type overlay."),
-                S("tab:Permissions", "Permissions", "Where the player can walk and what each square is."),
+                S("tab:Permissions", "Permissions", "Pick a layer to see and paint it."),
                 S("tab:Buildings", "Buildings", "Every building on this map. Drag its handles in 3D."),
                 S("tab:Area", "Area", "Lighting and other settings shared by every header in the area."),
                 S("tab:Files", "Files", "Import and export the map's model and other files."),
