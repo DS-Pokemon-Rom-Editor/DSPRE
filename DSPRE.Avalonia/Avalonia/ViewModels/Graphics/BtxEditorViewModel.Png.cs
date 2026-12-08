@@ -116,7 +116,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                         AppearanceId = entry.Key,
                         SpriteMember = entry.Value.spriteID,
                         Label = $"{OverworldLabels.Of(entry.Key)} · slot {entry.Value.spriteID} · " +
-                            $"{structure.Textures.Count} entries / {structure.UniqueTextureBlockCount} stored frames" +
+                            (HasHgssDisplay
+                                ? "drawing " + DrawingName(HgssOverworldDisplay.DrawingOf(PropertiesOf(entry.Key)))
+                                : $"{structure.Textures.Count} entries / {structure.UniqueTextureBlockCount} stored frames") +
                             (sharedBy > 1 ? $" · art shared by {sharedBy} appearances" : ""),
                     });
                 }
@@ -165,8 +167,10 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 if (structure.Palettes.Count == 0 || colors > structure.Palettes[0].ColorCapacity)
                     return $"The selected profile can't hold the PNG's {colors} colours.";
 
-                if (!OverworldSpriteProfileMetadata.TryCreatePatch(
-                    targetAppearanceId, sourceAppearanceId, out OverworldSpriteProfileMetadataPatch metadataPatch, out string metadataError))
+                // HGSS keeps the profile in the properties value, so stage it there
+                OverworldSpriteProfileMetadataPatch metadataPatch = null;
+                if (!HasHgssDisplay && !OverworldSpriteProfileMetadata.TryCreatePatch(
+                    targetAppearanceId, sourceAppearanceId, out metadataPatch, out string metadataError))
                     return metadataError;
 
                 RawImage profileImage = BTX0.ReadRaw(sourceData, 0);
@@ -179,11 +183,16 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 _btxData = newData;
                 TouchFile(targetAppearanceId);
                 _modifiedFiles[targetAppearanceId] = newData;
-                if (!_originalProfiles.ContainsKey(targetAppearanceId)) _originalProfiles[targetAppearanceId] = metadataPatch.Current();
-                _metadataPatches[targetAppearanceId] = metadataPatch;
-                _knownPatches[targetAppearanceId] = metadataPatch;
+                if (metadataPatch == null) StageProperties(targetAppearanceId, PropertiesOf(sourceAppearanceId));
+                else
+                {
+                    if (!_originalProfiles.ContainsKey(targetAppearanceId)) _originalProfiles[targetAppearanceId] = metadataPatch.Current();
+                    _metadataPatches[targetAppearanceId] = metadataPatch;
+                    _knownPatches[targetAppearanceId] = metadataPatch;
+                }
 
                 RefreshImage();
+                RefreshHgssDisplay();
                 StatusText = $"Imported a {import.Width}×{import.Height} picture using {OverworldLabels.Of(sourceAppearanceId)}'s profile.";
                 OnPropertyChanged(nameof(HasUnsavedChanges));
                 OnPropertyChanged(nameof(ModifiedCount));
