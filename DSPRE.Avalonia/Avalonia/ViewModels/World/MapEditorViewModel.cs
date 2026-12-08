@@ -385,17 +385,13 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
 
                 // Rebuilt on every ROM load, so cleared first.
-                CollisionPainters.Clear();
                 TypePainters.Clear();
-                foreach (TileCollision c in TilePermissions.CollisionsFor(GameFamily)) CollisionPainters.Add(new PainterOption(c.Value, c.Label));
                 foreach (TileBehaviour b in TilePermissions.BehavioursFor(GameFamily)) TypePainters.Add(new PainterOption(b.Value, b.Label));
-                CollisionNames.Clear(); CollisionKeys.Clear(); TypeNames.Clear(); TypeKeys.Clear();
-                foreach (PainterOption o in CollisionPainters) { CollisionNames.Add(o.Name); CollisionKeys.Add(o.Value); }
+                TypeNames.Clear(); TypeKeys.Clear();
                 foreach (PainterOption o in TypePainters) { TypeNames.Add(o.Name); TypeKeys.Add(o.Value); }
-                CollisionPainterIndex = Math.Max(0, CollisionPainters.ToList().FindIndex(p => p.Value == TilePermissions.BlockedBit));
                 if (TypePainters.Count > 0) TypePainterIndex = 0;
-                OnPropertyChanged(nameof(CollisionValue));
                 OnPropertyChanged(nameof(TypeValue));
+                ResetPermissionsForGame();
 
                 _suppress = true;
                 MapTilesets.Clear();

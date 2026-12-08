@@ -34,6 +34,8 @@
         <Button Content="Add…" controls:Icon.Key="addIcon" Click="AddSpecies_Click" IsVisible="{Binding ShowHgEngineBanner}" IsEnabled="{Binding CanAddSpecies}"
                 ToolTip.Tip="New base species, created on save"/>
         <Button Content="Cry" controls:Icon.Key="speaker" Click="PlayCry_Click" ToolTip.Tip="Play cry"/>
+        <Slider Value="{Binding CryVolume}" Minimum="0" Maximum="100" Width="80" VerticalAlignment="Center"
+                controls:EditorToolbar.Slot="Extra" ToolTip.Tip="Cry volume"/>
         <Button Content="Edit cry" controls:Icon.Key="pencil" Click="EditCry_Click" ToolTip.Tip="Open in the Audio editor"/>
     </controls:EditorToolbar>
     <Border DockPanel.Dock="Top" Padding="8,3" Background="#2D6A4F" IsVisible="{Binding ShowHgEngineBanner}">

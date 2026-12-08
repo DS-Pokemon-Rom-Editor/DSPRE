@@ -92,6 +92,18 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             }
         }
 
+        public int CryVolume
+        {
+            get => SettingsManager.Settings?.CryVolume ?? 100;
+            set
+            {
+                int volume = System.Math.Clamp(value, 0, 100);
+                if (SettingsManager.Settings == null || SettingsManager.Settings.CryVolume == volume) return;
+                SettingsManager.Settings.CryVolume = volume;
+                OnPropertyChanged();
+            }
+        }
+
         // ─── Dirty (delegates to all sub-VMs) ────────────────────────────────────
         public bool HasUnsavedChanges =>
             _pendingSpecies != null ||

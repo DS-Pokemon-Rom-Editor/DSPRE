@@ -112,7 +112,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         {
             if (!Design.IsDesignMode) return;
             for (int i = 0; i < 5; i++)
-                ScriptStats.Add(new ScriptFileStats { ID = i, Total = 10, Scripts = 5, Functions = 3, Actions = 2 });
+                ScriptStats.Add(new ScriptFileStats { ID = i, Total = 10, Scripts = 5, Labels = 3, Actions = 2 });
             for (int i = 0; i < 3; i++)
                 LevelScriptStats.Add(new LevelScriptFileStats { ID = i, Total = 4, MapChange = 1, ScreenReset = 1, LoadGame = 1, VariableValue = 1 });
             StatusText = "Design preview";

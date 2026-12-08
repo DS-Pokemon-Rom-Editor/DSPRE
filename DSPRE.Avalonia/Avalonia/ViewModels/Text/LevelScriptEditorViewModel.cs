@@ -43,7 +43,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public int TriggerTypeIndex { get => _typeIndex; set { if (Set(ref _typeIndex, value)) OnPropertyChanged(nameof(IsVariableType)); } }
         public bool IsVariableType => _typeIndex == 0;
 
-        private decimal _newScriptId, _newVariable = VariableValueTrigger.FirstVariable, _newValue;
+        private decimal _newScriptId, _newVariable = VariableValueTrigger.FirstVariable + 1, _newValue;
         public decimal NewScriptId
         {
             get => _newScriptId;
@@ -315,7 +315,15 @@ namespace DSPRE.Avalonia.ViewModels.Text
             LevelScriptTrigger trigger = type == LevelScriptTrigger.VARIABLEVALUE
                 ? new VariableValueTrigger((int)_newScriptId, (int)_newVariable, (int)_newValue)
                 : new MapScreenLoadTrigger(type, (int)_newScriptId);
+            bool hadProblem = _file.Problem(_padding) != null;
             _file.BufferSet.Add(trigger);
+            if (!hadProblem && _file.Problem(_padding) is string problem)
+            {
+                _file.BufferSet.RemoveAt(_file.BufferSet.Count - 1);
+                StatusText = "Not added. " + problem;
+                return;
+            }
+            StatusText = "";
             RefreshTriggers();
             Dirty();
             SelectedTriggerIndex = _file.BufferSet.Count - 1;
@@ -348,7 +356,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
         public void Save()
         {
             if (_file == null || _selScript < 0) return;
-            if (_file.Problem() is string problem) { _ = DialogHelper.ShowErrorAsync(problem, "Level script editor"); return; }
+            if (_file.Problem(_padding) is string problem) { _ = DialogHelper.ShowErrorAsync(problem, "Level script editor"); return; }
             // Saving would replace an ordinary script, and its bytes alone can pass as a level script.
             ScriptFile onDisk = new ScriptFile(_selScript, readFunctions: false, readActions: false);
             if (ScriptSources.IsOrdinaryScript(_selScript) || (!onDisk.IsLevelScript && !onDisk.HasNoScripts))

@@ -24,7 +24,7 @@ namespace DSPRE.Avalonia
     /// <summary>First-open tours, keyed by the editor's view class.</summary>
     public static partial class EditorTours
     {
-        private sealed record Tour(string Name, TourStep[] Steps);
+        private sealed record Tour(Func<string> Name, TourStep[] Steps);
         private static readonly Dictionary<string, Tour> All = new();
 
         static EditorTours()
@@ -47,7 +47,9 @@ namespace DSPRE.Avalonia
         static partial void RegisterTools();
 
         /// <param name="key">The editor's view class name.</param>
-        private static void Add(string key, string name, params TourStep[] steps) => All[key] = new Tour(name, steps);
+        private static void Add(string key, string name, params TourStep[] steps) => All[key] = new Tour(() => name, steps);
+
+        private static void Add(string key, Func<string> name, params TourStep[] steps) => All[key] = new Tour(name, steps);
 
         private static TourStep S(string target, string title, string body) => new(target, title, body);
 
@@ -57,6 +59,7 @@ namespace DSPRE.Avalonia
         public static void Start(Control root, string key)
         {
             if (root == null || !All.TryGetValue(key ?? "", out Tour tour)) return;
+            MarkShown(key);
             List<(Func<Control>, string, string, Action)> steps = new List<(Func<Control>, string, string, Action)>();
             foreach (TourStep step in tour.Steps)
             {
@@ -109,6 +112,18 @@ namespace DSPRE.Avalonia
             GuidedTour.StartSteps(root, steps);
         }
 
+        // False if the tour was already seen
+        private static bool MarkShown(string key)
+        {
+            DspreSettings settings = SettingsManager.Settings;
+            if (settings == null) return false;
+            settings.EditorToursShown ??= new List<string>();
+            if (settings.EditorToursShown.Contains(key)) return false;
+            settings.EditorToursShown.Add(key);
+            SettingsManager.Save();
+            return true;
+        }
+
         // Every tour with a Save button ends on it, so no tour repeats the keys.
         private static (Func<Control>, string, string, Action)? SaveStep(Control root)
         {
@@ -146,13 +161,7 @@ namespace DSPRE.Avalonia
                 // Give the editor a moment to fill in before offering.
                 if (++visibleTicks < 3) return;
                 timer.Stop();
-                DspreSettings settings = SettingsManager.Settings;
-                if (settings == null) return;
-                settings.EditorToursShown ??= new List<string>();
-                if (settings.EditorToursShown.Contains(key)) return;
-                settings.EditorToursShown.Add(key);
-                SettingsManager.Save();
-                Offer(root, key);
+                if (SettingsManager.Settings?.ShowEditorTours == true && MarkShown(key)) Offer(root, key);
             };
             root.AttachedToVisualTree += (_, _) => timer.Start();
             root.DetachedFromVisualTree += (_, _) => timer.Stop();
@@ -222,7 +231,7 @@ namespace DSPRE.Avalonia
             buttons.Children.Add(later);
             buttons.Children.Add(show);
             StackPanel stack = new StackPanel { Spacing = 8 };
-            stack.Children.Add(new TextBlock { Text = "Take the " + All[key].Name + " tour?", FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            stack.Children.Add(new TextBlock { Text = "Take the " + All[key].Name() + " tour?", FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
             stack.Children.Add(new TextBlock { Text = "A short tour shows what each part does. " + (HasButton.Contains(root) ? "F1 or ? shows it again later." : "F1 shows it again later."), TextWrapping = TextWrapping.Wrap, Opacity = 0.9 });
             stack.Children.Add(buttons);
             Border card = new Border

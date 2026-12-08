@@ -21,7 +21,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
         public int ID { get; set; }
         public int Total { get; set; }
         public int Scripts { get; set; }
-        public int Functions { get; set; }
+        public int Labels { get; set; }
         public int Actions { get; set; }
 
         /// <summary>Set for hg-engine files. The counts describe the last build.</summary>
@@ -105,16 +105,17 @@ namespace DSPRE.Avalonia.ViewModels.Tools
     {
         /// <summary>Event file ID, script file ID, or -1 when the row has no file.</summary>
         public int SourceId { get; set; }
+        public string Source => SourceId < 0 ? "N/A" : SourceId.ToString();
         public string Type { get; set; }
         public int Index { get; set; }
         public string Details { get; set; }
-        /// <summary>A script reference inside a function, which has no script number to land on.</summary>
+        /// <summary>Found under a label, so there is no script number to open at.</summary>
         public bool InFunction { get; set; }
 
         internal static TrainerUsageResult From(TrainerReference reference) => new TrainerUsageResult
         {
             SourceId = reference.SourceId,
-            Type = reference.InFunction ? reference.Kind + " (function)" : reference.Kind,
+            Type = reference.InFunction ? reference.Kind + " (label)" : reference.Kind,
             Index = reference.Index,
             Details = reference.Location,
             InFunction = reference.InFunction,

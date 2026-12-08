@@ -61,6 +61,8 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             List<ScriptFile> sc = new List<ScriptFile>();
             List<LevelScriptFile> ls = new List<LevelScriptFile>();
             List<EventFile> ev = new List<EventFile>();
+            // The Trainer and Class watchers read it.
+            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.TrainerTextTable });
 
             int scriptCount = Filesystem.GetScriptCount();
             for (int i = 0; i < scriptCount; i++)
@@ -99,7 +101,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
                     ID = sf.FileID,
                     Total = total,
                     Scripts = sf.AllScripts?.Count ?? 0,
-                    Functions = sf.AllFunctions?.Count ?? 0,
+                    Labels = sf.AllFunctions?.Count ?? 0,
                     Actions = sf.AllActions?.Count ?? 0,
                     Source = HgEngineOwnedFiles
                         .Get(HgEngineOwnedFiles.ArchiveOf(DirNames.Scripts), sf.FileID)?.RelPath ?? "",

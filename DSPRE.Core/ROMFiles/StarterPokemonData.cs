@@ -333,6 +333,43 @@ namespace DSPRE.ROMFiles
         private static bool Follows(byte[] data, int offset, byte[] prefix) =>
             offset >= prefix.Length && offset <= data.Length && data.AsSpan(offset - prefix.Length, prefix.Length).SequenceEqual(prefix);
 
+        // HGSS sets every starter's level and held item with two movs in the code that creates them.
+        private const int HgssItemAfterLevel = 28;
+        public const int HgssMaxHeldItem = 0xFF;
+
+        private static int HgssLevelSite(byte[] arm9)
+        {
+            int at = RomLocator.Where(RomLocator.Thing.StarterLevelCode)?.Offset ?? -1;
+            if (at < 0 || at + HgssItemAfterLevel + 4 > arm9.Length) return -1;
+            ushort level = (ushort)ReadWord(arm9, at), item = (ushort)ReadWord(arm9, at + HgssItemAfterLevel);
+            ushort store = (ushort)ReadWord(arm9, at + HgssItemAfterLevel + 2);
+            bool asShipped = ThumbImm8.Is(level, ThumbImm8.Op.Movs) && ThumbImm8.Register(level) == 2 && ReadWord(arm9, at + 2) == 0x2320
+                && ThumbImm8.Is(item, ThumbImm8.Op.Movs) && store >> 11 == 0b10010 && (store >> 8 & 7) == ThumbImm8.Register(item);
+            return asShipped ? at : -1;
+        }
+
+        /// <summary>HGSS starter level and held item; null when the code isn't as shipped.</summary>
+        public static (int Level, int Item)? GetHgssLevelAndItem()
+        {
+            if (RomInfo.GameFamily != RomInfo.GameFamilies.HGSS || HgEngine.HgEngineStarters.Available) return null;
+            ARM9.DecompressIfMarked();
+            byte[] arm9 = ARM9.ReadBytes(0);
+            int at = HgssLevelSite(arm9);
+            if (at < 0) return null;
+            return (arm9[at], arm9[at + HgssItemAfterLevel]);
+        }
+
+        public static bool SetHgssLevelAndItem(int level, int item)
+        {
+            if (level < 1 || level > 100 || item < 0 || item > HgssMaxHeldItem) return false;
+            ARM9.DecompressIfMarked();
+            int at = HgssLevelSite(ARM9.ReadBytes(0));
+            if (at < 0) return false;
+            ARM9.WriteByte((byte)level, (uint)at);
+            ARM9.WriteByte((byte)item, (uint)(at + HgssItemAfterLevel));
+            return true;
+        }
+
         /// <summary>Where the HGSS arm9 builds the starters' species, or -1 when its code there isn't as shipped.</summary>
         private static int HgssSpeciesSite(byte[] arm9)
         {

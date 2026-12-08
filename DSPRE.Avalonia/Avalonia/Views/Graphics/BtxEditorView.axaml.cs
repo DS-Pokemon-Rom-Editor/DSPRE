@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using DSPRE.Avalonia.ViewModels;
@@ -18,6 +19,8 @@ namespace DSPRE.Avalonia.Views.Graphics
             InitializeComponent();
             EditorWindowChrome.Attach(this, vm);
             Closed += (_, _) => vm.StopPreview();
+            // The drop-down opens on Enter before a bubbling handler would see it.
+            CopySource.AddHandler(KeyDownEvent, CopySource_KeyDown, RoutingStrategies.Tunnel);
         }
 
         private async void Import_Click(object sender, RoutedEventArgs e)
@@ -106,6 +109,15 @@ namespace DSPRE.Avalonia.Views.Graphics
         }
 
         private void CopyToNewFile_Click(object sender, RoutedEventArgs e) => VM?.CopyToNewFile();
+
+        private void CopySettings_Click(object sender, RoutedEventArgs e) => VM?.CopySettings();
+
+        private void CopySource_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || sender is not ComboBox { IsDropDownOpen: false } || VM?.CanCopySettings != true) return;
+            VM.CopySettings();
+            e.Handled = true;
+        }
 
         private void SharedOverworld_Click(object sender, RoutedEventArgs e)
         {

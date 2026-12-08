@@ -98,11 +98,26 @@ namespace DSPRE.Avalonia.ViewModels.World
         public void UpdateHoverCoords(double px, double py,
                                       Func<float, float, float, (bool ok, float sx, float sy)> project)
         {
+            if (!TryTileAtScreen(px, py, project, out int cellX, out int cellY, out int col, out int row))
+            {
+                HoverCoordsText = "";
+                return;
+            }
+
+            // Global is the position an event stores; local is the tile within its map.
+            HoverCoordsText = $"Matrix {cellX}, {cellY}    Local {col}, {row}    Global "
+                            + $"{cellX * MapTiles + col}, {cellY * MapTiles + row}";
+        }
+
+        private bool TryTileAtScreen(double px, double py, Func<float, float, float, (bool ok, float sx, float sy)> project,
+                                     out int cellX, out int cellY, out int col, out int row)
+        {
+            cellX = cellY = col = row = 0;
             NsbmdRenderModel m = Model3D;
-            if (m == null || project == null) { HoverCoordsText = ""; return; }
+            if (m == null || project == null) return false;
 
             List<FieldTilePicker.CellQuad> cells = HoverCells();
-            if (cells.Count == 0) { HoverCoordsText = ""; return; }
+            if (cells.Count == 0) return false;
 
             (bool, float, float) ProjectRaw(float rawX, float rawZ)
             {
@@ -110,16 +125,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 return project(nx, ny, nz);
             }
 
-            if (!FieldTilePicker.TileAtScreen(cells, ProjectRaw, px, py,
-                                              out int cellX, out int cellY, out int col, out int row, MapTiles))
-            {
-                HoverCoordsText = "";
-                return;
-            }
-
-            // Global is what an event stores; local is that tile within its own map.
-            HoverCoordsText = $"Matrix {cellX}, {cellY}    Local {col}, {row}    Global "
-                            + $"{cellX * MapTiles + col}, {cellY * MapTiles + row}";
+            return FieldTilePicker.TileAtScreen(cells, ProjectRaw, px, py, out cellX, out cellY, out col, out row, MapTiles);
         }
 
         public void ClearHoverCoords() => HoverCoordsText = "";

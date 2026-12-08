@@ -38,5 +38,13 @@ namespace DSPRE.Sound
         public const int RenderRate = 48000;
 
         public static IAudioOutput Current { get; set; } = new NullAudioOutput();
+
+        public static short[] AtVolume(short[] pcm, int percent)
+        {
+            if (pcm == null || percent >= 100) return pcm;
+            short[] scaled = new short[pcm.Length];
+            for (int i = 0; i < pcm.Length; i++) scaled[i] = (short)(pcm[i] * percent / 100);
+            return scaled;
+        }
     }
 }

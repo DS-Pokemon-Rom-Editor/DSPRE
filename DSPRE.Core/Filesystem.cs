@@ -38,6 +38,9 @@ namespace DSPRE
         public static string BattleTowerPokemon => RomInfo.GameDirs.ContainsKey(RomInfo.DirNames.BattleTowerPokemon)
             ? RomInfo.GameDirs[RomInfo.DirNames.BattleTowerPokemon].unpackedDir
             : null;
+        public static string BattleHallPokemon => RomInfo.GameDirs.ContainsKey(RomInfo.DirNames.BattleHallPokemon)
+            ? RomInfo.GameDirs[RomInfo.DirNames.BattleHallPokemon].unpackedDir
+            : null;
         public static string MonIcons => RomInfo.GameDirs[RomInfo.DirNames.MonIcons].unpackedDir;
         public static string SynthOverlay => RomInfo.GameDirs[RomInfo.DirNames.SynthOverlay].unpackedDir;
         public static string InteriorBuildingModels => RomInfo.GameDirs[RomInfo.DirNames.InteriorBuildingModels].unpackedDir;

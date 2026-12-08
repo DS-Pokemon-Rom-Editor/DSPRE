@@ -191,6 +191,37 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (_current == null) return;
             if (dx != 0) { int s = dx; StepEventTileAcrossMaps(ref s, isX: true); }
             if (dz != 0) { int s = dz; StepEventTileAcrossMaps(ref s, isX: false); }
+            EventTileMoved();
+        }
+
+        public void MoveSelectedEventTo(double px, double py, Func<float, float, float, (bool ok, float sx, float sy)> project)
+        {
+            if (_current == null) return;
+            if (!TryTileAtScreen(px, py, project, out int cellX, out int cellY, out int col, out int row)) return;
+            int standing = OverworldStandingAt(cellX * MapTiles + col, cellY * MapTiles + row);
+            if (standing >= 0) { SelectEvent(0, standing); return; }
+            _current.XMatrixPosition = (ushort)cellX;
+            _current.YMatrixPosition = (ushort)cellY;
+            _current.XMapPosition = (short)col;
+            _current.YMapPosition = (short)row;
+            EventTileMoved();
+        }
+
+        // In 2D a person is two tiles tall, so clicking the tile above them also selects them.
+        private int OverworldStandingAt(int x, int y)
+        {
+            if (_file == null || !_showOw) return -1;
+            for (int i = 0; i < _file.Overworlds.Count; i++)
+            {
+                Overworld ow = _file.Overworlds[i];
+                int ox = ow.XMatrixPosition * MapTiles + ow.XMapPosition, oy = ow.YMatrixPosition * MapTiles + ow.YMapPosition;
+                if (ox == x && (oy == y || oy == y + 1)) return i;
+            }
+            return -1;
+        }
+
+        private void EventTileMoved()
+        {
             _suppress = true;
             XMap = _current.XMapPosition; YMap = _current.YMapPosition;
             XMatrix = _current.XMatrixPosition; YMatrix = _current.YMatrixPosition;

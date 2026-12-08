@@ -215,15 +215,18 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (HasUnsavedChanges) StatusText = "The file holds the map as last saved.";
         }
 
-        /// <summary>Sets every square of the layer shown, collision or type, to 0.</summary>
+        /// <summary>Clears the layer shown. HGSS walking and footsteps clear only their part.</summary>
         public void ClearPermissionLayer()
         {
-            if (_map == null || !IsSingleMap) return;
-            byte[,] layer = PermissionShowsType ? _map.Types : _map.Collisions;
-            Array.Clear(layer, 0, layer.Length);
-            MarkDirty();
-            RebuildOverlay();
-            StatusText = PermissionShowsType ? "Cleared the type layer." : "Cleared the collision layer.";
+            byte[,] layer = PermissionShowsType ? Types : Collisions;
+            if (layer == null) return;
+            if (!PermissionShowsType && HasFootsteps)
+                for (int r = 0; r < layer.GetLength(0); r++)
+                    for (int c = 0; c < layer.GetLength(1); c++)
+                        layer[r, c] = PermissionShowsFootsteps ? TilePermissions.WithCollision(layer[r, c], null, 0) : TilePermissions.WithCollision(layer[r, c], false, -1);
+            else Array.Clear(layer, 0, layer.Length);
+            MarkPermissionsEdited();
+            StatusText = PermissionShowsType ? "Cleared the type layer." : PermissionShowsFootsteps ? "Cleared the footstep sounds." : "Cleared the walking layer.";
         }
 
         public void ExportDae() => ExportModel(glb: false);
@@ -342,20 +345,5 @@ namespace DSPRE.Avalonia.ViewModels.World
             RebuildPreview();
         }
 
-        /// <summary>Names every tile behaviour any map file uses, comma-separated.</summary>
-        public string ScanUsedTypes()
-        {
-            SortedSet<byte> used = new SortedSet<byte>();
-            int count = Filesystem.GetMapCount();
-            for (int i = 0; i < count; i++)
-            {
-                try { used.UnionWith(new MapFile(i, GameFamily, discardMoveperms: false).GetUsedTypes()); }
-                catch { /* skip unreadable map */ }
-            }
-            List<string> parts = new List<string>();
-            foreach (byte b in used) parts.Add(TilePermissions.BehaviourLabel(b, GameFamily));
-            StatusText = $"{Plural.Of(used.Count, "distinct type")} used across all maps.";
-            return string.Join(", ", parts);
-        }
     }
 }

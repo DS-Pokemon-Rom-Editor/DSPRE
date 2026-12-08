@@ -83,7 +83,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             if (Model3D == null || _overlayModeIndex <= 0) return;
             if (col < 0 || col >= 32 || row < 0 || row >= 32) return;
-            bool collision = _overlayModeIndex == 1;
+            bool collision = _overlayModeIndex == 1 || _overlayModeIndex == FootstepOverlay;
 
             byte[,] grid;
             Action markDirty;
@@ -102,7 +102,9 @@ namespace DSPRE.Avalonia.ViewModels.World
                 markDirty = MarkDirty;
             }
 
-            byte val = collision ? CollisionPaintValue : TypePaintValue;
+            byte val = !collision ? TypePaintValue : _overlayModeIndex == FootstepOverlay
+                ? TilePermissions.WithCollision(grid[row, col], null, _footstepSound)
+                : TilePermissions.WithCollision(grid[row, col], _paintBlocked, -1);
             if (grid[row, col] == val) return;
             grid[row, col] = val;
             markDirty();

@@ -229,7 +229,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             _romAnim = OpenRomAnimations();
             OnPropertyChanged(nameof(CanEditAnimFrames));
             SetAnimJsonTextSilent(AnimationJsonOf(_romAnim ?? OpenFrames(0).Animations) ?? "");
-            OnPropertyChanged(nameof(HasAnimation));
+            RaiseHasAnimation();
             StatusText = wizard.Outcome;
         }
 

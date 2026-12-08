@@ -96,6 +96,17 @@ namespace DSPRE.Tracking.Kinds
             return fields.ToArray();
         }
 
+        private static ArrayShape FrontierSetShape(Func<TrackingNames, Func<int, string>> species,
+            Func<TrackingNames, Func<int, string>> moves, Func<TrackingNames, Func<int, string>> items) =>
+            new ArrayShape(null, BattleTowerPokemonSetFile.EntrySize, Fields: new[]
+            {
+                new ArrayField("species", 0, 2, Values: species),
+                new ArrayField("move_1", 2, 2, Values: moves), new ArrayField("move_2", 4, 2, Values: moves),
+                new ArrayField("move_3", 6, 2, Values: moves), new ArrayField("move_4", 8, 2, Values: moves),
+                new ArrayField("max_evs", 10, 1, Flags: _ => new[] { "hp", "attack", "defense", "speed", "sp_attack", "sp_defense" }), new ArrayField("nature", 11, 1),
+                new ArrayField("item", 12, 2, Values: items), new ArrayField("form", 14, 2),
+            });
+
         private static byte[] FirstRows(byte[] table, byte[] old)
         {
             byte[] offsets = (byte[])old.Clone();
@@ -215,16 +226,9 @@ namespace DSPRE.Tracking.Kinds
                     _ => new ArrayShape(null, BallCapsule.Bytes, Fields: seals, Key: (_, i) => (i + 1).ToString(CultureInfo.InvariantCulture)));
             }
 
-            if (GameDirs.ContainsKey(DirNames.BattleTowerPokemon))
-                yield return new ArrayKind("battle-tower-pokemon", "battle-tower/pokemon", DirNames.BattleTowerPokemon, "Battle Tower Pokémon",
-                    _ => new ArrayShape(null, BattleTowerPokemonSetFile.EntrySize, Fields: new[]
-                    {
-                        new ArrayField("species", 0, 2, Values: species),
-                        new ArrayField("move_1", 2, 2, Values: moves), new ArrayField("move_2", 4, 2, Values: moves),
-                        new ArrayField("move_3", 6, 2, Values: moves), new ArrayField("move_4", 8, 2, Values: moves),
-                        new ArrayField("max_evs", 10, 1, Flags: _ => new[] { "hp", "attack", "defense", "speed", "sp_attack", "sp_defense" }), new ArrayField("nature", 11, 1),
-                        new ArrayField("item", 12, 2, Values: items), new ArrayField("form", 14, 2),
-                    }));
+            foreach ((DirNames dir, string id, string label) in new[] { (DirNames.BattleTowerPokemon, "battle-tower", "Battle Tower Pokémon"), (DirNames.BattleHallPokemon, "battle-hall", "Battle Hall Pokémon") })
+                if (GameDirs.ContainsKey(dir))
+                    yield return new ArrayKind(id + "-pokemon", id + "/pokemon", dir, label, _ => FrontierSetShape(species, moves, items));
             if (GameDirs.ContainsKey(DirNames.BattleTowerTrainers))
                 yield return new ArrayKind("battle-tower-trainer", "battle-tower/trainers", DirNames.BattleTowerTrainers, "Battle Tower trainer",
                     _ => new ArrayShape(null, 2, Key: (_, i) => i == 0 ? "class" : i == 1 ? "set_count" : "set_" + (i - 1).ToString(CultureInfo.InvariantCulture)));

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Text"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
-        xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:viewcontrols="clr-namespace:DSPRE.Avalonia.Views.Controls"
         x:Class="DSPRE.Avalonia.Views.Text.ScriptEditorView"
         x:DataType="vm:ScriptEditorViewModel">
 
@@ -47,6 +47,7 @@
                   <TextBlock Text="Labels" FontWeight="SemiBold"/>
                   <SelectableTextBlock Text="Function 1:  ->  label_1:" FontFamily="{StaticResource CodeFont}"/>
                   <TextBlock TextWrapping="Wrap">Earlier versions of DSPRE used to call them functions, and were more restrictive about how you can use them. Now you can place them anywhere (even inside a script, try it!). You can freely pick the name, just don't forget to update it where you call this function! The number does not matter. Just like before, you can jump to this or call this (if called, it needs a Return somewhere after the label).</TextBlock>
+                  <TextBlock TextWrapping="Wrap">Ctrl+click a name, like the label in a GoTo, to jump to it. F12 does the same at the cursor.</TextBlock>
                 </StackPanel>
                 <StackPanel Spacing="2">
                   <TextBlock Text="Actions" FontWeight="SemiBold"/>
@@ -189,7 +190,7 @@
       </TabControl>
     </Border>
 
-    <ae:TextEditor x:Name="RotomEditor"
+    <viewcontrols:CodeEditor x:Name="RotomEditor"
                   
                    Margin="4"
                    ShowLineNumbers="True"

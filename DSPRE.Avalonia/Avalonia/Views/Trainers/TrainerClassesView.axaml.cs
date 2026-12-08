@@ -97,7 +97,7 @@ namespace DSPRE.Avalonia.Views.Trainers
             string error = null;
             List<DSPRE.ROMFiles.TrainerReference> uses = null;
             TrainerClassesViewModel vm = VM;
-            await BusyOverlay.RunAsync($"Checking class {last}",
+            await BusyOverlay.RunAsync($"Checking class {last}…",
                 "Looking for trainers, events, scripts, rematches and Battle Tower trainers that use it.",
                 () => uses = vm.LastClassUses(out error), TopLevel.GetTopLevel(this) as Window);
             if (uses == null) { await DialogHelper.ShowErrorAsync(error, "Trainer editor"); return; }

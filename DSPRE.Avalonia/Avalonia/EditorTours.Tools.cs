@@ -4,6 +4,8 @@ namespace DSPRE.Avalonia
     {
         static partial void RegisterTools()
         {
+            RegisterHelpers();
+
             Add("ProjectChecksView", "Validation and where used",
                 S(null, "Project checks", "Broken links in the project, and what uses a file."),
                 S("tab:Validation", "Validation", "Checks every header for links to missing files."),
@@ -29,24 +31,6 @@ namespace DSPRE.Avalonia
                 S("tab:VS trainer", "VS trainer", "The effect combo each trainer class uses."),
                 S("tab:VS Pokémon", "VS Pokémon", "Wild Pokémon with their own intro and theme. Read only."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
-
-            Add("AddressHelperView", "Address helper",
-                S(null, "Address helper", "Finds which file a debugger address is in."),
-                S("name:AddressBox", "Address", "Type it in hex and press Search."),
-                S("list", "Results", "The code loaded at that address, and the offset into it."),
-                S(null, "No match", "A note says when no code covers the address."));
-
-            Add("ResearchHelperView", "Research helper",
-                S(null, "Research helper", "What uses a flag, variable, trainer or script, across the project."),
-                S("tab:Scripts", "Scripts", "Each script file's scripts, functions and actions."),
-                S("tab:Level scripts", "Level scripts", "Each level script file's triggers."),
-                S("tab:Variable watcher", "Variable watcher", "Every file that uses a variable."),
-                S("tab:Flag watcher", "Flag watcher", "Every script and person that uses a flag."),
-                S("tab:Overworld watcher", "Overworld watcher", "Everyone on a map with a given sprite."),
-                S("tab:Trainer watcher", "Trainer watcher", "Every script, person and rematch that names a trainer."),
-                S("tab:File watcher", "File watcher", "Which headers use a script file."),
-                S("tab:ID watcher", "ID watcher", "The events that run a script."),
-                S("tab:Header watcher", "Header watcher", "A header's settings and the warps in and out."));
 
             Add("LabelEditorView", "Dropdown labels",
                 S(null, "Dropdown labels", "Rename the choices in dropdowns across the editors."),
@@ -97,6 +81,28 @@ namespace DSPRE.Avalonia
                 S("name:GitButtons", "Commit, pull and push", "Commit saves a version. Push uploads your versions. Pull downloads new ones."),
                 S("name:FolderButtons", "The changes folder", "Where your edits are kept. Help me set it up walks you through git."),
                 S("name:ChangelogButton", "Changelog", "Changelog writes a list of your changes for players."));
+        }
+
+        private static void RegisterHelpers()
+        {
+            Add("AddressHelperView", "Address helper",
+                S(null, "Address helper", "Finds which file a debugger address is in."),
+                S("name:AddressBox", "Address", "Type it in hex and press Search."),
+                S("list", "Results", "The code loaded at that address, and the offset into it."),
+                S(null, "No match", "A note says when no code covers the address."));
+
+            Add("ResearchHelperView", "Research helper",
+                S(null, "Research helper", "What uses a flag, variable, trainer or script, across the project."),
+                S("tab:Scripts", "Scripts", "Each script file's scripts, labels and actions."),
+                S("tab:Level scripts", "Level scripts", "Each level script file's triggers."),
+                S("tab:Variable watcher", "Variable watcher", "Every file that uses a variable."),
+                S("tab:Flag watcher", "Flag watcher", "Every script and person that uses a flag."),
+                S("tab:Overworld watcher", "Overworld watcher", "Everyone on a map with a given sprite."),
+                S("tab:Trainer watcher", "Trainer watcher", "Every script, person and rematch that names a trainer."),
+                S("tab:Class watcher", "Class watcher", "The trainers in a class, and what uses them."),
+                S("tab:File watcher", "File watcher", "Which headers use a script file."),
+                S("tab:ID watcher", "ID watcher", "The events that run a script."),
+                S("tab:Header watcher", "Header watcher", "A header's settings and the warps in and out."));
         }
     }
 }

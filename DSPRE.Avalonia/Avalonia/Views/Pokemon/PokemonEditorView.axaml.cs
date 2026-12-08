@@ -119,12 +119,13 @@ namespace DSPRE.Avalonia.Views.Pokemon
         {
             int species = ViewModel?.SelectedMonIndex ?? 0;
             if (species <= 0) return;
+            int volume = ViewModel.CryVolume;
 
             System.Threading.Tasks.Task.Run(() =>
             {
                 try
                 {
-                    short[] pcm = SoundArchive.RenderCry(species);
+                    short[] pcm = AudioOutput.AtVolume(SoundArchive.RenderCry(species), volume);
                     if (pcm != null && pcm.Length > 0) AudioOutput.Current.Play(pcm, AudioOutput.RenderRate);
                 }
                 catch { /* an editor should not put up a dialog because a sound would not play */ }

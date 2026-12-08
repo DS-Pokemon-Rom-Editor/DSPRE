@@ -18,7 +18,7 @@ namespace DSPRE.Avalonia.Views.Shell
             ["Map editor"] = (1000, 600), ["Event editor"] = (1000, 600), ["Vs. Seeker rematch editor"] = (720, 460),
             ["Camera editor"] = (840, 480), ["Battle scripts"] = (1100, 400), ["Screens"] = (980, 400),
             ["Pokégear phone book"] = (900, 400), ["Pokégear rematch editor"] = (700, 400), ["Text editor"] = (760, 400),
-            ["Trainer flag bulk editor"] = (660, 400), ["Battle Tower editor"] = (640, 400),
+            ["Trainer flag bulk editor"] = (660, 400), ["Battle Tower editor"] = (640, 400), ["Battle Frontier editor"] = (640, 400),
         };
 
         public EditorHostWindow() { }

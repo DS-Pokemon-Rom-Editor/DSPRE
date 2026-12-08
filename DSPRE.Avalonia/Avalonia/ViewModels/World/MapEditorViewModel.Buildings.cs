@@ -57,6 +57,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 if (value < -1 || value >= _headerCells.Count || !Set(ref _selectedHeaderMap, value)) return;
                 OnPropertyChanged(nameof(CanEditModel));
                 OnPropertyChanged(nameof(FocusedMapIndex));
+                RefreshPermissionMap();
             }
         }
 

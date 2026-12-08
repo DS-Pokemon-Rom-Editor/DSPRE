@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Text"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+        xmlns:dspre="clr-namespace:DSPRE;assembly=DSPRE.Core"
         x:Class="DSPRE.Avalonia.Views.Text.ScriptCommandGuideView"
         x:DataType="vm:ScriptCommandGuideViewModel"
         Title="{Binding Title}"
@@ -39,8 +40,20 @@
         <DataGridTextColumn Header="Command"     Binding="{Binding Command}"     Width="170"/>
         <DataGridTextColumn Header="Title"       Binding="{Binding Title}"       Width="170"/>
         <DataGridTextColumn Header="Old name"    Binding="{Binding OldName}"     Width="170"/>
-        <DataGridTextColumn Header="Arguments"   Binding="{Binding Params}"      Width="170"/>
-        <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
+        <DataGridTemplateColumn Header="Arguments" SortMemberPath="Params" Width="170">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="dspre:GuideEntry">
+              <TextBlock Text="{Binding Params}" TextWrapping="Wrap" Margin="8,4" VerticalAlignment="Center"/>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Description" SortMemberPath="Description" Width="*">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="dspre:GuideEntry">
+              <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="8,4" VerticalAlignment="Center"/>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
       </DataGrid.Columns>
     </DataGrid>
   </DockPanel>

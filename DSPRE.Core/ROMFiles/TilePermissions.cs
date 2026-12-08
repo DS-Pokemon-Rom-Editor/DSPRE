@@ -372,6 +372,28 @@ namespace DSPRE.ROMFiles
             return sound < FootstepNames.Length ? $"{open} with {FootstepNames[sound]} footsteps" : $"{open} with footstep sound {sound} (unused)";
         }
 
+        public static int SoundOf(byte collision) => collision & FootstepMask;
+
+        public static string FootstepName(int sound) =>
+            sound == 0 ? "Normal" : sound < FootstepNames.Length ? char.ToUpperInvariant(FootstepNames[sound][0]) + FootstepNames[sound].Substring(1) : $"Sound {sound}";
+
+        public static int FootstepCount => FootstepNames.Length;
+
+        public static byte WithCollision(byte old, bool? blocked, int sound)
+        {
+            int v = old;
+            if (blocked == true) v |= BlockedBit;
+            else if (blocked == false) v &= FootstepMask;
+            if (sound >= 0) v = (v & BlockedBit) | (sound & FootstepMask);
+            return (byte)v;
+        }
+
+        private static readonly byte[] OwnStepBehaviours = { 0x02, 0x03, 0x16, 0x17, 0x1D };
+
+        /// <summary>HGSS tiles that play their own sound instead of a footstep.</summary>
+        public static bool PlaysOwnStep(byte behaviour, GameFamilies family) =>
+            HasFootsteps(family) && Array.IndexOf(OwnStepBehaviours, behaviour) >= 0;
+
         public static string CollisionLabel(byte value, GameFamilies family)
         {
             string name = CollisionName(value, family);
@@ -403,11 +425,12 @@ namespace DSPRE.ROMFiles
         /// Normalized RGB for a tile. Behaviours take their meaning's colour at its Platinum value, so a meaning looks
         /// the same in every game; unknown values get a colour from their own number.
         /// </summary>
-        public static (float r, float g, float b) Colour(byte value, bool isCollision, GameFamilies family)
+        public static (float r, float g, float b) Colour(byte value, bool isCollision, GameFamilies family, bool footsteps = false)
         {
             if (isCollision)
             {
                 int sound = HasFootsteps(family) ? value & FootstepMask : 0;
+                if (footsteps && sound == 0) return IsBlocked(value) ? (70 / 255f, 70 / 255f, 76 / 255f) : (130 / 255f, 130 / 255f, 138 / 255f);
                 if (value == 0x00) return (60 / 255f, 160 / 255f, 70 / 255f);
                 if (value == BlockedBit) return (180 / 255f, 60 / 255f, 60 / 255f);
                 // Each sound gets its own hue; blocked keeps the hue but goes dark.

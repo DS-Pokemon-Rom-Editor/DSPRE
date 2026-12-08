@@ -260,6 +260,10 @@ namespace DSPRE.ROMFiles
                         _trp.ChooseItems = (flags & 2) != 0;
                         _trp.PartyCount = (byte)((flags & 28) >> 2);
                     }
+                    else
+                    {
+                        FixItemsFlag(partyData.Length - partyData.Position);
+                    }
 
                     bool hasBallSeals = RomInfo.GameFamily == RomInfo.GameFamilies.HGSS || RomInfo.GameFamily == RomInfo.GameFamilies.Plat;
                     int recordSize = RecordSize();
@@ -404,6 +408,17 @@ namespace DSPRE.ROMFiles
             }
             return newData.ToArray();
         }
+        // WinForms DSPRE up to 2.3.4.3 kept writing held items after Items was unticked.
+        private void FixItemsFlag(long length)
+        {
+            if (_trp == null || _trp.PartyCount == 0 || RomInfo.IsHGE) return;
+            bool Fits(int size) => length == _trp.PartyCount * size || length == (_trp.PartyCount * size + 3) / 4 * 4;
+            int itemSize = _trp.ChooseItems ? -sizeof(ushort) : sizeof(ushort);
+            if (Fits(RecordSize()) || !Fits(RecordSize() + itemSize)) return;
+            _trp.ChooseItems = !_trp.ChooseItems;
+            AppLogger.Warn($"Trainer {_trp.TrainerID}: its party only fits with held items {(_trp.ChooseItems ? "on" : "off")}, so it was read that way. Save the trainer to fix the file.");
+        }
+
         private int RecordSize()
         {
             bool hasBallSeals = RomInfo.GameFamily == RomInfo.GameFamilies.HGSS || RomInfo.GameFamily == RomInfo.GameFamilies.Plat;

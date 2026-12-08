@@ -136,13 +136,7 @@ namespace DSPRE.Avalonia.Views.Controls
 
             NsbmdRenderModel scene = MatrixSceneBuilder.Build(matrix, header.AreaDataID, RomInfo.GameFamily, areaForMap: null, includeCells: cells);
             if (scene == null) return (null, "No maps to show.", null);
-            // HGSS interior areas take their buildings from the interior set, and so their animations too.
-            bool indoor = false;
-            try { indoor = RomInfo.GameFamily == RomInfo.GameFamilies.HGSS && new AreaData(header.AreaDataID).AreaType == AreaData.TYPE_INDOOR; } catch (Exception caught) when (AppLogger.Noted("CameraPreview.BuildScene", caught)) { }   // without the area data the area is treated as outdoors
-            SceneBuildingAnimator buildings = null;
-            try { buildings = new SceneBuildingAnimator(scene, indoor, FieldTimeOfDay.Now); }
-            catch (Exception ex) { AppLogger.Warn("Building animations for the field view: " + ex.Message); }
-            return (scene, null, buildings);
+            return (scene, null, SceneBuildingAnimator.ForArea(scene, header.AreaDataID, "field view"));
         }
 
         // The focus tile's ground in the scene's own space, placed the way the event editor places a marker.

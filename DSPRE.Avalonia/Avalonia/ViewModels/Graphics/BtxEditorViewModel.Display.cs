@@ -88,30 +88,36 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             }
         }
 
-        private string _copyText = "";
-        public string CopySettingsText { get => _copyText; set => Set(ref _copyText, value ?? ""); }
-
-        public string CopySettingsFrom
+        private int _copySource = -1;
+        public int CopySourceIndex
         {
-            get => null;
-            set
-            {
-                int i = value == null ? -1 : OwEntries.IndexOf(value);
-                if (i < 0 || !HasHgssDisplay) return;
-                SetProperties(PropertiesOf(_owKeys[i]));
-                CopySettingsText = "";
-            }
+            get => _copySource;
+            set { Set(ref _copySource, value); OnPropertyChanged(nameof(CanCopySettings)); OnPropertyChanged(nameof(CopySettingsTip)); }
+        }
+
+        public bool CanCopySettings => HasHgssDisplay && _copySource >= 0 && _copySource < _owKeys.Count;
+        public string CopySettingsTip => CanCopySettings ? "Copies all three settings" : "Pick an overworld first";
+
+        public void CopySettings()
+        {
+            if (!CanCopySettings) return;
+            SetProperties(PropertiesOf(_owKeys[_copySource]));
+            CopySourceIndex = -1;
         }
 
         private void SetProperties(int effects, int behaviour, int drawing) =>
             SetProperties(HgssOverworldDisplay.Pack(effects, behaviour, drawing));
 
+        private void StageProperties(uint key, int properties)
+        {
+            if (properties == RomInfo.OverworldTable[key].properties) _pendingProperties.Remove(key);
+            else _pendingProperties[key] = properties;
+        }
+
         private void SetProperties(int properties)
         {
             if (!HasHgssDisplay || properties == SelectedProperties) return;
-            uint key = SelectedKey;
-            if (properties == RomInfo.OverworldTable[key].properties) _pendingProperties.Remove(key);
-            else _pendingProperties[key] = properties;
+            StageProperties(SelectedKey, properties);
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
             Edited();
@@ -137,7 +143,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 foreach (int d in all.Where(d => !_pairs.Contains((behaviour, d)))) DrawingChoices.Add(new DrawingChoice(d, DrawingName(d)));
             }
             foreach (string name in new[] { nameof(HasHgssDisplay), nameof(EffectsIndex), nameof(BehaviourIndex), nameof(SelectedDrawing),
-                         nameof(EffectsDetail), nameof(DrawingWarning), nameof(CopySettingsFrom) })
+                         nameof(EffectsDetail), nameof(DrawingWarning), nameof(CanCopySettings), nameof(CopySettingsTip) })
                 OnPropertyChanged(name);
         }
 

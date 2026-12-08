@@ -66,12 +66,14 @@ namespace DSPRE.Avalonia
                 S("name:FilterBox", "Filter and select", "Narrow the list by name, then select or set them all."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
-            Add("BattleTowerEditorView", "Battle Tower editor",
-                S("tab:Trainers>list", "Tower trainers", "The Battle Tower's trainers."),
-                S("tab:Trainers>name:TowerTrainerPanel", "Trainer", "Their class, name and three lines."),
+            Add("BattleTowerEditorView", () => EditorAvailability.FrontierEditorName,
+                S("tab:Trainers>list", "Trainers", "The trainers the battle facilities draw from."),
+                S("tab:Trainers>name:TowerTrainerPanel", "Trainer", "Their class, overworld, name and three lines."),
                 S("tab:Trainers>name:SetIdList", "Team", "The sets this trainer picks a team from."),
                 S("tab:Pokémon sets>list", "Pokémon sets", "The shared pool of tower Pokémon."),
                 S("tab:Pokémon sets>name:SetPanel", "Set", "The Pokémon's species, moves, item and stats. Ctrl+click edits them."),
+                S("tab:Battle Hall sets", "Battle Hall sets", "Sets only the Battle Hall uses."),
+                S("tab:Class overworlds", "Class overworlds", "The overworld drawn for each trainer class."),
                 S("toolbar", "Files", "Export or import the open tab, or show where it is kept."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
         }

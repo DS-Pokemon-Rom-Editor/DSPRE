@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
         xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Tools"
-        xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:viewcontrols="clr-namespace:DSPRE.Avalonia.Views.Controls"
         x:Class="DSPRE.Avalonia.Views.Tools.BattleTestsView"
         x:DataType="vm:BattleTestsViewModel"
         Title="Battle tests"
@@ -57,7 +57,7 @@
           <DockPanel>
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding ProblemText}" IsVisible="{Binding ProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        Foreground="{DynamicResource Editor.Warn}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-            <ae:TextEditor x:Name="Code" ShowLineNumbers="True" WordWrap="False"
+            <viewcontrols:CodeEditor x:Name="Code" ShowLineNumbers="True" WordWrap="False"
                            FontFamily="{StaticResource CodeFont}" FontSize="13"
                            BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"/>
           </DockPanel>

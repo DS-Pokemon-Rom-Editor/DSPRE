@@ -136,8 +136,8 @@
         <MenuItem Header="Generate trainer usage CSV…" Click="TrainerUsageCsv_Click" IsEnabled="{Binding CanUseDataExports}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Which Pokémon each trainer class uses, with counts'}"/>
         <Separator/>
-        <MenuItem Header="Battle Tower editor" Click="BattleTowerEditor_Click" IsEnabled="{Binding CanUseBattleTowerEditor}"
-                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Battle Tower trainer roster + the shared pool of rental Pokémon sets'}"/>
+        <MenuItem Header="{Binding FrontierEditorName}" Click="BattleTowerEditor_Click" IsEnabled="{Binding CanUseBattleTowerEditor}"
+                  ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Trainers, Pokémon sets and overworlds'}"/>
       </MenuItem>
 
       <MenuItem Header="_Items" x:Name="ItemsMenu" IsEnabled="{Binding IsRomLoaded}">
@@ -261,6 +261,7 @@
         <Separator/>
         <MenuItem Header="Address helper"  Click="AddressHelper_Click" IsEnabled="{Binding IsRomLoaded}"/>
         <MenuItem Header="Research helper" Click="ResearchHelper_Click" IsEnabled="{Binding IsRomLoaded}"/>
+        <MenuItem Header="Tile types used by maps" Click="UsedTileTypes_Click" IsEnabled="{Binding IsRomLoaded}"/>
         <Separator/>
         <MenuItem Header="Export docs…" Click="ExportDocs_Click" IsEnabled="{Binding CanUseDataExports}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Export Pokémon/learnset/evolution/trainer/move/TM/egg-move/header/encounter data as CSV, TXT and JSON'}"/>

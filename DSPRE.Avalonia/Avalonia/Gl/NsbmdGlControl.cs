@@ -599,6 +599,7 @@ namespace DSPRE.Avalonia.Gl
         /// <summary>Orbit (rotate) the camera from a mouse drag, in raw screen-pixel deltas.</summary>
         public void OrbitByDrag(float screenDx, float screenDy)
         {
+            if (_orthographic) return;
             DspreSettings c = Cam;
             float spd = (c?.CamOrbitSpeed ?? 1f) * 0.5f;
             Yaw   += screenDx * spd * ((c?.CamInvertOrbitX ?? false) ? -1f : 1f);
@@ -628,6 +629,13 @@ namespace DSPRE.Avalonia.Gl
             _yaw = yaw;
             _pitch = Math.Max(-89f, Math.Min(89f, pitch));
             RequestNextFrameRendering();
+        }
+
+        public void ResetCamera()
+        {
+            if (_orthographic) SetOrientation(0f, 90f);
+            else SetOrientation(30f, 20f);
+            ResetView();
         }
 
         public string LastError => _error;
@@ -746,9 +754,11 @@ namespace DSPRE.Avalonia.Gl
             public int Width, Height;
 
             public float RollDegrees;
+            /// <summary>Keeps the bottom centre at (Cx, Cy - HalfH, Cz).</summary>
+            public bool StandsOnFoot;
         }
 
-        private struct GpuSprite { public int Tex; public float Cx, Cy, Cz, HalfW, HalfH, Roll; }
+        private struct GpuSprite { public int Tex; public float Cx, Cy, Cz, HalfW, HalfH, Roll; public bool Foot; }
 
         /// <summary>Sets the textured billboard sprites (or null to clear).</summary>
         private bool _spritesSeeThrough = true;
@@ -1006,7 +1016,7 @@ namespace DSPRE.Avalonia.Gl
                         _f.TexParameteri(GlFunctions.GL_TEXTURE_2D, GlFunctions.GL_TEXTURE_WRAP_T, GlFunctions.GL_CLAMP_TO_EDGE);
                         _spriteTexCache[s.Rgba] = id;
                     }
-                    _gpuSprites.Add(new GpuSprite { Tex = id, Cx = s.Cx, Cy = s.Cy, Cz = s.Cz, HalfW = s.HalfW, HalfH = s.HalfH, Roll = s.RollDegrees });
+                    _gpuSprites.Add(new GpuSprite { Tex = id, Cx = s.Cx, Cy = s.Cy, Cz = s.Cz, HalfW = s.HalfW, HalfH = s.HalfH, Roll = s.RollDegrees, Foot = s.StandsOnFoot });
                 }
             _spritesDirty = false;
         }
@@ -1672,6 +1682,7 @@ namespace DSPRE.Avalonia.Gl
                 float ax = nrx * s.HalfW, ay = nry * s.HalfW, az = nrz * s.HalfW;
                 float bx = nux * (s.HalfH * 2f), by = nuy * (s.HalfH * 2f), bz = nuz * (s.HalfH * 2f);
                 float footX = s.Cx - bx * 0.5f, footY = s.Cy - by * 0.5f, footZ = s.Cz - bz * 0.5f;
+                if (s.Foot) { footX = s.Cx; footY = s.Cy - s.HalfH; footZ = s.Cz; }
                 float blx = footX - ax, bly = footY - ay, blz = footZ - az;
                 float brx = footX + ax, bry = footY + ay, brz = footZ + az;
                 float trx = footX + ax + bx, try_ = footY + ay + by, trz = footZ + az + bz;
