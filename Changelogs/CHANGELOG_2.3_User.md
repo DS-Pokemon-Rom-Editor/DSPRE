@@ -4,6 +4,15 @@
 
 ---
 
+## 2.3.5
+- HeartGold and SoulSilver: the Map Editor's collision painter now lists all 16 footstep sounds
+  (sand, twigs, metal, wooden planks and more), each as walkable or blocked.
+- Blocked tiles that also have a footstep sound now show as blocked instead of walkable.
+- Diamond, Pearl and Platinum: the collision painter now only offers Walkable and Blocked, since
+  these games ignore the other values.
+
+---
+
 ## 2.3.4.7
 - Fixed the Trainer Message Editor leaving old data behind on save, which could make deleted
   messages linger or show up on the wrong trainer.
