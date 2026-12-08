@@ -650,19 +650,36 @@ namespace DSPRE.Resources {
                 ["IPGJ"] = GameVersions.SoulSilver
             };
 
-            public static Dictionary<byte, string> MapCollisionPainters = new Dictionary<byte, string>() {
-                [0x00] = "[00] Walkable",
-                [0x01] = "[01] Snow",
-                [0x02] = "[02] Leaves",
-                [0x03] = "[03] Branches",
-                [0x04] = "[04] Grass",
-                [0x05] = "[05] Sand (Safari Zone)",
-                [0x06] = "[06] Glass, Ice & Stairs",
-                [0x07] = "[07] Metal",
-                [0x0A] = "[0A] Cavern floor",
-                [0x0D] = "[0D] Wood",
-                [0x80] = "[80] Blocked"
+            public const byte CollisionBlockedFlag = 0x80;
+
+            // HGSS reads the low 7 bits as an index into a 16-entry footstep sound table
+            // (pokeheartgold _020FCB98, read by sub_0205CD70); values >= 0x10 trip an assert.
+            // DP/Pt only ever read bit 7. Names match the Avalonia port's TilePermissions.
+            private static readonly string[] FootstepNames = {
+                null, "running", "leaves", "twigs", "soft grass", "sand", "hard floor", "metal",
+                "tall plants", "straw", "rocky cave", "hollow floor", "splashing", "wooden planks",
+                "spare 1 (unused)", "spare 2 (unused)",
             };
+
+            // Retail HGSS maps also block tiles that carry a sound (81-8A), so both halves are offered.
+            public static Dictionary<byte, string> MapCollisionPainters = BuildFootstepPainters();
+            public static Dictionary<byte, string> MapCollisionPaintersDPPt = new Dictionary<byte, string>() {
+                [0x00] = "[00] Walkable",
+                [CollisionBlockedFlag] = "[80] Blocked"
+            };
+
+            private static Dictionary<byte, string> BuildFootstepPainters() {
+                Dictionary<byte, string> painters = new Dictionary<byte, string>();
+                foreach (byte blocked in new byte[] { 0x00, CollisionBlockedFlag }) {
+                    string open = blocked == 0 ? "Walkable" : "Blocked";
+                    for (int sound = 0; sound < FootstepNames.Length; sound++) {
+                        byte value = (byte)(blocked | sound);
+                        string name = sound == 0 ? open : $"{open} with {FootstepNames[sound]} footsteps";
+                        painters[value] = $"[{value:X2}] {name}";
+                    }
+                }
+                return painters;
+            }
             public static Dictionary<byte, string> MapCollisionTypePainters = new Dictionary<byte, string>() {
                 [0x00] = "[00] None",
                 [0x02] = "[02] Tall Grass (Wild)",

@@ -67,6 +67,7 @@ namespace DSPRE.Editors
         public SolidBrush textBrush;
         public byte paintByte;
         StringFormat sf;
+        private readonly ToolTip collisionPainterToolTip = new ToolTip();
         public Rectangle mainCell;
         public Rectangle smallCell;
         public Rectangle painterBox = new Rectangle(0, 0, 100, 100);
@@ -286,10 +287,15 @@ namespace DSPRE.Editors
             _parent.toolStripProgressBar.Value++;
 
             collisionPainterComboBox.Items.Clear();
-            foreach (string s in PokeDatabase.System.MapCollisionPainters.Values)
+            foreach (string s in CollisionPainters.Values)
             {
                 collisionPainterComboBox.Items.Add(s);
             }
+            bool footsteps = RomInfo.gameFamily == GameFamilies.HGSS;
+            collisionGroupBox.Text = footsteps ? "Collision && Footstep Painter" : "Collision Painter";
+            collisionPainterToolTip.SetToolTip(collisionPainterComboBox, footsteps
+                ? "Low 7 bits (00-0F): footstep sound played when stepping onto the tile.\n+80: blocks movement. A blocked tile keeps its sound."
+                : null);
 
             collisionTypePainterComboBox.Items.Clear();
             foreach (string s in PokeDatabase.System.MapCollisionTypePainters.Values)
@@ -302,7 +308,7 @@ namespace DSPRE.Editors
             /* Set controls' initial values */
             selectCollisionPanel.BackColor = Color.MidnightBlue;
             collisionTypePainterComboBox.SelectedIndex = 0;
-            collisionPainterComboBox.SelectedIndex = 1;
+            collisionPainterComboBox.SelectedItem = CollisionPainters[PokeDatabase.System.CollisionBlockedFlag];
 
             _parent.toolStripProgressBar.Value = 0;
             _parent.toolStripProgressBar.Visible = false;
@@ -1517,55 +1523,53 @@ namespace DSPRE.Editors
                 typePainterUpDown_ValueChanged(null, null);
             }
         }
+        private static Dictionary<byte, string> CollisionPainters => RomInfo.gameFamily == GameFamilies.HGSS
+            ? PokeDatabase.System.MapCollisionPainters
+            : PokeDatabase.System.MapCollisionPaintersDPPt;
+
+        private static readonly Dictionary<byte, Color> CollisionPainterColors = new Dictionary<byte, Color>()
+        {
+            [0x01] = Color.Lavender,     // Running
+            [0x02] = Color.ForestGreen,  // Leaves
+            [0x03] = Color.BurlyWood,    // Twigs
+            [0x04] = Color.LimeGreen,    // Soft grass
+            [0x05] = Color.SandyBrown,   // Sand
+            [0x06] = Color.PowderBlue,   // Hard floor
+            [0x07] = Color.Silver,       // Metal
+            [0x08] = Color.Plum,         // Tall plants
+            [0x09] = Color.Khaki,        // Straw
+            [0x0A] = Color.DimGray,      // Rocky cave
+            [0x0B] = Color.SteelBlue,    // Hollow floor
+            [0x0C] = Color.Orchid,       // Splashing
+            [0x0D] = Color.SaddleBrown,  // Wooden planks
+            [0x0E] = Color.DarkOrange,   // Spare 1
+            [0x0F] = Color.Gold,         // Spare 2
+            [PokeDatabase.System.CollisionBlockedFlag] = Color.Red,
+        };
+
         private void PrepareCollisionPainterGraphics(byte collisionValue)
         {
-            switch (collisionValue)
+            // Blocked HGSS tiles can also carry a footstep sound (81-8F); walkability matters more on this grid.
+            if ((collisionValue & PokeDatabase.System.CollisionBlockedFlag) != 0)
             {
-                case 0x01: // Snow
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.Lavender));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.Lavender));
-                    break;
-                case 0x02: // Leaves
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.ForestGreen));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.ForestGreen));
-                    break;
-                case 0x03: // Branches
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.BurlyWood));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.BurlyWood));
-                    break;
-                case 0x04: // Grass
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.LimeGreen));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.LimeGreen));
-                    break;
-                case 0x05: // Sand (Safari Zone)
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.Beige));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.Beige));
-                    break;
-                case 0x06: // Glass, Ice and Stairs
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.PowderBlue));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.PowderBlue));
-                    break;
-                case 0x07: // Metal
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.Silver));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.Silver));
-                    break;
-                case 0x0A: // Stone
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.DimGray));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.DimGray));
-                    break;
-                case 0x0D: // Wood
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.SaddleBrown));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.SaddleBrown));
-                    break;
-                case 0x80:
-                    paintPen = new Pen(Color.FromArgb(Transparency, Color.Red));
-                    paintBrush = new SolidBrush(Color.FromArgb(Transparency, Color.Red));
-                    break;
-                default: // 0x00 - Walkeable               
-                    paintPen = new Pen(Color.FromArgb(32, Color.White));
-                    paintBrush = new SolidBrush(Color.FromArgb(32, Color.White));
-                    break;
+                collisionValue = PokeDatabase.System.CollisionBlockedFlag;
             }
+
+            Color color;
+            int alpha = Transparency;
+            if (collisionValue == 0x00)
+            {
+                color = Color.White;
+                alpha = 32;
+            }
+            else if (!CollisionPainterColors.TryGetValue(collisionValue, out color))
+            {
+                // Outside the HGSS footstep table; the game asserts on these.
+                color = Color.Magenta;
+            }
+
+            paintPen = new Pen(Color.FromArgb(alpha, color));
+            paintBrush = new SolidBrush(Color.FromArgb(alpha, color));
         }
 
         private void PrepareTypePainterGraphics(byte typeValue)
@@ -1981,7 +1985,7 @@ namespace DSPRE.Editors
                 g.DrawString(typeValue.ToString("X2"), new Font("Microsoft Sans Serif", 24), textBrush, painterBox, sf);
             }
 
-            if (PokeDatabase.System.MapCollisionPainters.TryGetValue(typeValue, out string dictResult))
+            if (CollisionPainters.TryGetValue(typeValue, out string dictResult))
             {
                 collisionPainterComboBox.SelectedItem = dictResult;
             }
