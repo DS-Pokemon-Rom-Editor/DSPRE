@@ -187,17 +187,31 @@ namespace DSPRE.ROMFiles
             }
         }
 
+        // Most bytes the game loads; its buffer holds 256.
+        public const int MaxFileSize = 0xFF;
+
         /// <summary>Why the game cannot run this level script as it stands, or null.</summary>
-        public string Problem()
+        public string Problem(bool word_alignment_padding = false)
         {
             int n = 0;
+            HashSet<int> types = new HashSet<int>();
+            HashSet<(int, int)> pairs = new HashSet<(int, int)>();
             foreach (LevelScriptTrigger t in BufferSet)
             {
                 n++;
-                if (t is VariableValueTrigger v && v.Problem() is string why)
-                    return $"Trigger {n} {why}.";
+                if (t is VariableValueTrigger v)
+                {
+                    if (v.Problem() is string why) return $"Trigger {n} {why}.";
+                    if (!pairs.Add((v.VariableToWatch, v.ExpectedValue)))
+                        return $"Trigger {n} checks the same variable and value as an earlier one, so it never runs.";
+                }
+                else if (!types.Add(t.TriggerType))
+                {
+                    return $"Trigger {n} never runs: the game only runs the first trigger of each kind.";
+                }
             }
-            return null;
+            int size = ToBytes(word_alignment_padding).Length;
+            return size > MaxFileSize ? $"The level script is {size} bytes. The game can't load more than {MaxFileSize}." : null;
         }
 
         /// <summary>Writes script file <paramref name="id"/> and keeps its Rotom source in step.</summary>
@@ -221,7 +235,7 @@ namespace DSPRE.ROMFiles
         }
 
         /// <summary>
-        /// The file as the game reads it: one entry per screen trigger, the variable table's entry where it was read
+        /// The file's bytes: one entry per screen trigger, the variable table's entry where it was read
         /// (first in a new file), a 0 byte, then the table ended by a 0 word. Unchanged triggers give the bytes read.
         /// </summary>
         public byte[] ToBytes(bool word_alignment_padding = false)
