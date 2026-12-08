@@ -213,7 +213,8 @@ namespace DSPRE.Avalonia.Controls
                 _lastCommittedItem = item;
                 _editingText = false;
 
-                int index = FindItemIndex(item);
+                // Names can repeat; keep the picked row over the first match
+                int index = Equals(GetItemAt(SelectedIndex), item) ? SelectedIndex : FindItemIndex(item);
                 if (index >= 0 && index != SelectedIndex)
                 {
                     SetCurrentValue(SelectedIndexProperty, index);
