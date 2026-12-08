@@ -12,6 +12,9 @@ namespace DSPRE
     /// </summary>
     public static class EditorAvailability
     {
+        // Diamond and Pearl have only the Tower; the other facilities share its trainers.
+        public static string FrontierEditorName => RomInfo.GameFamily == RomInfo.GameFamilies.DP ? "Battle Tower editor" : "Battle Frontier editor";
+
         /// <summary>What an hg-engine ROM does to an editor.</summary>
         public enum HgEngine
         {
@@ -28,6 +31,7 @@ namespace DSPRE
         private sealed class Rule
         {
             public string Title;
+            public Func<string> GameTitle;
             public HgEngine Hge;
             public bool NeedsRom = true;
             public Func<string> Unsupported;
@@ -116,7 +120,7 @@ namespace DSPRE
             },
             ["BattleTowerEditorView"] = new Rule
             {
-                Title = "The Battle Tower editor", Hge = HgEngine.NeedsLink,
+                GameTitle = () => "The " + FrontierEditorName, Hge = HgEngine.NeedsLink,
                 Unsupported = Unless(() => BattleTowerTrainerFile.IsAvailable() && BattleTowerPokemonSetFile.IsAvailable(), "Battle Tower data wasn't found for this game."),
             },
             ["CameraEditorView"] = new Rule { Title = "The Camera editor", Hge = HgEngine.NeedsLink },
@@ -235,7 +239,7 @@ namespace DSPRE
             if ((rule?.NeedsRom ?? true) && !RomOpen) return NoRom;
             if (rule == null) return null;
 
-            string title = rule.Title;
+            string title = TitleOf(rule);
             switch (rule.Hge)
             {
                 case HgEngine.NeedsLink when IsHGE && !HgEngineProject.IsActive:
@@ -255,8 +259,13 @@ namespace DSPRE
         }
 
         /// <summary>The editor's name for a message title, or its key when no rule names it.</summary>
-        public static string TitleOf(string editor) =>
-            !Rules.TryGetValue(editor, out Rule rule) ? editor
-            : rule.Title.StartsWith("The ", StringComparison.Ordinal) ? rule.Title.Substring(4) : rule.Title;
+        public static string TitleOf(string editor)
+        {
+            if (!Rules.TryGetValue(editor, out Rule rule)) return editor;
+            string title = TitleOf(rule);
+            return title.StartsWith("The ", StringComparison.Ordinal) ? title.Substring(4) : title;
+        }
+
+        private static string TitleOf(Rule rule) => rule.GameTitle?.Invoke() ?? rule.Title;
     }
 }

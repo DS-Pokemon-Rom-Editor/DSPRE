@@ -74,17 +74,22 @@ namespace DSPRE.ROMFiles
 
         public BattleTowerPokemonSetFile() { }
 
-        public BattleTowerPokemonSetFile(bool load)
+        private readonly RomInfo.DirNames _archive = RomInfo.DirNames.BattleTowerPokemon;
+
+        public BattleTowerPokemonSetFile(bool load, RomInfo.DirNames archive = RomInfo.DirNames.BattleTowerPokemon)
         {
+            _archive = archive;
             if (load)
             {
                 LoadFromNarc();
             }
         }
 
+        private string Folder => RomInfo.GameDirs.TryGetValue(_archive, out (string packedDir, string unpackedDir) dirs) ? dirs.unpackedDir : null;
+
         private void LoadFromNarc()
         {
-            string narcDir = Filesystem.BattleTowerPokemon;
+            string narcDir = Folder;
             if (string.IsNullOrEmpty(narcDir) || !Directory.Exists(narcDir))
             {
                 return;
@@ -137,9 +142,9 @@ namespace DSPRE.ROMFiles
         {
             try
             {
-                string narcDir = Filesystem.BattleTowerPokemon;
+                string narcDir = Folder;
                 if (string.IsNullOrEmpty(narcDir) || !Directory.Exists(narcDir))
-                    return "The Battle Tower Pokémon set folder wasn't found.";
+                    return "The Pokémon set folder wasn't found.";
 
                 for (int i = 0; i < Sets.Count; i++)
                 {
@@ -147,7 +152,7 @@ namespace DSPRE.ROMFiles
                     using (BinaryWriter bw = new BinaryWriter(ms))
                     {
                         Sets[i].Write(bw);
-                        ArchiveMembers.Put(RomInfo.DirNames.BattleTowerPokemon, i, ms.ToArray());
+                        ArchiveMembers.Put(_archive, i, ms.ToArray());
                     }
                 }
                 return null;

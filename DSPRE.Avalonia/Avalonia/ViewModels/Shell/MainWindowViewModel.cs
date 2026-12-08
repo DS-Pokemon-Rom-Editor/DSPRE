@@ -121,6 +121,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         public bool CanUsePokegearPhoneBook => Gates.CanOpen("PokegearPhoneBookView");
         public bool CanUseTrainerFlagBulkEditor => Gates.CanOpen("TrainerFlagBulkEditorView");
         public bool CanUseBattleTowerEditor => Gates.CanOpen("BattleTowerEditorView");
+        public string FrontierEditorName => EditorAvailability.FrontierEditorName;
         public bool CanUseStarterEditor => Gates.CanOpen("StarterEditorView");
         public bool CanUseDungeonCutinEditor => Gates.CanOpen("DungeonCutinEditorView");
         public bool CanUseTitleScreenEditor => Gates.CanOpen("TitleScreenEditorView");
@@ -285,7 +286,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             OnPropertyChanged(nameof(CanUsePokegearRematchEditor));
             OnPropertyChanged(nameof(CanUsePokegearPhoneBook));
             OnPropertyChanged(nameof(CanUseTrainerFlagBulkEditor));
-            OnPropertyChanged(nameof(CanUseBattleTowerEditor));
+            OnPropertyChanged(nameof(CanUseBattleTowerEditor)); OnPropertyChanged(nameof(FrontierEditorName));
             OnPropertyChanged(nameof(CanUseStarterEditor));
             OnPropertyChanged(nameof(CanUseDungeonCutinEditor));
             OnPropertyChanged(nameof(CanUseTitleScreenEditor));
@@ -396,7 +397,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             OnPropertyChanged(nameof(CanUseVsSeekerRematchEditor));
             OnPropertyChanged(nameof(CanUsePokegearRematchEditor));
             OnPropertyChanged(nameof(CanUsePokegearPhoneBook));
-            OnPropertyChanged(nameof(CanUseBattleTowerEditor));
+            OnPropertyChanged(nameof(CanUseBattleTowerEditor)); OnPropertyChanged(nameof(FrontierEditorName));
             OnPropertyChanged(nameof(CanUseStarterEditor));
             OnPropertyChanged(nameof(CanUseDungeonCutinEditor));
             OnPropertyChanged(nameof(CanUseTitleScreenEditor));

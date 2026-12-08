@@ -24,7 +24,7 @@ namespace DSPRE.Avalonia
     /// <summary>First-open tours, keyed by the editor's view class.</summary>
     public static partial class EditorTours
     {
-        private sealed record Tour(string Name, TourStep[] Steps);
+        private sealed record Tour(Func<string> Name, TourStep[] Steps);
         private static readonly Dictionary<string, Tour> All = new();
 
         static EditorTours()
@@ -47,7 +47,9 @@ namespace DSPRE.Avalonia
         static partial void RegisterTools();
 
         /// <param name="key">The editor's view class name.</param>
-        private static void Add(string key, string name, params TourStep[] steps) => All[key] = new Tour(name, steps);
+        private static void Add(string key, string name, params TourStep[] steps) => All[key] = new Tour(() => name, steps);
+
+        private static void Add(string key, Func<string> name, params TourStep[] steps) => All[key] = new Tour(name, steps);
 
         private static TourStep S(string target, string title, string body) => new(target, title, body);
 
@@ -229,7 +231,7 @@ namespace DSPRE.Avalonia
             buttons.Children.Add(later);
             buttons.Children.Add(show);
             StackPanel stack = new StackPanel { Spacing = 8 };
-            stack.Children.Add(new TextBlock { Text = "Take the " + All[key].Name + " tour?", FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            stack.Children.Add(new TextBlock { Text = "Take the " + All[key].Name() + " tour?", FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
             stack.Children.Add(new TextBlock { Text = "A short tour shows what each part does. " + (HasButton.Contains(root) ? "F1 or ? shows it again later." : "F1 shows it again later."), TextWrapping = TextWrapping.Wrap, Opacity = 0.9 });
             stack.Children.Add(buttons);
             Border card = new Border

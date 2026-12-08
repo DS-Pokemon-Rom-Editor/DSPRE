@@ -28,7 +28,7 @@ namespace DSPRE.Avalonia.Views.Trainers
             if (await DialogHelper.ConfirmDiscardAsync(this)) VM?.DiscardChanges();
         }
 
-        private bool SetsTabActive => VM?.ActiveTabIndex == 1;
+        private bool SetsTabActive => VM?.ActiveTabIndex is 1 or 2;
 
         private async void Export_Click(object sender, RoutedEventArgs e)
         {
@@ -37,9 +37,9 @@ namespace DSPRE.Avalonia.Views.Trainers
             bool sets = SetsTabActive;
             IStorageFile file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = sets ? "Export Battle Tower Pokémon sets" : "Export Battle Tower trainers",
+                Title = sets ? "Export Pokémon sets" : "Export trainers",
                 DefaultExtension = "bin",
-                SuggestedFileName = sets ? "battle_tower_sets.bin" : "battle_tower_trainers.bin",
+                SuggestedFileName = sets ? (VM.ActiveTabIndex == 2 ? "battle_hall_sets.bin" : "battle_tower_sets.bin") : "battle_tower_trainers.bin",
                 FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType("Binary file") { Patterns = new[] { "*.bin" } } }
             });
             string path = file?.TryGetLocalPath();
@@ -54,7 +54,7 @@ namespace DSPRE.Avalonia.Views.Trainers
             bool sets = SetsTabActive;
             IReadOnlyList<IStorageFile> files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = sets ? "Import Battle Tower Pokémon sets" : "Import Battle Tower trainers",
+                Title = sets ? "Import Pokémon sets" : "Import trainers",
                 AllowMultiple = false,
                 FileTypeFilter = new List<FilePickerFileType> { new FilePickerFileType("Binary file") { Patterns = new[] { "*.bin" } } }
             });
@@ -71,5 +71,6 @@ namespace DSPRE.Avalonia.Views.Trainers
         private void SetIdList_DoubleTapped(object sender, TappedEventArgs e) => VM?.NavigateToSetId();
 
         private void NewSet_Click(object sender, RoutedEventArgs e) => VM?.NewSet();
+        private void GoToClassOverworld_Click(object sender, RoutedEventArgs e) => VM?.GoToClassOverworld();
     }
 }

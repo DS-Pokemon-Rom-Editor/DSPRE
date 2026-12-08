@@ -9,6 +9,77 @@
     <vm:BattleTowerEditorViewModel/>
   </Design.DataContext>
 
+  <UserControl.Resources>
+    <DataTemplate x:Key="SetsPanel" x:DataType="vm:BattleTowerEditorViewModel">
+      <Grid ColumnDefinitions="280,*" Margin="6">
+        <DockPanel Grid.Column="0" Margin="0,0,6,0">
+          <Button DockPanel.Dock="Top" Content="Add" controls:Icon.Key="addIcon" Click="NewSet_Click" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+          <ListBox ItemsSource="{Binding SetLabels}" SelectedIndex="{Binding SelectedSetIndex}"/>
+        </DockPanel>
+
+        <ScrollViewer Grid.Column="1">
+          <Grid x:Name="SetPanel" ColumnDefinitions="80,*" IsEnabled="{Binding IsSetSelected}">
+            <Border Grid.Column="0" Width="64" Height="64" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"
+                    Background="{DynamicResource Editor.PanelBg}" VerticalAlignment="Top">
+              <Image Source="{Binding SpeciesIcon}" Stretch="Uniform"/>
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="8" Margin="10,0,0,0">
+              <TextBlock Text="Species"/>
+              <controls:FusionAutoCompleteBox controls:EditorLink.To="Pokemon" ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding SetSpeciesIndex}" HorizontalAlignment="Stretch"/>
+
+              <TextBlock Text="Move 1"/>
+              <DockPanel>
+                <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move1}" Margin="0,0,6,0"/>
+                <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move1}" HorizontalAlignment="Stretch"/>
+              </DockPanel>
+              <TextBlock Text="Move 2"/>
+              <DockPanel>
+                <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move2}" Margin="0,0,6,0"/>
+                <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move2}" HorizontalAlignment="Stretch"/>
+              </DockPanel>
+              <TextBlock Text="Move 3"/>
+              <DockPanel>
+                <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move3}" Margin="0,0,6,0"/>
+                <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move3}" HorizontalAlignment="Stretch"/>
+              </DockPanel>
+              <TextBlock Text="Move 4"/>
+              <DockPanel>
+                <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move4}" Margin="0,0,6,0"/>
+                <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move4}" HorizontalAlignment="Stretch"/>
+              </DockPanel>
+
+              <TextBlock Text="Nature"/>
+              <ComboBox ItemsSource="{Binding NatureNames}" SelectedIndex="{Binding NatureIndex}" HorizontalAlignment="Stretch"/>
+
+              <TextBlock Text="Held item"/>
+              <controls:FusionAutoCompleteBox controls:EditorLink.To="Item" ItemsSource="{Binding ItemNames}" SelectedIndex="{Binding ItemIndex}" HorizontalAlignment="Stretch"/>
+
+              <StackPanel Spacing="4" IsVisible="{Binding ShowFormNames}">
+                <TextBlock Text="Form"/>
+                <ComboBox ItemsSource="{Binding FormNames}" SelectedIndex="{Binding FormIndex}" HorizontalAlignment="Left" Width="220"/>
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding ShowFormNumber}">
+                <TextBlock Text="Form"/>
+                <NumericUpDown Value="{Binding Form}" Minimum="0" Maximum="65535" HorizontalAlignment="Left" Width="140"/>
+              </StackPanel>
+
+              <TextBlock Text="Maxed EVs" FontWeight="Bold" Margin="0,8,0,0"/>
+              <WrapPanel>
+                <CheckBox Content="HP" IsChecked="{Binding EvHp}" Margin="0,0,10,4"/>
+                <CheckBox Content="Attack" IsChecked="{Binding EvAtk}" Margin="0,0,10,4"/>
+                <CheckBox Content="Defense" IsChecked="{Binding EvDef}" Margin="0,0,10,4"/>
+                <CheckBox Content="Speed" IsChecked="{Binding EvSpe}" Margin="0,0,10,4"/>
+                <CheckBox Content="Sp. Atk" IsChecked="{Binding EvSpa}" Margin="0,0,10,4"/>
+                <CheckBox Content="Sp. Def" IsChecked="{Binding EvSpd}" Margin="0,0,10,4"/>
+              </WrapPanel>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}"
             BorderThickness="0,1,0,0" Padding="8,3">
@@ -39,6 +110,14 @@
             <StackPanel x:Name="TowerTrainerPanel" Spacing="8" IsEnabled="{Binding IsTrainerSelected}">
               <TextBlock Text="Trainer class"/>
               <controls:FusionAutoCompleteBox ItemsSource="{Binding TrainerClassNames}" SelectedIndex="{Binding TrainerClassIndex}" HorizontalAlignment="Stretch"/>
+              <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasClassOverworlds}">
+                <controls:OverworldSpriteView Entry="{Binding TrainerOverworld}" Scale="2" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="{Binding TrainerOverworldText}" IsVisible="{Binding !TrainerClassHasNoRow}"/>
+                  <TextBlock Text="{Binding TrainerOverworldText}" IsVisible="{Binding TrainerClassHasNoRow}" Foreground="{DynamicResource Editor.Warn}"/>
+                  <Button Classes="link" Content="Change in Class overworlds" Click="GoToClassOverworld_Click" HorizontalAlignment="Left"/>
+                </StackPanel>
+              </StackPanel>
 
               <TextBlock Text="Name"/>
               <TextBox Text="{Binding TrainerName}"/>
@@ -65,71 +144,37 @@
       </TabItem>
 
       <TabItem Header="Pokémon sets">
-        <Grid ColumnDefinitions="280,*" Margin="6">
-          <DockPanel Grid.Column="0" Margin="0,0,6,0">
-            <Button DockPanel.Dock="Top" Content="Add" controls:Icon.Key="addIcon" Click="NewSet_Click" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
-            <ListBox ItemsSource="{Binding SetLabels}" SelectedIndex="{Binding SelectedSetIndex}"/>
-          </DockPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SetsPanel}"/>
+      </TabItem>
 
-          <ScrollViewer Grid.Column="1">
-            <Grid x:Name="SetPanel" ColumnDefinitions="80,*" IsEnabled="{Binding IsSetSelected}">
-              <Border Grid.Column="0" Width="64" Height="64" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"
-                      Background="{DynamicResource Editor.PanelBg}" VerticalAlignment="Top">
-                <Image Source="{Binding SpeciesIcon}" Stretch="Uniform"/>
-              </Border>
+      <TabItem Header="Battle Hall sets" IsVisible="{Binding HasHall}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="8,6,8,0">
+            <TextBlock Text="Keep each set's Pokémon types." Foreground="{DynamicResource Editor.Warn}" VerticalAlignment="Center"/>
+            <controls:HelpTip Text="The Hall looks up each set by its species and types, so a Pokémon of other types appears in the wrong room."/>
+          </StackPanel>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SetsPanel}"/>
+        </DockPanel>
+      </TabItem>
 
-              <StackPanel Grid.Column="1" Spacing="8" Margin="10,0,0,0">
-                <TextBlock Text="Species"/>
-                <controls:FusionAutoCompleteBox controls:EditorLink.To="Pokemon" ItemsSource="{Binding PokemonNames}" SelectedIndex="{Binding SetSpeciesIndex}" HorizontalAlignment="Stretch"/>
-
-                <TextBlock Text="Move 1"/>
-                <DockPanel>
-                  <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move1}" Margin="0,0,6,0"/>
-                  <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move1}" HorizontalAlignment="Stretch"/>
-                </DockPanel>
-                <TextBlock Text="Move 2"/>
-                <DockPanel>
-                  <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move2}" Margin="0,0,6,0"/>
-                  <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move2}" HorizontalAlignment="Stretch"/>
-                </DockPanel>
-                <TextBlock Text="Move 3"/>
-                <DockPanel>
-                  <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move3}" Margin="0,0,6,0"/>
-                  <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move3}" HorizontalAlignment="Stretch"/>
-                </DockPanel>
-                <TextBlock Text="Move 4"/>
-                <DockPanel>
-                  <controls:MoveBadges DockPanel.Dock="Left" Move="{Binding Move4}" Margin="0,0,6,0"/>
-                  <controls:FusionAutoCompleteBox controls:EditorLink.To="Move" ItemsSource="{Binding MoveNames}" SelectedIndex="{Binding Move4}" HorizontalAlignment="Stretch"/>
-                </DockPanel>
-
-                <TextBlock Text="Nature"/>
-                <ComboBox ItemsSource="{Binding NatureNames}" SelectedIndex="{Binding NatureIndex}" HorizontalAlignment="Stretch"/>
-
-                <TextBlock Text="Held item"/>
-                <controls:FusionAutoCompleteBox controls:EditorLink.To="Item" ItemsSource="{Binding ItemNames}" SelectedIndex="{Binding ItemIndex}" HorizontalAlignment="Stretch"/>
-
-                <StackPanel Spacing="4" IsVisible="{Binding ShowFormNames}">
-                  <TextBlock Text="Form"/>
-                  <ComboBox ItemsSource="{Binding FormNames}" SelectedIndex="{Binding FormIndex}" HorizontalAlignment="Left" Width="220"/>
-                </StackPanel>
-                <StackPanel Spacing="4" IsVisible="{Binding ShowFormNumber}">
-                  <TextBlock Text="Form"/>
-                  <NumericUpDown Value="{Binding Form}" Minimum="0" Maximum="65535" HorizontalAlignment="Left" Width="140"/>
-                </StackPanel>
-
-                <TextBlock Text="Maxed EVs" FontWeight="Bold" Margin="0,8,0,0"/>
-                <WrapPanel>
-                  <CheckBox Content="HP" IsChecked="{Binding EvHp}" Margin="0,0,10,4"/>
-                  <CheckBox Content="Attack" IsChecked="{Binding EvAtk}" Margin="0,0,10,4"/>
-                  <CheckBox Content="Defense" IsChecked="{Binding EvDef}" Margin="0,0,10,4"/>
-                  <CheckBox Content="Speed" IsChecked="{Binding EvSpe}" Margin="0,0,10,4"/>
-                  <CheckBox Content="Sp. Atk" IsChecked="{Binding EvSpa}" Margin="0,0,10,4"/>
-                  <CheckBox Content="Sp. Def" IsChecked="{Binding EvSpd}" Margin="0,0,10,4"/>
-                </WrapPanel>
+      <TabItem Header="Class overworlds">
+        <Grid Margin="6">
+          <TextBlock Text="{Binding ClassOverworldsNote}" Margin="10" TextWrapping="Wrap" IsVisible="{Binding !HasClassOverworlds}"/>
+          <Grid ColumnDefinitions="280,*" IsVisible="{Binding HasClassOverworlds}">
+            <ListBox Grid.Column="0" Margin="0,0,6,0" ItemsSource="{Binding ClassRowLabels}" SelectedIndex="{Binding SelectedClassRow}"/>
+            <StackPanel x:Name="ClassOverworldPanel" Grid.Column="1" Spacing="8" Margin="10,0,0,0" IsEnabled="{Binding IsClassRowSelected}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Trainer class" VerticalAlignment="Center"/>
+                <controls:HelpTip Text="{Binding ClassTableNote}"/>
               </StackPanel>
-            </Grid>
-          </ScrollViewer>
+              <controls:FusionAutoCompleteBox ItemsSource="{Binding TrainerClassNames}" SelectedIndex="{Binding RowClassIndex}" HorizontalAlignment="Stretch"/>
+              <TextBlock Text="Overworld"/>
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <NumericUpDown controls:EditorLink.To="Overworld" Value="{Binding RowOverworld}" Minimum="0" Maximum="65535" FormatString="0" Width="140" VerticalAlignment="Center"/>
+                <controls:OverworldSpriteView Entry="{Binding RowOverworldEntry}" Scale="2"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
         </Grid>
       </TabItem>
     </TabControl>

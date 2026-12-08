@@ -503,7 +503,7 @@ namespace DSPRE.Avalonia
         public static void OpenBattleTowerEditor()
         {
             if (Refused("BattleTowerEditorView")) return;
-            new EditorHostWindow("Battle Tower editor",
+            new EditorHostWindow(EditorAvailability.FrontierEditorName,
                 new BattleTowerEditorView(new BattleTowerEditorViewModel()),
                 1000, 700).ShowManaged();
         }
@@ -1779,7 +1779,7 @@ namespace DSPRE.Avalonia
             new() { Gate = "ShinyOddsView", Name = "Shiny odds", Keywords = "shiny odds rate chance", Run = OpenShinyOdds },
             new() { Name = "Special encounters editor", Keywords = "headbutt tree bug contest great marsh honey safari trophy garden daily swarm roamer", Run = () => OpenSpecialEncountersEditor() },
             new() { Gate = "BugContestEditorView", Name = "Bug Contest editor", Keywords = "bug catching contest opponents prizes sun stone national park", Run = OpenBugContestEditor },
-            new() { Name = "Battle Tower editor",   Keywords = "tower trainer set party rental", Run = OpenBattleTowerEditor },
+            new() { Name = EditorAvailability.FrontierEditorName, Keywords = "tower frontier hall trainer set party rental overworld", Run = OpenBattleTowerEditor },
             new() { Name = "Address helper",        Run = OpenAddressHelper },
             new() { Name = "Research helper",       Run = OpenResearchHelper },
             new() { Gate = "HgeRomReviewView", Name = "hg-engine ROM review",  Keywords = "hge binary icons sprites palettes archive", Run = OpenHgeRomReview },
