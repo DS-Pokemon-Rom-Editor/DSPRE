@@ -23,88 +23,36 @@ namespace DSPRE.Avalonia.Views.Tools
         private void VarSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchVariableUsage();
         private void VarClear_Click(object sender, RoutedEventArgs e)  => VM?.ClearVariableResults();
 
-        private void VariableGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is VariableUsageResult r)
-            {
-                IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
-                clip?.SetTextAsync($"{r.FileType} {r.FileID}");
-                if (VM != null) VM.StatusText = $"{r.FileType} {r.FileID} copied to clipboard";
-            }
-        }
-
         private void FlagSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchFlagUsage();
         private void FlagClear_Click(object sender, RoutedEventArgs e)  => VM?.ClearFlagResults();
-
-        private void FlagGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is FlagUsageResult r)
-            {
-                IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
-                clip?.SetTextAsync($"{r.FileType} {r.FileID}");
-                if (VM != null) VM.StatusText = $"{r.FileType} {r.FileID} copied to clipboard";
-            }
-        }
 
         private void OwSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchOverworldEntryUsage();
         private void OwClear_Click(object sender, RoutedEventArgs e)  => VM?.ClearOwResults();
 
-        private void OwGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is OwEntryUsageResult r)
-                VM?.NavigateToOwResult(r);
-        }
-
         private void TrainerWatchSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchTrainerUsage();
         private void TrainerWatchClear_Click(object sender, RoutedEventArgs e)  => VM?.ClearTrainerResults();
-
-        private void TrainerWatchGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is TrainerUsageResult r)
-                VM?.NavigateToTrainerResult(r);
-        }
 
         private void ClassWatchSearch_Click(object sender, RoutedEventArgs e) => VM?.SearchClassUsage();
         private void ClassWatchClear_Click(object sender, RoutedEventArgs e)  => VM?.ClearClassResults();
 
-        private void ClassWatchGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is TrainerUsageResult r)
-                VM?.NavigateToTrainerResult(r);
-        }
-
         private void FileWatcherSearch_Click(object sender, RoutedEventArgs e)
             => VM?.SearchScriptFileReferences();
-
-        private void FileWatcherGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is ScriptFileReferenceResult r)
-            {
-                IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
-                clip?.SetTextAsync($"{r.ReferenceType} {r.ReferenceID}");
-                if (VM != null) VM.StatusText = $"{r.ReferenceType} {r.ReferenceID} copied to clipboard";
-            }
-        }
 
         private void IdWatcherSearch_Click(object sender, RoutedEventArgs e)
             => VM?.SearchScriptIdUsage();
 
-        private void IdWatcherGrid_DoubleTapped(object sender, TappedEventArgs e)
-        {
-            if (sender is DataGrid dg && dg.SelectedItem is ScriptIdUsageResult r)
-            {
-                IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
-                clip?.SetTextAsync($"Event {r.EventFileID} {r.EventType}[{r.EventIndex}]");
-                if (VM != null) VM.StatusText = $"Event {r.EventFileID} {r.EventType}[{r.EventIndex}] copied to clipboard";
-            }
-        }
-
         private void HeaderSearch_Click(object sender, RoutedEventArgs e)
             => VM?.SearchHeaderInfo();
 
+        private void Row_DoubleTapped(object sender, TappedEventArgs e)
+        {
+            if (sender is DataGrid dg) VM?.OpenRow(dg.SelectedItem);
+        }
+
         private void HeaderPropsGrid_DoubleTapped(object sender, TappedEventArgs e)
         {
-            if (sender is DataGrid dg && dg.SelectedItem is HeaderProperty p)
+            // Weather, music and the like have no editor to open, so they are copied.
+            if (sender is DataGrid dg && dg.SelectedItem is HeaderProperty p && VM?.OpenRow(p) != true)
             {
                 IClipboard clip = TopLevel.GetTopLevel(this)?.Clipboard;
                 clip?.SetTextAsync(p.Value ?? "");

@@ -57,6 +57,7 @@ namespace DSPRE.Avalonia
         public static void Start(Control root, string key)
         {
             if (root == null || !All.TryGetValue(key ?? "", out Tour tour)) return;
+            MarkShown(key);
             List<(Func<Control>, string, string, Action)> steps = new List<(Func<Control>, string, string, Action)>();
             foreach (TourStep step in tour.Steps)
             {
@@ -109,6 +110,18 @@ namespace DSPRE.Avalonia
             GuidedTour.StartSteps(root, steps);
         }
 
+        // False if the tour was already seen
+        private static bool MarkShown(string key)
+        {
+            DspreSettings settings = SettingsManager.Settings;
+            if (settings == null) return false;
+            settings.EditorToursShown ??= new List<string>();
+            if (settings.EditorToursShown.Contains(key)) return false;
+            settings.EditorToursShown.Add(key);
+            SettingsManager.Save();
+            return true;
+        }
+
         // Every tour with a Save button ends on it, so no tour repeats the keys.
         private static (Func<Control>, string, string, Action)? SaveStep(Control root)
         {
@@ -146,13 +159,7 @@ namespace DSPRE.Avalonia
                 // Give the editor a moment to fill in before offering.
                 if (++visibleTicks < 3) return;
                 timer.Stop();
-                DspreSettings settings = SettingsManager.Settings;
-                if (settings == null || !settings.ShowEditorTours) return;
-                settings.EditorToursShown ??= new List<string>();
-                if (settings.EditorToursShown.Contains(key)) return;
-                settings.EditorToursShown.Add(key);
-                SettingsManager.Save();
-                Offer(root, key);
+                if (SettingsManager.Settings?.ShowEditorTours == true && MarkShown(key)) Offer(root, key);
             };
             root.AttachedToVisualTree += (_, _) => timer.Start();
             root.DetachedFromVisualTree += (_, _) => timer.Stop();

@@ -476,43 +476,49 @@ namespace DSPRE.Avalonia
                 Child = stack,
             };
 
-            // Place below the spotlight if it fits, then above; for holes spanning most of the
-            // window height (like the sidebar), sit beside them instead. Centered when no target.
             card.Measure(new Size(calloutWidth, double.PositiveInfinity));
-            double h = card.DesiredSize.Height;
+            Point spot = CardSpot(full, hole, calloutWidth, card.DesiredSize.Height);
+            Canvas.SetLeft(card, spot.X);
+            Canvas.SetTop(card, spot.Y);
+            return card;
+        }
+
+        private static Point CardSpot(Rect full, Rect? hole, double width, double h)
+        {
             double x, y;
             if (hole.HasValue)
             {
                 Rect hv = hole.Value;
                 if (hv.Bottom + 10 + h <= full.Height)
                 {
-                    x = Math.Max(8, Math.Min(hv.X, full.Width - calloutWidth - 8));
+                    x = Math.Max(8, Math.Min(hv.X, full.Width - width - 8));
                     y = hv.Bottom + 10;
                 }
                 else if (hv.Y - h - 34 >= 8)
                 {
                     // Keeps the 24 px margin of the clamp below, since the height measures short before the card shows.
-                    x = Math.Max(8, Math.Min(hv.X, full.Width - calloutWidth - 8));
+                    x = Math.Max(8, Math.Min(hv.X, full.Width - width - 8));
                     y = hv.Y - h - 34;
+                }
+                else if (hv.Right + 10 + width <= full.Width || hv.X - width - 10 >= 8)
+                {
+                    x = hv.Right + 10 + width <= full.Width ? hv.Right + 10 : hv.X - width - 10;
+                    y = Math.Min(Math.Max(8, hv.Y + 10), Math.Max(8, full.Height - h - 8));
                 }
                 else
                 {
-                    x = hv.Right + 10 + calloutWidth <= full.Width
-                        ? hv.Right + 10
-                        : Math.Max(8, hv.X - calloutWidth - 10);
-                    y = Math.Min(Math.Max(8, hv.Y + 10), Math.Max(8, full.Height - h - 8));
+                    // Fills the window, so use the bottom corner, away from the tab names
+                    x = Math.Max(8, Math.Min(hv.Right, full.Width) - width - 16);
+                    y = Math.Min(hv.Bottom, full.Height) - h - 34;
                 }
             }
             else
             {
-                x = (full.Width - calloutWidth) / 2;
+                x = (full.Width - width) / 2;
                 y = (full.Height - h) / 2;
             }
             // The height measures short before the card is shown, so keep a margin for its buttons.
-            y = Math.Max(8, Math.Min(y, full.Height - h - 24));
-            Canvas.SetLeft(card, x);
-            Canvas.SetTop(card, y);
-            return card;
+            return new Point(x, Math.Max(8, Math.Min(y, full.Height - h - 24)));
         }
     }
 }
