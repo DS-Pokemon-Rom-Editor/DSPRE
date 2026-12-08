@@ -106,8 +106,12 @@
     <Compile Include="AppLogger.cs" />
     <Compile Include="ReleaseNotes.cs" />
     <Compile Include="MarkdownRichText.cs" />
-    <Compile Include="UpdateAvailableForm.cs" />
-    <Compile Include="ChangelogPreviewTool.cs" />
+    <Compile Include="UpdateAvailableForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ChangelogPreviewTool.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="CrashReporter.cs" />
     <Compile Include="DocTool.cs" />
     <Compile Include="DSUtils\ARM9.cs" />
@@ -308,9 +312,15 @@
     </Compile>
     <Compile Include="Editors\Utils\IndexedBitmapHandler.cs" />
     <Compile Include="Editors\Utils\IndexedPng.cs" />
-    <Compile Include="Editors\PokemonSpriteEditorParity.cs" />
-    <Compile Include="Editors\PaletteColorDialog.cs" />
-    <Compile Include="Editors\SpriteWizardDialogs.cs" />
+    <Compile Include="Editors\PokemonSpriteEditorParity.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\PaletteColorDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Editors\SpriteWizardDialogs.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Editors\Utils\RawImage.cs" />
     <Compile Include="Editors\Utils\PokemonSpriteModel.cs" />
     <Compile Include="Editors\Utils\PokemonFormTables.cs" />
