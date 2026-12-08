@@ -22,7 +22,7 @@ Feedback issues were matched by title and the Feedback type.
 | Trainers | VS Seeker rematch editor | Editor | DPPt | Yes |  | - |  |
 | Trainers | Pokégear rematch editor | Editor | HGSS | Partial |  | - |  |
 | Trainers | Trainer flag bulk editor | Editor | DPPt & HGSS | Yes |  | - |  |
-| Trainers | Generate trainer usage CSV | Utility | General | No |  | - |  |
+| Trainers | Generate trainer usage CSV | Utility | General | Yes |  | - |  |
 | Trainers | Battle Tower editor | Editor | DPPt & HGSS | Yes | [DevHam88 - #346 Battle Tower trainer editor](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/346) | Broad |  |
 | Items | Item editor | Editor | DPPt & HGSS | Yes | [pattyGH83 - #308 Item Editors](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/308) | Broad |  |
 | Items | Item tables (Pickup, hidden items, Rock Smash) | Editor | DPPt & HGSS | Yes | [pattyGH83 - #308 Item Editors](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/308) | DPPt only | Rock Smash is available only in HGSS. |
@@ -51,7 +51,7 @@ Feedback issues were matched by title and the Feedback type.
 | Tools | Overlay editor | Editor | DPPt & HGSS | Yes |  | - | |
 | Tools | Music & battle tables | Editor | HGSS | Yes |  | - | Should this be split up into relevant areas now? |
 | Tools | Address helper | Utility | General | Yes |  | - |  |
-| Tools | Research helper | Utility | General | No | [pattyGH83 - #345 Research Helper](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/345) | Broad |  |
+| Tools | Research helper | Utility | General | Yes | [pattyGH83 - #345 Research Helper](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/345) | Broad |  |
 | Tools | Export docs | Utility | General | Yes | [pattyGH83 - #336 Export Docs tool](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/336) | Broad |  |
 | Tools | Archive tools: pack/unpack NARC | Utility | General | Yes |  | - |  |
 | Tools | Archive tools: rename files by list/content | Utility | General | Yes |  | - |  |
