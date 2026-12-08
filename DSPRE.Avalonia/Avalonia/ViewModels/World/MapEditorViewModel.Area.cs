@@ -131,11 +131,8 @@ namespace DSPRE.Avalonia.ViewModels.World
             RebuildPreview();
             StatusText = "";
         }
-        public ObservableCollection<PainterOption> CollisionPainters { get; } = new ObservableCollection<PainterOption>();
         public ObservableCollection<PainterOption> TypePainters { get; } = new ObservableCollection<PainterOption>();
 
-        public byte[,] Collisions => _map?.Collisions;
-        public byte[,] Types => _map?.Types;
         public NsbmdRenderModel Model3D { get; private set; }
 
         private int _selectedMapIndex = -1;
@@ -169,15 +166,6 @@ namespace DSPRE.Avalonia.ViewModels.World
             finally { _switchPending = false; }
         }
 
-        private int _collisionPainterIndex;
-        public int CollisionPainterIndex
-        {
-            get => _collisionPainterIndex;
-            set { if (Set(ref _collisionPainterIndex, value)) { OnPropertyChanged(nameof(CollisionPaintValue)); OnPropertyChanged(nameof(CollisionValue)); } }
-        }
-        public byte CollisionPaintValue => _useRawCollision ? (byte)_rawCollision :
-            (_collisionPainterIndex >= 0 && _collisionPainterIndex < CollisionPainters.Count ? CollisionPainters[_collisionPainterIndex].Value : (byte)0);
-
         private int _typePainterIndex = -1;
         public int TypePainterIndex
         {
@@ -187,31 +175,13 @@ namespace DSPRE.Avalonia.ViewModels.World
         public byte TypePaintValue => _useRawType ? (byte)_rawType :
             (_typePainterIndex >= 0 && _typePainterIndex < TypePainters.Count ? TypePainters[_typePainterIndex].Value : (byte)0);
 
-        private bool _useRawCollision; private decimal _rawCollision;
-        public bool UseRawCollision { get => _useRawCollision; set { if (Set(ref _useRawCollision, value)) { OnPropertyChanged(nameof(CollisionPaintValue)); OnPropertyChanged(nameof(CollisionValue)); } } }
-        public decimal RawCollision { get => _rawCollision; set { if (Set(ref _rawCollision, value)) { OnPropertyChanged(nameof(CollisionPaintValue)); OnPropertyChanged(nameof(CollisionValue)); } } }
         private bool _useRawType; private decimal _rawType;
         public bool UseRawType { get => _useRawType; set { if (Set(ref _useRawType, value)) { OnPropertyChanged(nameof(TypePaintValue)); OnPropertyChanged(nameof(TypeValue)); } } }
         public decimal RawType { get => _rawType; set { if (Set(ref _rawType, value)) { OnPropertyChanged(nameof(TypePaintValue)); OnPropertyChanged(nameof(TypeValue)); } } }
 
-        // Values with no name are painted raw.
-        public ObservableCollection<string> CollisionNames { get; } = new();
-        public List<int> CollisionKeys { get; } = new();
+        // Type values with no name are painted raw.
         public ObservableCollection<string> TypeNames { get; } = new();
         public List<int> TypeKeys { get; } = new();
-
-        public decimal CollisionValue
-        {
-            get => CollisionPaintValue;
-            set
-            {
-                int v = (int)value;
-                int row = CollisionKeys.IndexOf(v);
-                if (row >= 0) { UseRawCollision = false; CollisionPainterIndex = row; }
-                else { RawCollision = v; UseRawCollision = true; }
-                OnPropertyChanged();
-            }
-        }
 
         public decimal TypeValue
         {
@@ -224,25 +194,6 @@ namespace DSPRE.Avalonia.ViewModels.World
                 else { RawType = v; UseRawType = true; }
                 OnPropertyChanged();
             }
-        }
-
-        private bool _permissionShowsType;
-        public bool PermissionShowsType
-        {
-            get => _permissionShowsType;
-            set { if (Set(ref _permissionShowsType, value)) OnPropertyChanged(nameof(PermissionShowsCollision)); }
-        }
-        public bool PermissionShowsCollision { get => !_permissionShowsType; set => PermissionShowsType = !value; }
-
-        private string _permissionHover = "";
-        public string PermissionHover { get => _permissionHover; private set => Set(ref _permissionHover, value); }
-
-        /// <summary>Names the collision and behaviour of the permission tile under the pointer.</summary>
-        public void HoverPermission((int col, int row)? at)
-        {
-            if (_map == null || at is not (int col, int row)) { PermissionHover = ""; return; }
-            PermissionHover = $"{col}, {row}  ·  {TilePermissions.CollisionLabel(_map.Collisions[row, col], GameFamily)}"
-                            + $"  ·  {TilePermissions.BehaviourLabel(_map.Types[row, col], GameFamily)}";
         }
 
         // The view pushes these straight to the GL control, with no model rebuild.

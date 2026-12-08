@@ -101,8 +101,8 @@ namespace DSPRE.Tracking
                 case string follower when follower.StartsWith("follower", StringComparison.Ordinal):
                     Fields(ChangelogSection.Followers, kind.Name + id, Readable(title), Readable(title), key, changes, "Follower talk", _ => AreaOf(kind.Name), null, status);
                     break;
-                case string tower when tower.StartsWith("battle-tower", StringComparison.Ordinal):
-                    Fields(ChangelogSection.Facilities, kind.Name + id, Readable(title), Readable(title), key, changes, "Battle Tower editor", _ => AreaOf(kind.Name), null, status);
+                case string tower when tower.StartsWith("battle-tower", StringComparison.Ordinal) || tower.StartsWith("battle-hall", StringComparison.Ordinal):
+                    Fields(ChangelogSection.Facilities, kind.Name + id, Readable(title), Readable(title), key, changes, EditorAvailability.FrontierEditorName, _ => AreaOf(kind.Name), null, status);
                     break;
                 case "sound-archive": Counted(ChangelogSection.Sound, "Sounds", key, "Audio editor", "sound", Count(changes), null); break;
                 case "script": Counted(ChangelogSection.Technical, "Scripts", key, "Script editor", "script file", 1, Places("script", number)); break;
@@ -298,7 +298,7 @@ namespace DSPRE.Tracking
             ["trainer-messages"] = "Messages", ["trainer-capsules"] = "Ball capsules",
             ["follower-slots"] = "Talk slots", ["follower-reaction"] = "Reactions", ["follower-movement"] = "Movements",
             ["follower-groups"] = "Species groups", ["follower-model"] = "Models",
-            ["battle-tower-pokemon"] = "Sets", ["battle-tower-trainer"] = "Trainers",
+            ["battle-tower-pokemon"] = "Sets", ["battle-hall-pokemon"] = "Hall sets", ["battle-tower-trainer"] = "Trainers",
             ["headbutt"] = "Headbutt trees", ["rock-smash"] = "Rock Smash", ["safari-zone"] = "Safari Zone", ["special-encounters"] = "Special encounters",
         };
 

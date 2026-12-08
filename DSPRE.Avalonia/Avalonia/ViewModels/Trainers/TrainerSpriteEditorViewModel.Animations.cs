@@ -156,7 +156,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
                 AnimJsonStatusText = "";
             }
             AnimJsonDirty = false;
-            OnPropertyChanged(nameof(HasAnimation));
+            RaiseHasAnimation();
             OnPropertyChanged(nameof(CanCreateAnimJson));
         }
 
@@ -205,7 +205,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
                 AnimJsonDirty = false;
                 AnimJsonStatusText = "Saved.";
                 OnPropertyChanged(nameof(HasAnimJsonFile));
-                OnPropertyChanged(nameof(HasAnimation));
+                RaiseHasAnimation();
                 OnPropertyChanged(nameof(CanCreateAnimJson));
                 return null;
             }
@@ -250,7 +250,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             _animJsonCreated = true;
             AnimJsonDirty = true;
             AnimJsonStatusText = "Not saved yet.";
-            OnPropertyChanged(nameof(HasAnimation));
+            RaiseHasAnimation();
             OnPropertyChanged(nameof(CanCreateAnimJson));
             return null;
         }

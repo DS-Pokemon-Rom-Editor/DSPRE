@@ -127,9 +127,9 @@ namespace DSPRE.Avalonia.ViewModels.Tools
                     MapHeader header = MapHeader.GetMapHeader(i);
                     if (header == null) continue;
                     if (header.ScriptFileID == id)
-                        FileWatcherResults.Add(new ScriptFileReferenceResult { ReferenceType = "Header", ReferenceID = i, Field = "scriptFileID" });
+                        FileWatcherResults.Add(new ScriptFileReferenceResult { ReferenceType = "Header", ReferenceID = i, Field = "Script file" });
                     if (header.LevelScriptID == id)
-                        FileWatcherResults.Add(new ScriptFileReferenceResult { ReferenceType = "Header", ReferenceID = i, Field = "levelScriptID" });
+                        FileWatcherResults.Add(new ScriptFileReferenceResult { ReferenceType = "Header", ReferenceID = i, Field = "Level script" });
                 }
                 catch (Exception caught) when (AppLogger.Noted("ResearchHelperViewModel.SearchScriptFileReferences", caught)) { }   // a header that can't be read is skipped
             }

@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Battle"
-             xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
              xmlns:views="clr-namespace:DSPRE.Avalonia.Views.Battle"
              xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
              xmlns:data="clr-namespace:DSPRE.Avalonia.Data"
@@ -143,7 +142,7 @@
             </TabItem>
             <!-- The same commands as typed lines; Cards stays locked while a line has an error. -->
             <TabItem Header="Script">
-              <ae:TextEditor x:Name="CommandsTextEditor" ShowLineNumbers="True" WordWrap="False"
+              <viewcontrols:CodeEditor x:Name="CommandsTextEditor" ShowLineNumbers="True" WordWrap="False"
                              FontFamily="{StaticResource CodeFont}" FontSize="12"
                              BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1"/>
             </TabItem>

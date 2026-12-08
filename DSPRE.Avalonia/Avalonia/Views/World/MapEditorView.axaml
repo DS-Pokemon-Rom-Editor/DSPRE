@@ -12,6 +12,13 @@
     <vm:MapEditorViewModel/>
   </Design.DataContext>
 
+  <UserControl.Styles>
+    <Style Selector=":is(ToggleButton).pick:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBox.Selection}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
+  </UserControl.Styles>
+
   <DockPanel>
     <controls:EditorToolbar>
           <TextBlock Text="View" VerticalAlignment="Center"/>
@@ -124,45 +131,61 @@
       <TabControl x:Name="MapTabs" Grid.Column="2" Margin="0,4,4,4" IsEnabled="{Binding CanEdit}">
         <TabItem Header="Permissions">
           <ScrollViewer>
-          <DockPanel Margin="4">
-            <StackPanel DockPanel.Dock="Top" Spacing="4">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Collision painter" FontWeight="Bold"/>
-                <controls:HelpTip Text="Click or drag to paint, middle-click to fill, right-click to pick."/>
-              </StackPanel>
-              <controls:IdNameSelector Maximum="255" Value="{Binding CollisionValue}" Names="{Binding CollisionNames}" Keys="{Binding CollisionKeys}"
-                                       ToolTip.Tip="Unnamed numbers paint as they are"/>
-              <TextBlock Text="Type painter" FontWeight="Bold" Margin="0,4,0,0"/>
-              <controls:IdNameSelector Maximum="255" Value="{Binding TypeValue}" Names="{Binding TypeNames}" Keys="{Binding TypeKeys}"
-                                       ToolTip.Tip="Unnamed numbers paint as they are"/>
-              <StackPanel Spacing="4" Margin="0,4,0,4">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <Button Content="Scan used types" controls:Icon.Key="lens" Click="ScanTypes_Click"/>
-                  <Button Content="Clear layer" controls:Icon.Key="deleteIcon" Click="ClearLayer_Click" IsVisible="{Binding IsSingleMap}"
-                          ToolTip.Tip="Sets the shown layer to 0"/>
+          <StackPanel Margin="4,4,14,4" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" GroupName="PermissionLayer" IsChecked="{Binding PermissionShowsWalking}" Classes="pick" ToolTip.Tip="Walkable and blocked tiles">
+                <StackPanel Spacing="2">
+                  <gl:PermissionGridControl x:Name="CollisionThumb" Width="64" Height="64" IsHitTestVisible="False"/>
+                  <TextBlock Text="Walking" HorizontalAlignment="Center"/>
                 </StackPanel>
-              </StackPanel>
+              </RadioButton>
+              <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" GroupName="PermissionLayer" IsChecked="{Binding PermissionShowsFootsteps}" Classes="pick" IsVisible="{Binding HasFootsteps}"
+                            ToolTip.Tip="The sound each step makes">
+                <StackPanel Spacing="2">
+                  <gl:PermissionGridControl x:Name="FootstepThumb" Width="64" Height="64" IsHitTestVisible="False"/>
+                  <TextBlock Text="Footsteps" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" GroupName="PermissionLayer" IsChecked="{Binding PermissionShowsType}" Classes="pick" ToolTip.Tip="Grass, water, ledges and the like">
+                <StackPanel Spacing="2">
+                  <gl:PermissionGridControl x:Name="TypeThumb" Width="64" Height="64" IsHitTestVisible="False"/>
+                  <TextBlock Text="Type" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <controls:HelpTip Text="{Binding PermissionKey}" VerticalAlignment="Top"/>
             </StackPanel>
-            <StackPanel Spacing="4" Margin="0,0,14,0" IsVisible="{Binding IsSingleMap}">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <RadioButton GroupName="PermissionLayer" IsChecked="{Binding PermissionShowsCollision}">
-                  <StackPanel Spacing="2">
-                    <gl:PermissionGridControl x:Name="CollisionThumb" Width="64" Height="64" IsHitTestVisible="False"/>
-                    <TextBlock Text="Collision" HorizontalAlignment="Center"/>
-                  </StackPanel>
-                </RadioButton>
-                <RadioButton GroupName="PermissionLayer" IsChecked="{Binding PermissionShowsType}">
-                  <StackPanel Spacing="2">
-                    <gl:PermissionGridControl x:Name="TypeThumb" Width="64" Height="64" IsHitTestVisible="False"/>
-                    <TextBlock Text="Type" HorizontalAlignment="Center"/>
-                  </StackPanel>
-                </RadioButton>
-              </StackPanel>
+
+            <Grid ColumnDefinitions="Auto,8,*,4,Auto" IsVisible="{Binding PermissionShowsFootsteps}">
+              <TextBlock Text="Sound" VerticalAlignment="Center"/>
+              <ComboBox Grid.Column="2" ItemsSource="{Binding FootstepChoices}" SelectedIndex="{Binding FootstepSound}" HorizontalAlignment="Stretch"/>
+              <Button Grid.Column="4" controls:Icon.Key="play" Click="PlayFootstep_Click" IsEnabled="{Binding CanPlayFootstep}" ToolTip.Tip="{Binding PlayFootstepTip}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding PermissionLegend}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PermissionLegendRow">
+                  <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" Margin="0,0,4,4" IsChecked="{Binding Picked}" Classes="pick" ToolTip.Tip="Paint with this">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Swatch}"/>
+                      <TextBlock Text="{Binding Name}"/>
+                      <TextBlock Text="{Binding Count}" Foreground="{DynamicResource Editor.Subtle}" ToolTip.Tip="Tiles on this map"/>
+                    </StackPanel>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <controls:IdNameSelector Maximum="255" Value="{Binding TypeValue}" Names="{Binding TypeNames}" Keys="{Binding TypeKeys}"
+                                     ToolTip.Tip="Unnamed numbers paint as they are" IsVisible="{Binding PermissionShowsType}"/>
+
+            <TextBlock Text="Pick a map above." IsVisible="{Binding NeedsPermissionMapPick}"/>
+            <StackPanel Spacing="4" IsVisible="{Binding HasPermissionGrid}">
               <gl:PermissionGridControl x:Name="PermGrid" MinHeight="180"/>
-              <TextBlock TextWrapping="Wrap" MinHeight="16"
-                         Foreground="{DynamicResource Editor.Subtle}" Text="{Binding PermissionHover}"/>
+              <TextBlock TextWrapping="Wrap" MinHeight="16" Foreground="{DynamicResource Editor.Subtle}" Text="{Binding PermissionHover}"/>
+              <Button Content="Clear layer" controls:Icon.Key="deleteIcon" Click="ClearLayer_Click"/>
             </StackPanel>
-          </DockPanel>
+          </StackPanel>
           </ScrollViewer>
         </TabItem>
         <TabItem Header="Buildings">

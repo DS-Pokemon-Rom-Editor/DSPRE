@@ -900,6 +900,7 @@ namespace DSPRE
             SafariZone,
             BattleTowerTrainers,
             BattleTowerPokemon,
+            BattleHallPokemon, // Pt and HGSS
 
             TrainerProperties,
             TrainerParty,
@@ -2706,7 +2707,7 @@ namespace DSPRE
             }
 
             GameDirs = new Dictionary<DirNames, (string packedDir, string unpackedDir)>();
-            if (GameFamily is GameFamilies.DP or GameFamilies.Plat) packedDirsDict[DirNames.TitleScreenGraphics] = $@"{_dataFolderName}\demo\title\titledemo.narc";
+            AddLateFolders(packedDirsDict);
             foreach (KeyValuePair<DirNames, string> kvp in packedDirsDict)
             {
                 // The NARC path literals use '\', normalize so they resolve on non-Windows too.
@@ -2715,6 +2716,13 @@ namespace DSPRE
                 KeepLegacyFolder(Path.Combine(DspreDir, "unpacked", kvp.Key.ToString()), unpackedDir);
                 GameDirs.Add(kvp.Key, (packedDir, unpackedDir));
             }
+        }
+
+        private static void AddLateFolders(Dictionary<DirNames, string> packedDirsDict)
+        {
+            if (GameFamily is GameFamilies.DP or GameFamilies.Plat) packedDirsDict[DirNames.TitleScreenGraphics] = $@"{_dataFolderName}\demo\title\titledemo.narc";
+            if (GameFamily == GameFamilies.Plat) packedDirsDict[DirNames.BattleHallPokemon] = $@"{_dataFolderName}\battle\b_pl_stage\pl_bsdpm.narc";
+            else if (GameFamily == GameFamilies.HGSS) packedDirsDict[DirNames.BattleHallPokemon] = $@"{_dataFolderName}\a\2\0\4";
         }
 
         /// <summary>

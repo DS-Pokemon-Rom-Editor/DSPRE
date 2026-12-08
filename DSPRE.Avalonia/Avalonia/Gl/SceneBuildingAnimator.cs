@@ -37,6 +37,22 @@ namespace DSPRE.Avalonia.Gl
         /// <summary>Whether any building in the scene animates by itself.</summary>
         public bool HasAnything => _scrolled.Count > 0 || _swapped.Count > 0 || _faded.Count > 0 || _jointed.Count > 0 || _moving.Count > 0;
 
+        public static SceneBuildingAnimator ForArea(NsbmdRenderModel scene, byte areaDataId, string view)
+        {
+            if (scene == null) return null;
+            try
+            {
+                // HGSS interiors take building animations from the interior set.
+                bool indoor = RomInfo.GameFamily == RomInfo.GameFamilies.HGSS && new AreaData(areaDataId).IsIndoor;
+                return new SceneBuildingAnimator(scene, indoor, FieldTimeOfDay.Now);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn($"Building animations for the {view}: {ex.Message}");
+                return null;
+            }
+        }
+
         /// <param name="taken">Scene materials something else already drives (the terrain), left alone here.</param>
         public SceneBuildingAnimator(NsbmdRenderModel scene, bool indoor, FieldTimeZone timeOfDay, ICollection<int> taken = null)
         {

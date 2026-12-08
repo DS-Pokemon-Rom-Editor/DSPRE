@@ -71,7 +71,7 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             foreach (ScriptFile scriptFile in _cachedScriptFiles)
             {
                 ScanContainersForTrainerParameter(scriptFile.AllScripts, commandInfoDict, trainerId, scriptFile.FileID, "Script command");
-                ScanContainersForTrainerParameter(scriptFile.AllFunctions, commandInfoDict, trainerId, scriptFile.FileID, "Function command");
+                ScanContainersForTrainerParameter(scriptFile.AllFunctions, commandInfoDict, trainerId, scriptFile.FileID, "Label command");
             }
 
             AddTrainerOverworlds(trainerId);
@@ -280,9 +280,9 @@ namespace DSPRE.Avalonia.ViewModels.Tools
             {
                 AvaloniaEditorLauncher.OpenEventEditorWithOverworld(result.SourceId, result.Index);
             }
-            else if (result.Type == "Script command" || result.Type == "Function command")
+            else if (result.Type == "Script command" || result.Type == "Label command")
             {
-                // A function has no jump-table slot to land on, so only the file is opened.
+                // A label has no jump-table slot to land on, so only the file is opened.
                 int scriptNumber = result.Type == "Script command" ? result.Index : 0;
                 AvaloniaEditorLauncher.OpenScriptEditor(result.SourceId, scriptNumber);
             }

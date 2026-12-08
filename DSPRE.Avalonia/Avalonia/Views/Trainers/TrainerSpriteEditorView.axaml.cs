@@ -301,6 +301,8 @@ namespace DSPRE.Avalonia.Views.Trainers
         {
             if (e.PropertyName == nameof(TrainerSpriteEditorViewModel.AnimJsonText))
                 PushAnimTextToEditor();
+            else if (e.PropertyName == nameof(TrainerSpriteEditorViewModel.HasAnimationsTab))
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(() => TabDefault.SelectFirstVisible(OuterTabs));
         }
 
         private void PushAnimTextToEditor()

@@ -157,7 +157,7 @@ Labels are short nouns, in the words players already use for the thing, never qu
 and only says what the label can't, and a tour step is one sentence. Titles use sentence case. Buttons say what
 they do, and one that takes you to another editor says "Open in <editor>", except a patch offer, which is
 `EnableInToolbox` (see Code patches). "…" appears only when the action asks
-for more input.
+for more input. Busy card text ends in "…".
 
 Controls for something this game doesn't have are hidden. Controls that can't be used right now are disabled, with
 a tooltip saying why.
@@ -427,6 +427,7 @@ In `MainWindowView.axaml` the menu item sets `gating:Gate.Key="MyEditorView"`, b
 | Members without unpacking | `ScriptNarc.IfUnpacked` |
 | Frame names | `WindowFrames.Names` |
 | Fixed-width text | `CodeFont` resource, `UiFonts.Code` |
+| Code text boxes (scripts, JSON) | `CodeEditor` in `Views/Controls`, not `ae:TextEditor` |
 | Figure beside content | `NoticeFigure.Beside` |
 
 An editor that only draws archive members redraws with `AppEvents.WhenSaved(redraw, dirs)`.

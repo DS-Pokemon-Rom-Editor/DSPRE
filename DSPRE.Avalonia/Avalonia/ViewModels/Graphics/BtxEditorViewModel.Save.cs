@@ -44,9 +44,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             uint key = _owKeys[_selectedIndex];
             bool hadRender = _pendingRender.ContainsKey(key) || _pendingTexture.ContainsKey(key) || _pendingProperties.ContainsKey(key);
             bool hadFile = _modifiedFiles.TryGetValue(key, out byte[] data);
-            bool ok = SaveTexture(key) && SaveProperties(key) && SaveRenderState(key);
-            if (ok && hadFile) ok = SaveEntry(key, data);
-            else if (ok && hadRender) StatusText = "Saved.";
+            // Picture first, so a failed picture save skips its properties
+            bool ok = SaveTexture(key) && (!hadFile || SaveEntry(key, data)) && SaveProperties(key) && SaveRenderState(key);
+            if (ok && !hadFile && hadRender) StatusText = "Saved.";
             LoadEntry(_selectedIndex);
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
@@ -60,14 +60,12 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             _saveErrors.Clear();
             foreach (uint key in _pendingTexture.Keys.ToList())
                 if (SaveTexture(key) && !_pendingProperties.ContainsKey(key) && !_pendingRender.ContainsKey(key) && !_modifiedFiles.ContainsKey(key)) saved++;
-            foreach (uint key in _pendingProperties.Keys.ToList())
-                if (SaveProperties(key) && !_pendingRender.ContainsKey(key) && !_modifiedFiles.ContainsKey(key)) saved++;
-            foreach (uint key in _pendingRender.Keys.ToList())
-                if (SaveRenderState(key) && !_modifiedFiles.ContainsKey(key)) saved++;
             foreach (KeyValuePair<uint, byte[]> kvp in _modifiedFiles.ToList())
-            {
-                if (SaveEntry(kvp.Key, kvp.Value)) saved++;
-            }
+                if (SaveEntry(kvp.Key, kvp.Value) && !_pendingProperties.ContainsKey(kvp.Key) && !_pendingRender.ContainsKey(kvp.Key)) saved++;
+            foreach (uint key in _pendingProperties.Keys.ToList())
+                if (!_modifiedFiles.ContainsKey(key) && SaveProperties(key) && !_pendingRender.ContainsKey(key)) saved++;
+            foreach (uint key in _pendingRender.Keys.ToList())
+                if (!_modifiedFiles.ContainsKey(key) && SaveRenderState(key)) saved++;
             OnPropertyChanged(nameof(HasUnsavedChanges));
             OnPropertyChanged(nameof(ModifiedCount));
             if (saved > 0) SaveNotice.Show($"Saved {saved} overworld{(saved == 1 ? "" : "s")}.");

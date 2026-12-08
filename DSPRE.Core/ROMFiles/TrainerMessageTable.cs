@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -41,26 +42,27 @@ namespace DSPRE.ROMFiles
             Dictionary<uint, ushort> firstRow = new Dictionary<uint, ushort>();
             List<string> text = new List<string>();
 
-            // Truncate so entries deleted since the last save don't survive past the new end.
-            using (DSUtils.EasyWriter writer = new DSUtils.EasyWriter(TablePath, 0, FileMode.Create))
+            using MemoryStream table = new MemoryStream();
+            using (BinaryWriter writer = new BinaryWriter(table, System.Text.Encoding.ASCII, leaveOpen: true))
             {
                 foreach (Entry e in sorted)
                 {
-                    if (!firstRow.ContainsKey(e.TrainerId)) firstRow[e.TrainerId] = (ushort)writer.BaseStream.Position;
+                    if (!firstRow.ContainsKey(e.TrainerId)) firstRow[e.TrainerId] = (ushort)table.Position;
                     writer.Write((ushort)e.TrainerId);
                     writer.Write(e.TriggerId);
                     text.Add(e.MessageId >= 0 && e.MessageId < messages.Count ? messages[e.MessageId] : "ERROR");
                 }
             }
+            ArchiveMembers.Put(RomInfo.DirNames.TrainerTextTable, 0, table.ToArray());
 
             new TextArchive(RomInfo.TrainerMessageTextNumber, text).SaveToExpandedDir(RomInfo.TrainerMessageTextNumber, false);
 
-            using DSUtils.EasyWriter offsetWriter = new DSUtils.EasyWriter(OffsetPath);
-            foreach (KeyValuePair<uint, ushort> kvp in firstRow)
-            {
-                offsetWriter.Seek((int)kvp.Key * 2, SeekOrigin.Begin);
-                offsetWriter.Write(kvp.Value);
-            }
+            // Trainers with no rows get 0, as in the games, so no old offset survives.
+            long count = Math.Max(File.Exists(OffsetPath) ? new FileInfo(OffsetPath).Length / 2 : 0, firstRow.Count == 0 ? 0 : firstRow.Keys.Max() + 1);
+            byte[] offsets = new byte[count * 2];
+            for (uint trainer = 0; trainer < count; trainer++)
+                if (firstRow.TryGetValue(trainer, out ushort row)) BitConverter.GetBytes(row).CopyTo(offsets, trainer * 2);
+            ArchiveMembers.Put(RomInfo.DirNames.TrainerTextOffset, 0, offsets);
         }
     }
 }

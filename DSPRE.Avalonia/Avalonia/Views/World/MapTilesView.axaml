@@ -231,12 +231,19 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4">
-                <TextBlock Text="Collision" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Text="Collision" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !HasFootsteps}"/>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding WalkChoices}" SelectedIndex="{Binding CellWalkIndex}"
-                          HorizontalAlignment="Stretch"/>
-                <TextBlock Grid.Row="1" Text="Type" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding TypeChoices}" SelectedIndex="{Binding CellTypeIndex}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding !HasFootsteps}"/>
+                <TextBlock Text="Walking" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding CellWalkingChoices}" SelectedIndex="{Binding CellWalking}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}"/>
+                <TextBlock Grid.Row="1" Text="Footstep sound" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CellFootstepChoices}" SelectedIndex="{Binding CellFootstep}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}" IsEnabled="{Binding CellHasWalking}"
+                          ToolTip.Tip="{Binding CellFootstepTip}"/>
+                <TextBlock Grid.Row="2" Text="Type" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TypeChoices}" SelectedIndex="{Binding CellTypeIndex}"
                           HorizontalAlignment="Stretch" MaxDropDownHeight="360"/>
               </Grid>
               <Button Classes="small" Content="Save to tileset" controls:Icon.Key="saveButton" Click="SaveCollision_Click" HorizontalAlignment="Stretch"

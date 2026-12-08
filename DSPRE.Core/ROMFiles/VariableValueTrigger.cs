@@ -30,6 +30,9 @@ namespace DSPRE.ROMFiles
     {
       if (VariableToWatch < FirstVariable || VariableToWatch > LastVariable)
         return $"watches {FormatValue(VariableToWatch)}, which isn't a save variable ({FormatValue(FirstVariable)} to {FormatValue(LastVariable)})";
+      // Unconfirmed on retail Diamond and Pearl.
+      if ((VariableToWatch & 0xFF) == 0 && RomInfo.GameFamily != RomInfo.GameFamilies.HGSS)
+        return $"watches 0x{VariableToWatch:X4}, and this game stops reading the list at any variable ending in 00";
       if (ExpectedValue >= FirstScriptLocal)
         return $"expects {FormatValue(ExpectedValue)}, which the game reads as script memory and freezes the map";
       if (ExpectedValue > LastVariable)

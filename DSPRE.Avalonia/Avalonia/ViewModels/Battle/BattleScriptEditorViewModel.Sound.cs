@@ -89,13 +89,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             return _cryPcm;
         }
 
-        private short[] AtVolume(short[] pcm)
-        {
-            if (pcm == null || _volume >= 100) return pcm;
-            short[] scaled = new short[pcm.Length];
-            for (int i = 0; i < pcm.Length; i++) scaled[i] = (short)(pcm[i] * _volume / 100);
-            return scaled;
-        }
+        private short[] AtVolume(short[] pcm) => AudioOutput.AtVolume(pcm, _volume);
 
         private int PassesOf(short[] pcm) =>
             pcm == null || pcm.Length == 0 ? 0 : (int)Math.Ceiling(pcm.Length / 2.0 / SoundRate * PreviewFps);

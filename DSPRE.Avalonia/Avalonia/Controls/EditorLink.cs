@@ -12,7 +12,7 @@ using Avalonia.VisualTree;
 namespace DSPRE.Avalonia.Controls
 {
     /// <summary>What a picker or number box points at, so it can jump to the editor that owns it.</summary>
-    public enum LinkKind { None, Pokemon, Item, Move, Trainer, Header, Script, EventFile, Matrix, Map, Text, Wild, AreaData }
+    public enum LinkKind { None, Pokemon, Item, Move, Trainer, Header, Script, EventFile, Matrix, Map, Text, Wild, AreaData, Overworld }
 
     /// <summary>
     /// Attached behaviour (<c>controls:EditorLink.To="Item"</c>) that opens the owning editor from a hover link button, the
@@ -49,6 +49,7 @@ namespace DSPRE.Avalonia.Controls
             LinkKind.Text => "Text editor",
             LinkKind.Wild => "Wild Pokémon editor",
             LinkKind.AreaData => "Area data editor",
+            LinkKind.Overworld => "Overworld editor",
             _ => "",
         };
 
@@ -77,6 +78,7 @@ namespace DSPRE.Avalonia.Controls
                 case LinkKind.Text: AvaloniaEditorLauncher.OpenTextEditor(id); break;
                 case LinkKind.Wild: AvaloniaEditorLauncher.OpenWildEditor(id); break;
                 case LinkKind.AreaData: AvaloniaEditorLauncher.OpenAreaDataEditor(id); break;
+                case LinkKind.Overworld: AvaloniaEditorLauncher.OpenOverworldEditor((uint)id); break;
             }
         }
 

@@ -17,6 +17,13 @@ namespace DSPRE.ROMFiles
         private static List<(int fileID, ushort commandID, long offset)> _invalidCommandsEncountered = new List<(int, ushort, long)>();
         private static bool _suppressInvalidCommandErrors = false;
 
+        public sealed record UnreadableCommand(int FileId, int ScriptNumber, int FunctionNumber, ushort CommandId, long Offset);
+
+        public static event Action<UnreadableCommand> UnreadableCommandFound;
+
+        private int _readingScript, _readingFunction;
+        private long _commandStart;
+
         /// <summary>Clears the plaintext script cache, as when a ROM closes.</summary>
         public static void ClearPlaintextCache()
         {
@@ -79,7 +86,10 @@ namespace DSPRE.ROMFiles
             while (br.BaseStream.Position < lowest)
             {
                 if (br.BaseStream.Position + 4 > length) return false;
-                long target = br.ReadUInt32() + br.BaseStream.Position;
+                uint relative = br.ReadUInt32();
+                // Empty level scripts start with 0 (script tables never do), so it isn't a table.
+                if (relative == 0 && found.Count == 0) return false;
+                long target = relative + br.BaseStream.Position;
                 if (target >= length || target < br.BaseStream.Position) return false;
                 found.Add((int)target);
                 lowest = Math.Min(lowest, target);
@@ -149,30 +159,8 @@ namespace DSPRE.ROMFiles
                     if (index == current)
                     {
                         br.BaseStream.Position = scriptOffsets[(int)current];
-
-                        List<ScriptCommand> cmdList = new List<ScriptCommand>();
-                        bool endScript = new bool();
-                        bool invalidCommandFound = false;
-                        while (!endScript)
-                        {
-                            ScriptCommand cmd = ReadCommand(br, ref functionOffsets, ref movementOffsets);
-                            if (cmd.CmdParams is null)
-                            {
-                                ParseFailedDueToInvalidCommand = true;
-                                invalidCommandFound = true;
-                                endScript = true;
-                            }
-                            else
-                            {
-                                cmdList.Add(cmd);
-
-                                if (ScriptDatabase.EndCodes.Contains((ushort)cmd.Id))
-                                {
-                                    endScript = true;
-                                }
-                            }
-                        }
-
+                        _readingScript = (int)current + 1;
+                        List<ScriptCommand> cmdList = ReadUntilEnd(br, ref functionOffsets, ref movementOffsets, out bool invalidCommandFound);
                         AllScripts.Add(new ScriptCommandContainer(current + 1, ContainerTypes.Script, commandList: cmdList));
 
                         if (invalidCommandFound)
@@ -197,28 +185,9 @@ namespace DSPRE.ROMFiles
 
                         if (posInList == -1)
                         {
-                            List<ScriptCommand> cmdList = new List<ScriptCommand>();
-                            bool endFunction = new bool();
-                            bool invalidCommandFound = false;
-                            while (!endFunction)
-                            {
-                                ScriptCommand command = ReadCommand(br, ref functionOffsets, ref movementOffsets);
-                                if (command.CmdParams is null)
-                                {
-                                    ParseFailedDueToInvalidCommand = true;
-                                    invalidCommandFound = true;
-                                    endFunction = true;
-                                }
-                                else
-                                {
-                                    cmdList.Add(command);
-                                    if (ScriptDatabase.EndCodes.Contains((ushort)command.Id))
-                                    {
-                                        endFunction = true;
-                                    }
-                                }
-                            }
-
+                            _readingScript = 0;
+                            _readingFunction = (int)current + 1;
+                            List<ScriptCommand> cmdList = ReadUntilEnd(br, ref functionOffsets, ref movementOffsets, out bool invalidCommandFound);
                             AllFunctions.Add(new ScriptCommandContainer(current + 1, ContainerTypes.Function, commandList: cmdList));
 
                             if (invalidCommandFound)
@@ -979,7 +948,7 @@ namespace DSPRE.ROMFiles
                         failed.Add(Path.GetFileName(expandedScriptFile) + " doesn't parse");
                         continue;
                     }
-                    if (HasNothingToBuild(scriptFile, binPath)) continue;
+                    if (HasNothingToBuild(scriptFile, binPath, scriptID)) continue;
 
                     if (!scriptFile.SaveToFileDefaultDir(scriptID, false))
                     {
@@ -1011,11 +980,11 @@ namespace DSPRE.ROMFiles
         }
 
         // Old DSPRE wrote a headers-only .script for level scripts and empty files, so they are skipped.
-        private static bool HasNothingToBuild(ScriptFile fromText, string binPath)
+        private static bool HasNothingToBuild(ScriptFile fromText, string binPath, int fileID)
         {
             if (fromText.AllScripts?.Count > 0 || !File.Exists(binPath)) return false;
             using MemoryStream binary = new MemoryStream(PlainFiles.ReadBytes(binPath));
-            ScriptFile onDisk = new ScriptFile(binary, readFunctions: false, readActions: false);
+            ScriptFile onDisk = new ScriptFile(binary, readFunctions: false, readActions: false, fileID: fileID);
             return onDisk.IsLevelScript || !(onDisk.AllScripts?.Count > 0);
         }
 
@@ -1363,30 +1332,42 @@ namespace DSPRE.ROMFiles
                     parameterList.Add(dataReader.ReadBytes(bytesToRead));
                 }
             }
-            catch (NullReferenceException)
-            {
-                long offset = dataReader.BaseStream.Position;
-                _invalidCommandsEncountered.Add((FileID, id, offset));
-
-                if (!_suppressInvalidCommandErrors)
-                {
-                    AppMessages.Error("DSPRE doesn't know script command " + id + " (at 0x" + offset.ToString("X") + ").", "Unknown script command");
-                }
-                parameterList = null;
-                return;
-            }
             catch
             {
-                long offset = dataReader.BaseStream.Position;
-                _invalidCommandsEncountered.Add((FileID, id, offset));
-
-                if (!_suppressInvalidCommandErrors)
-                {
-                    AppMessages.Error("Script command " + id + " couldn't be read (at 0x" + offset.ToString("X") + ").", "Unknown script command");
-                }
+                ReportUnreadable(id, _commandStart);
                 parameterList = null;
                 return;
             }
+        }
+
+        private List<ScriptCommand> ReadUntilEnd(BinaryReader br, ref List<int> functionOffsets, ref List<int> movementOffsets, out bool invalid)
+        {
+            List<ScriptCommand> commands = new List<ScriptCommand>();
+            while (true)
+            {
+                _commandStart = br.BaseStream.Position;
+                ScriptCommand cmd = ReadCommand(br, ref functionOffsets, ref movementOffsets);
+                if (cmd.CmdParams is null)
+                {
+                    ParseFailedDueToInvalidCommand = true;
+                    invalid = true;
+                    return commands;
+                }
+                commands.Add(cmd);
+                if (ScriptDatabase.EndCodes.Contains((ushort)cmd.Id))
+                {
+                    invalid = false;
+                    return commands;
+                }
+            }
+        }
+
+        private void ReportUnreadable(ushort id, long offset)
+        {
+            _invalidCommandsEncountered.Add((FileID, id, offset));
+            if (_suppressInvalidCommandErrors) return;
+            AppLogger.Warn($"Script file {FileID}, script {_readingScript}, function {_readingFunction}: command {id} at 0x{offset:X} couldn't be read.");
+            UnreadableCommandFound?.Invoke(new UnreadableCommand(FileID, _readingScript, _readingFunction, id, offset));
         }
 
         private void AddReference(ref List<ScriptReference> references, ushort commandID, List<byte[]> parameterList, int pos, ScriptCommandContainer cont)

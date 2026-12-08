@@ -23,6 +23,14 @@ namespace DSPRE.Avalonia.ViewModels.World
     public partial class MapEditorViewModel
     {
         public ObservableCollection<string> OverlayModes { get; } = new ObservableCollection<string> { "No overlay", "Collision", "Type" };
+
+        // On HGSS the Collision overlay shows only the blocked bit.
+        private (float r, float g, float b) OverlayRgb(byte value, bool collision)
+        {
+            if (!collision) return DSPRE.Avalonia.Gl.PermissionColors.Rgb(value, false);
+            if (_overlayModeIndex == FootstepOverlay) return DSPRE.Avalonia.Gl.PermissionColors.Rgb(value, true, footsteps: true);
+            return DSPRE.Avalonia.Gl.PermissionColors.Rgb(HasFootsteps ? (byte)(value & TilePermissions.BlockedBit) : value, true);
+        }
         private int _overlayModeIndex;
         public int OverlayModeIndex { get => _overlayModeIndex; set { if (Set(ref _overlayModeIndex, value)) { OnPropertyChanged(nameof(ShowOverlayHeight)); OnPropertyChanged(nameof(ShowOverlayOpacity)); OnPropertyChanged(nameof(MeshToggleEnabled)); RebuildOverlay(); } } }
 
@@ -79,7 +87,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             OverlayMesh = null; OverlayVertexCount = 0;
             TintOn = false;
-            bool collision = _overlayModeIndex == 1;
+            bool collision = _overlayModeIndex == 1 || _overlayModeIndex == FootstepOverlay;
 
             if (IsHeaderView && Model3D != null && _overlayModeIndex > 0)
             {
@@ -115,7 +123,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     for (int row = 0; row < n && row < 32; row++)
                         for (int col = 0; col < n && col < 32; col++)
                         {
-                            (float cr, float cg, float cb) = DSPRE.Avalonia.Gl.PermissionColors.Rgb(grid[row, col], collision);
+                            (float cr, float cg, float cb) = OverlayRgb(grid[row, col], collision);
                             int i = (row * 32 + col) * 4;
                             rgba[i] = (byte)(cr * 255f); rgba[i + 1] = (byte)(cg * 255f);
                             rgba[i + 2] = (byte)(cb * 255f); rgba[i + 3] = 255;
@@ -138,7 +146,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     for (int row = 0; row < n; row++)
                         for (int col = 0; col < n; col++)
                         {
-                            (float cr, float cg, float cb) = DSPRE.Avalonia.Gl.PermissionColors.Rgb(grid[row, col], collision);
+                            (float cr, float cg, float cb) = OverlayRgb(grid[row, col], collision);
                             float x0 = ox + col * tsx, x1 = x0 + tsx, z0 = oz + row * tsz, z1 = z0 + tsz;
                             AddQuad(v, m.ToNormalized(x0, planeY, z0), m.ToNormalized(x1, planeY, z0),
                                        m.ToNormalized(x1, planeY, z1), m.ToNormalized(x0, planeY, z1), cr, cg, cb);
@@ -151,7 +159,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             OverlayChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        private static void AppendPlaneOverlay(List<float> v, NsbmdRenderModel.CellPlacement cp, byte[,] grid,
+        private void AppendPlaneOverlay(List<float> v, NsbmdRenderModel.CellPlacement cp, byte[,] grid,
             bool collision, NsbmdRenderModel m, float planeY)
         {
             int n = grid.GetLength(0);
@@ -160,7 +168,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             for (int row = 0; row < n; row++)
                 for (int col = 0; col < n; col++)
                 {
-                    (float cr, float cg, float cb) = DSPRE.Avalonia.Gl.PermissionColors.Rgb(grid[row, col], collision);
+                    (float cr, float cg, float cb) = OverlayRgb(grid[row, col], collision);
                     float x0 = ox + col * tsx, x1 = x0 + tsx, z0 = oz + row * tsz, z1 = z0 + tsz;
                     AddQuad(v, m.ToNormalized(x0, planeY, z0), m.ToNormalized(x1, planeY, z0),
                                m.ToNormalized(x1, planeY, z1), m.ToNormalized(x0, planeY, z1), cr, cg, cb);

@@ -31,7 +31,9 @@ namespace DSPRE.Avalonia.Gl
         public Action<Point> Pick;
         /// <summary>A left press and release that did not drag, outside the edit and paint modes.</summary>
         public Action<Point> Click;
-        private Point? _clickStart;
+        /// <summary>A click in edit mode that missed every handle.</summary>
+        public Action<Point> PlaceAt;
+        private Point? _clickStart, _placeStart;
 
         public Gl3DPointerNavigation(Border host, NsbmdGlControl view)
         {
@@ -48,7 +50,7 @@ namespace DSPRE.Avalonia.Gl
         private void OnPressed(object sender, PointerPressedEventArgs e)
         {
             PointerPoint pt = e.GetCurrentPoint(_host);
-            _dragAxis = -1; _painting = false; _orbiting = false; _panning = false; _clickStart = null;
+            _dragAxis = -1; _painting = false; _orbiting = false; _panning = false; _clickStart = null; _placeStart = null;
 
             if (IsPaintModeActive?.Invoke() == true)
             {
@@ -69,7 +71,7 @@ namespace DSPRE.Avalonia.Gl
                 {
                     int axis = _view.HitTestGizmoAxis((float)pt.Position.X, (float)pt.Position.Y);
                     if (axis >= 0) { _dragAxis = axis; BeginGizmoDrag?.Invoke(); }
-                    else { Pick?.Invoke(pt.Position); _panning = true; }
+                    else { Pick?.Invoke(pt.Position); _panning = true; _placeStart = pt.Position; }
                 }
                 else
                 {
@@ -87,6 +89,8 @@ namespace DSPRE.Avalonia.Gl
         {
             if (_lastPointer is not Point last) return;
             Point p = e.GetPosition(_host);
+            if (_clickStart is Point c && !Still(c, p)) _clickStart = null;
+            if (_placeStart is Point s && !Still(s, p)) _placeStart = null;
 
             if (_painting) { PaintAt?.Invoke(p); _lastPointer = p; return; }
             if (IsPaintModeActive?.Invoke() == true) { _lastPointer = p; return; }   // camera locked while the paint tool is active
@@ -102,11 +106,14 @@ namespace DSPRE.Avalonia.Gl
             _lastPointer = p;
         }
 
+        private static bool Still(Point a, Point b) => Math.Abs(b.X - a.X) <= 3 && Math.Abs(b.Y - a.Y) <= 3;
+
         private void OnReleased(object sender, PointerReleasedEventArgs e)
         {
             Point end = e.GetPosition(_host);
-            if (_clickStart is Point start && Math.Abs(end.X - start.X) <= 3 && Math.Abs(end.Y - start.Y) <= 3) Click?.Invoke(end);
-            _clickStart = null;
+            if (_clickStart is Point start && Still(start, end)) Click?.Invoke(end);
+            if (_placeStart is Point place && Still(place, end)) PlaceAt?.Invoke(end);
+            _clickStart = null; _placeStart = null;
             _lastPointer = null; _orbiting = false; _panning = false; _painting = false; _dragAxis = -1;
             e.Pointer.Capture(null);
         }

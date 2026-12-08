@@ -12,11 +12,8 @@ using static DSPRE.RomInfo;
 
 namespace DSPRE.Avalonia.ViewModels.Trainers
 {
-    /// <summary>
-    /// The Battle Tower's trainers (class, messages and the sets they draw from) and the shared pool of
-    /// Pokémon sets.
-    /// </summary>
-    public class BattleTowerEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, DSPRE.Avalonia.ISupportsUndo
+    /// <summary>The Frontier's trainers, Pokémon sets, Battle Hall sets and class overworlds.</summary>
+    public partial class BattleTowerEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, DSPRE.Avalonia.ISupportsUndo
     {
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string n = null)
@@ -25,7 +22,8 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         { if (EqualityComparer<T>.Default.Equals(f, v)) return false; f = v; OnPropertyChanged(n); return true; }
 
         private BattleTowerTrainerFile _trainerFile;
-        private BattleTowerPokemonSetFile _setFile;
+        // _setFile is whichever of the two the open tab shows
+        private BattleTowerPokemonSetFile _setFile, _towerSets, _hallSets;
         private readonly PokemonIconCache _icons = new();
         private bool _suppress;
         private bool _isDirty;
@@ -39,27 +37,21 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         public ObservableCollection<string> NatureNames { get; } = new();
 
         private int _activeTabIndex;
-        public int ActiveTabIndex { get => _activeTabIndex; set => Set(ref _activeTabIndex, value); }
+        public int ActiveTabIndex { get => _activeTabIndex; set { if (Set(ref _activeTabIndex, value)) PickSetPool(); } }
 
         private string _statusText = "Not loaded";
         public string StatusText { get => _statusText; set => Set(ref _statusText, value); }
 
         // ── IEditorWithUnsavedChanges ──
         public bool HasUnsavedChanges => _isDirty;
-        public string UnsavedChangesDescription => "Battle Tower trainers and Pokémon sets";
+        public string UnsavedChangesDescription => EditorAvailability.FrontierEditorName.Replace(" editor", "") + " trainers and Pokémon sets";
         public void SaveChanges()
         {
             if (_trainerFile == null || _setFile == null) return;
-            // Saves both files, then reports any failure once; a failure leaves the edits unsaved.
-            string trainersError = _trainerFile.Save();
-            string setsError = _setFile.Save();
-            if (trainersError != null || setsError != null)
+            string message = SaveParts();
+            if (message != null)
             {
-                string message = trainersError != null && setsError != null
-                    ? (trainersError == setsError ? "The trainers and Pokémon sets weren't saved:\n" + trainersError
-                        : "The trainers weren't saved:\n" + trainersError + "\n\nThe Pokémon sets weren't saved:\n" + setsError)
-                    : trainersError != null ? "The trainers weren't saved:\n" + trainersError : "The Pokémon sets weren't saved:\n" + setsError;
-                _ = DialogHelper.ShowErrorAsync(message, "Battle Tower editor");
+                _ = DialogHelper.ShowErrorAsync(message, EditorAvailability.FrontierEditorName);
                 return;
             }
             _isDirty = false;
@@ -74,8 +66,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             if (_isDirty && _trainerFile != null && _setFile != null)
             {
                 int trainer = Math.Max(0, _selectedTrainerIndex), set = Math.Max(0, _selectedSetIndex);
-                _setFile = new BattleTowerPokemonSetFile(true);
-                _trainerFile = new BattleTowerTrainerFile(true);
+                LoadFiles();
                 RefreshTrainerList(trainer);
                 RefreshSetList(set);
                 // The list may keep the same index, which skips the setter's reload.
@@ -90,7 +81,8 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         }
 
         // ── Undo / redo: both files, trainers and sets ──
-        private sealed record TowerState(List<BattleTowerTrainer> Trainers, List<BattleTowerPokemonSet> Sets);
+        private sealed record TowerState(List<BattleTowerTrainer> Trainers, List<BattleTowerPokemonSet> Sets,
+            List<BattleTowerPokemonSet> HallSets, List<FrontierClassOverworlds.Row> ClassRows);
         private ByteStateUndo _undo;
         public bool CanUndo => _undo?.CanUndo == true;
         public bool CanRedo => _undo?.CanRedo == true;
@@ -98,7 +90,8 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         public void Redo() => _undo?.Redo();
         private void RaiseUndo() { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); }
 
-        private byte[] TakeState() => DSPRE.Avalonia.UndoJson.Take(new TowerState(_trainerFile.Trainers.ToList(), _setFile.Sets.ToList()));
+        private byte[] TakeState() => DSPRE.Avalonia.UndoJson.Take(new TowerState(_trainerFile.Trainers.ToList(), _towerSets.Sets.ToList(),
+            _hallSets?.Sets.ToList(), _classOverworlds?.Rows.ToList()));
 
         private void ApplyState(byte[] state)
         {
@@ -106,13 +99,15 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             int trainer = Math.Max(0, _selectedTrainerIndex), set = Math.Max(0, _selectedSetIndex);
             _trainerFile.Trainers.Clear();
             foreach (BattleTowerTrainer t in s.Trainers) _trainerFile.Trainers.Add(t);
-            _setFile.Sets.Clear();
-            foreach (BattleTowerPokemonSet p in s.Sets) _setFile.Sets.Add(p);
+            Refill(_towerSets, s.Sets);
+            Refill(_hallSets, s.HallSets);
+            if (_classOverworlds != null && s.ClassRows != null) { _classOverworlds.Rows.Clear(); _classOverworlds.Rows.AddRange(s.ClassRows); }
             RefreshTrainerList(trainer);
             RefreshSetList(set);
             // The list may keep the same index, which skips the setter's reload.
             LoadTrainer(_selectedTrainerIndex);
             LoadSet(_selectedSetIndex);
+            RefreshClassRows();
             OnPropertyChanged(nameof(AddSetPreviewLabel));
             _isDirty = _undo.IsDirty;
             OnPropertyChanged(nameof(HasUnsavedChanges));
@@ -126,7 +121,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             RaiseUndo();
         }
 
-        public void LocateActive() { if (ActiveTabIndex == 1) LocateSets(); else LocateTrainers(); }
+        public void LocateActive() { if (ActiveTabIndex is 1 or 2) LocateSets(); else LocateTrainers(); }
 
         // ── Trainers tab ─────────────────────────────────────────────────
         public ObservableCollection<string> TrainerLabels { get; } = new();
@@ -150,6 +145,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
                     CurrentTrainer.TrainerType = (ushort)value;
                     CurrentTrainer.UnreadBytes = null;
                     MarkDirty();
+                    RaiseTrainerOverworld();
                 }
             }
         }
@@ -186,7 +182,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             set { if (value >= 0 && Set(ref _addSetNumber, value)) OnPropertyChanged(nameof(AddSetPreviewLabel)); }
         }
 
-        public string AddSetPreviewLabel => $"({SetLabelFor(AddSetNumber)})";
+        public string AddSetPreviewLabel => $"({SetLabelFor(_towerSets, AddSetNumber)})";
 
         public bool IsTrainerSelected => CurrentTrainer != null;
         private BattleTowerTrainer CurrentTrainer =>
@@ -274,13 +270,13 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             }
 
             DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.BattleTowerTrainers, DirNames.BattleTowerPokemon });
-            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.MonIcons });
+            if (HasHall) DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.BattleHallPokemon });
+            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.MonIcons, DirNames.OWSprites });
             SetMonIconsPalTableAddress();
 
-            _setFile = new BattleTowerPokemonSetFile(true);
-            _trainerFile = new BattleTowerTrainerFile(true);
+            LoadFiles();
 
-            foreach (string n in GetTrainerClassNames()) TrainerClassNames.Add(n);
+            foreach (string n in NumberedClassNames()) TrainerClassNames.Add(n);
             foreach (string n in GetPokemonNames()) PokemonNames.Add(n);
             foreach (string n in GetAttackNames()) MoveNames.Add(n);
             foreach (string n in GetItemNames()) ItemNames.Add(n);
@@ -288,6 +284,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
 
             RefreshTrainerList();
             RefreshSetList();
+            RefreshClassRows();
             OnPropertyChanged(nameof(AddSetPreviewLabel));
             ResetUndo();
             UpdateStatus();
@@ -297,15 +294,16 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         {
             if (_trainerFile == null || _setFile == null) return;
             int trainer = _selectedTrainerIndex, set = _selectedSetIndex;
-            ListSync.Apply(TrainerClassNames, GetTrainerClassNames());
+            ListSync.Apply(TrainerClassNames, NumberedClassNames());
             ListSync.Apply(PokemonNames, GetPokemonNames());
             ListSync.Apply(MoveNames, GetAttackNames());
             ListSync.Apply(ItemNames, GetItemNames());
             _suppress = true;
             ListSync.Apply(TrainerLabels, _trainerFile.Trainers.Select((t, i) => $"[{i:D3}] {t}").ToList());
-            ListSync.Apply(SetLabels, _setFile.Sets.Select((s, i) => SetRow(i)).ToList());
+            ListSync.Apply(SetLabels, _setFile.Sets.Select((s, i) => SetRow(_setFile, i)).ToList());
             if (CurrentTrainer != null)
-                ListSync.Apply(SetIdLabels, CurrentTrainer.SetIDs.Select(id => SetRow(id)).ToList());
+                ListSync.Apply(SetIdLabels, CurrentTrainer.SetIDs.Select(id => SetRow(_towerSets, id)).ToList());
+            ListSync.Apply(ClassRowLabels, ClassRowTexts());
             _suppress = false;
             OnPropertyChanged(nameof(AddSetPreviewLabel));
             // A list box drops its pick when the picked row's text is replaced, after this returns.
@@ -357,19 +355,20 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             RefreshSetIdsList(trainer);
             _suppress = false;
             OnPropertyChanged(nameof(IsTrainerSelected));
+            RaiseTrainerOverworld();
         }
 
         private void RefreshSetIdsList(BattleTowerTrainer trainer)
         {
             SetIdLabels.Clear();
             foreach (ushort id in trainer.SetIDs)
-                SetIdLabels.Add(SetRow(id));
+                SetIdLabels.Add(SetRow(_towerSets, id));
         }
 
-        private string SetLabelFor(int id) => (_setFile != null && id >= 0 && id < _setFile.Sets.Count) ? _setFile.Sets[id].ToString() : "?";
+        private static string SetLabelFor(BattleTowerPokemonSetFile file, int id) => (file != null && id >= 0 && id < file.Sets.Count) ? file.Sets[id].ToString() : "?";
 
-        private string SetRow(int id) =>
-            _setFile != null && id >= 0 && id < _setFile.Sets.Count && _setFile.Sets[id].Species == 0 ? $"Set {id} (empty)" : $"Set {id}: {SetLabelFor(id)}";
+        private static string SetRow(BattleTowerPokemonSetFile file, int id) =>
+            file != null && id >= 0 && id < file.Sets.Count && file.Sets[id].Species == 0 ? $"Set {id} (empty)" : $"Set {id}: {SetLabelFor(file, id)}";
 
         public void NewTrainer()
         {
@@ -436,7 +435,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             _suppress = true;
             SetLabels.Clear();
             for (int i = 0; i < _setFile.Sets.Count; i++)
-                SetLabels.Add(SetRow(i));
+                SetLabels.Add(SetRow(_setFile, i));
             _suppress = false;
 
             if (SetLabels.Count > 0)
@@ -517,7 +516,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             {
                 // Replacing the row clears the list's selection, which would leave later edits with no set.
                 _suppress = true;
-                SetLabels[index] = SetRow(index);
+                SetLabels[index] = SetRow(_setFile, index);
                 _selectedSetIndex = index;
                 _suppress = false;
                 OnPropertyChanged(nameof(SelectedSetIndex));
@@ -547,7 +546,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
 
         public void LocateSets()
         {
-            string path = Filesystem.BattleTowerPokemon;
+            string path = ActiveTabIndex == 2 ? Filesystem.BattleHallPokemon : Filesystem.BattleTowerPokemon;
             if (!string.IsNullOrEmpty(path) && PlainFiles.FolderExists(path))
                 SystemShell.RevealInFileManager(path);
         }

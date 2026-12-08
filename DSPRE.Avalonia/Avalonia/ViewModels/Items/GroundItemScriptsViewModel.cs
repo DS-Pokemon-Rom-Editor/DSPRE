@@ -143,8 +143,9 @@ namespace DSPRE.Avalonia.ViewModels.Items
             }
 
             int index = _selectedEntry.ScriptIndex;
+            bool inUse = _selectedEntry.InUse;
             _session.Update(index, _newItemIndex, (int)_newQuantity);
-            StatusText = "";
+            StatusText = inUse ? "Every item event using this entry gives the new item." : "";
             Step();
             foreach (GroundItemRow row in Entries)
                 if (row.ScriptIndex == index) { SelectedEntry = row; break; }

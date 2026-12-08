@@ -141,18 +141,20 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             set { if (Set(ref _starterLevel, value)) { MarkDirty(); } }
         }
 
-        public bool IsLevelSupported => _command != null;
+        public bool IsLevelSupported => _command != null || _hgssCode;
+
+        // HGSS sets level and item in ARM9; false when that code was patched.
+        private bool _hgssCode;
+        private static bool IsHgss => RomInfo.GameFamily == RomInfo.GameFamilies.HGSS;
 
         /// <summary>Where the starter is handed over, so it is clear what the editor is about to change.</summary>
         public string CommandLocation => string.IsNullOrEmpty(_command?.Where) ? null : char.ToUpperInvariant(_command.Where[0]) + _command.Where.Substring(1);
         public bool HasCommandLocation => _command != null;
 
         /// <summary>HGSS keeps its starters in the ARM9, so there is no script command to point at.</summary>
-        public bool CanManageCommand => StarterRotomSource.IsAvailable && IsHeldItemSupported;
+        public bool CanManageCommand => StarterRotomSource.IsAvailable && !IsHgss && !IsDiamondOrPearl;
 
-        /// <summary>HGSS starters never carry a held item, and DP keep the item out of reach.</summary>
-        public bool IsHeldItemSupported =>
-            RomInfo.GameFamily != RomInfo.GameFamilies.HGSS && !IsDiamondOrPearl;
+        public bool IsHeldItemSupported => IsHgss ? _hgssCode : !IsDiamondOrPearl;
 
         /// <summary>Shown instead of the held item and level fields on Diamond and Pearl.</summary>
         public bool HasScriptNote => IsDiamondOrPearl;
@@ -210,7 +212,10 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             _starter1 = starters[0];
             _starter2 = starters[1];
             _starter3 = starters[2];
-            _heldItem = IsHeldItemSupported ? StarterPokemonData.GetHeldItem() : 0;
+            (int Level, int Item)? hgss = StarterPokemonData.GetHgssLevelAndItem();
+            _hgssCode = hgss != null;
+            _heldItem = hgss?.Item ?? (IsHeldItemSupported ? StarterPokemonData.GetHeldItem() : 0);
+            if (hgss != null) { _starterLevel = hgss.Value.Level; OnPropertyChanged(nameof(StarterLevel)); }
             OnPropertyChanged(nameof(Starter1));
             OnPropertyChanged(nameof(Starter2));
             OnPropertyChanged(nameof(Starter3));
@@ -241,7 +246,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             SpeciesEditable = true;
             CommandsHaveChanged = false;
 
-            if (!IsDiamondOrPearl && StarterRotomSource.IsAvailable)
+            if (!IsDiamondOrPearl && !IsHgss && StarterRotomSource.IsAvailable)
             {
                 string remembered = RememberedChoice();
                 _command = StarterRotomSource.FindByKey(remembered)
@@ -349,6 +354,11 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         // ── Commands ──────────────────────────────────────────────────────────
         public void SaveChanges()
         {
+            if (_hgssCode && HeldItem > StarterPokemonData.HgssMaxHeldItem)
+            {
+                AppMessages.Error($"Not saved: HeartGold and SoulSilver starters can only hold items up to number {StarterPokemonData.HgssMaxHeldItem}.", "Starter Pokémon editor");
+                return;
+            }
             int[] newStarters = new[] { Starter1, Starter2, Starter3 };
             List<int> touchedScripts = new List<int>();
             // Applying starters also patches the selection scene, the rival's teams and the dialogue,
@@ -371,7 +381,12 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             // same way the Script editor saves one: change the line, compile the project. Writing the
             // bytes instead would be undone the next time that script is compiled.
             bool throughTheScript = _command != null;
-            if (IsHeldItemSupported && !throughTheScript)
+            if (_hgssCode && !StarterPokemonData.SetHgssLevelAndItem(StarterLevel, HeldItem))
+            {
+                AppMessages.Error("The level and held item weren't saved: a patch changed how the game sets them.", "Starter Pokémon editor");
+                return;
+            }
+            if (IsHeldItemSupported && !throughTheScript && !_hgssCode)
             {
                 StarterPokemonData.SetHeldItem(HeldItem);
                 if (RomInfo.StarterHeldItemScriptFileID >= 0) touchedScripts.Add(RomInfo.StarterHeldItemScriptFileID);
