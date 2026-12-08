@@ -1722,7 +1722,7 @@ namespace DSPRE.Avalonia
             new() { Gate = "BottomScreenEditorView", Name = "Bottom screen",         Keywords = "touch menu poketch pokétch bottom screen field panel icons poke ball", Run = () => OpenBottomScreenEditor() },
             new() { Gate = "CellAnimationEditorView", Name = "Cell animations",       Keywords = "nanr animation frames cell sprite sequence playback timing", Run = OpenCellAnimationPicker },
             new() { Gate = "DungeonCutinEditorView", Name = "Dungeon cut-in editor",  Keywords = "dungeon location splash hgss", Run = OpenDungeonCutinEditor },
-            new() { Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Run = OpenNamingScreenEditor },
+            new() { Gate = "ScreensEditorView", Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Shown = () => ScreenShown("naming"), Run = OpenNamingScreenEditor },
             new() { Gate = "TrainerCardEditorView", Name = "Trainer card",          Keywords = "rank front back graphics", Run = OpenTrainerCardEditor },
             new() { Gate = "ParticleLibraryView", Name = "Particles",             Keywords = "spa particle emitter effect move animation seal burst sparkle", Run = OpenParticleLibrary },
             new() { Gate = "BallCapsuleEditorView", Name = "Ball capsules",         Keywords = "seal sticker capsule poke ball send out particles effect", Run = OpenBallCapsuleEditor },

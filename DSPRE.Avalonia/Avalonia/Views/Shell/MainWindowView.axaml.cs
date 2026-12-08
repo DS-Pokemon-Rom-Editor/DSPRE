@@ -451,6 +451,7 @@ namespace DSPRE.Avalonia.Views.Shell
         {
             foreach (MenuItem item in ScreensMenu.Items.OfType<MenuItem>())
                 item.IsVisible = item.Tag is not string key || ViewModels.Graphics.ScreenCatalog.Lists(key);
+            NamingScreenMenu.IsVisible = DSPRE.Avalonia.Gating.Gates.Shows("ScreensEditorView") && ViewModels.Graphics.ScreenCatalog.Lists("naming");
         }
 
         private void ScreensAt_Click(object sender, RoutedEventArgs e)

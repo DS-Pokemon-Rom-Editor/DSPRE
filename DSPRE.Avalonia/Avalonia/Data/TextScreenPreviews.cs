@@ -14,7 +14,8 @@ namespace DSPRE.Avalonia.Data
         /// <summary>Opens the editor for these graphics at this page.</summary>
         public Action Open { get; init; }
         public string EditorName { get; init; }
-        public bool HasEditor => Open != null;
+        public string Gate { get; init; }
+        public bool HasEditor => Open != null && Gating.Gates.Shows(Gate);
         public string OpenText => EditorName != null ? "Open in " + EditorName : "Open";
         public int Stops { get; init; } = 1;
         /// <summary>True when the game moves to the next box on its own.</summary>
@@ -140,6 +141,7 @@ namespace DSPRE.Avalonia.Data
                 MovesOnByItself = stops > 1,
                 Picture = ImageConverter.FromRgba(top, 256, 192),
                 Open = AvaloniaEditorLauncher.OpenBattleScreenEditor,
+                Gate = "BattleScreenEditorView",
                 EditorName = "Battle screen",
             });
             if (message && GameTextScreens.IsRecordingStopLine(line) && GameTextScreens.RecordingStopped(line, text) is byte[] stopPage)
@@ -148,6 +150,7 @@ namespace DSPRE.Avalonia.Data
                     Name = "Battle screen graphics: bottom",
                     Picture = ImageConverter.FromRgba(stopPage, 256, 192),
                     Open = AvaloniaEditorLauncher.OpenBattleScreenEditor,
+                    Gate = "BattleScreenEditorView",
                     EditorName = "Battle screen",
                 });
         }
@@ -174,6 +177,7 @@ namespace DSPRE.Avalonia.Data
                 Name = "Touch screen graphics: bottom",
                 Picture = ImageConverter.FromRgba(rgba, 256, 192),
                 Open = () => AvaloniaEditorLauncher.OpenBottomScreenEditor(),
+                Gate = "BottomScreenEditorView",
                 EditorName = "Bottom screen",
             });
         }
@@ -318,6 +322,7 @@ namespace DSPRE.Avalonia.Data
                                     Name = $"{graphics}: {(top ? "top" : "bottom")}",
                                     Open = bookIndex == 0 ? () => AvaloniaEditorLauncher.OpenPokedexGraphics(sample, pageId)
                                                           : () => _ = AvaloniaEditorLauncher.OpenSummaryScreenAsync(sample, pageId),
+                                    Gate = bookIndex == 0 ? "ScreensEditorView" : "SummaryScreenEditorView",
                                     EditorName = "Screens",
                                     Picture = ImageConverter.FromRgba(composed.Rgba, ScreenPageComposer.Width, ScreenPageComposer.Height),
                                 });
@@ -334,7 +339,7 @@ namespace DSPRE.Avalonia.Data
                 catch (Exception ex) { AppLogger.WarnOnce("TextScreenPreviews.FieldWindows", ex); }
                 foreach (GameTextScreens.Shot shot in GameTextScreens.For(bank, line, text, ArchiveLine, stop))
                     shots.Add(new TextScreenShot { Name = shot.Name, Picture = ImageConverter.FromRgba(shot.Rgba, 256, 192),
-                                                     Open = OpenFor(shot, bank, line),
+                                                     Open = OpenFor(shot, bank, line), Gate = GateFor(shot),
                                                      EditorName = shot.Editor == GameTextScreens.ShotEditor.Screens ? "Screens" : null, Stops = shot.Stops,
                                                      MovesOnByItself = shot.MovesOnByItself });
             }
@@ -349,6 +354,15 @@ namespace DSPRE.Avalonia.Data
             GameTextScreens.ShotEditor.PokegearPhoneBook => () => AvaloniaEditorLauncher.OpenPokegearPhoneBook(),
             GameTextScreens.ShotEditor.Graphic => () => AvaloniaEditorLauncher.OpenGraphicAt(shot.Graphic.Dir, shot.Graphic.Member, preferAssembled: true),
             _ => () => AvaloniaEditorLauncher.OpenScreensEditor(shot.Key, bank, line),
+        };
+
+        private static string GateFor(GameTextScreens.Shot shot) => shot.Editor switch
+        {
+            GameTextScreens.ShotEditor.TrainerCard => "TrainerCardEditorView",
+            GameTextScreens.ShotEditor.TitleScreen => "TitleScreenEditorView",
+            GameTextScreens.ShotEditor.PokegearPhoneBook => "PokegearPhoneBookView",
+            GameTextScreens.ShotEditor.Graphic => "GraphicsBrowserView",
+            _ => "ScreensEditorView",
         };
 
         private static long Footprint(byte[] with, byte[] without)

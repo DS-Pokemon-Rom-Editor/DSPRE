@@ -223,7 +223,7 @@
         <Separator/>
         <MenuItem Header="Battle scenes" Click="BattleSceneBrowser_Click" gating:Gate.Key="BattleSceneBrowserView" IsEnabled="{Binding CanUseBattleSceneBrowser}" ToolTip.Tip="{Binding BlockedNote[BattleSceneBrowserView]}"/>
         <MenuItem Header="Dungeon cut-in editor" Click="DungeonCutinEditor_Click" gating:Gate.Key="DungeonCutinEditorView" IsEnabled="{Binding CanUseDungeonCutinEditor}" ToolTip.Tip="{Binding DungeonCutinEditorNote}"/>
-        <MenuItem Header="Naming screen" Click="NamingScreenEditor_Click" IsEnabled="{Binding CanUseNamingScreenEditor}"
+        <MenuItem x:Name="NamingScreenMenu" Header="Naming screen" Click="NamingScreenEditor_Click" gating:Gate.Key="ScreensEditorView" IsEnabled="{Binding CanUseNamingScreenEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='The icons beside a name being typed: the player, rival, box and more'}"/>
         <MenuItem Header="Game icon &amp; banner" Click="BannerEditor_Click" gating:Gate.Key="BannerEditorView" IsEnabled="{Binding CanUseBannerEditor}"
                   ToolTip.Tip="{Binding HgeUnlinkedNote, TargetNullValue='Edit the 32×32 icon and menu titles shown in the DS system menu (ds-rom projects)'}"/>
