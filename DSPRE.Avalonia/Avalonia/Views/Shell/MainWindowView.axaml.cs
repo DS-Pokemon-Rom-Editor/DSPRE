@@ -586,7 +586,7 @@ namespace DSPRE.Avalonia.Views.Shell
             string folder = await DialogHelper.OpenFolderAsync(this, "Choose where to export the docs");
             if (string.IsNullOrEmpty(folder)) return;
             MainWindowViewModel vm = DataContext as MainWindowViewModel;
-            if (vm != null) { vm.BusyText = "Exporting docs"; vm.BusyHint = ""; vm.IsBusy = true; }
+            if (vm != null) { vm.BusyText = "Exporting docs…"; vm.BusyHint = ""; vm.IsBusy = true; }
             System.Collections.Generic.List<string> failed;
             try
             {
