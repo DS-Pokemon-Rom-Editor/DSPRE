@@ -9,7 +9,7 @@
   <DockPanel Margin="16">
 
     <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
-      <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Warning}"/>
+      <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Warn}"/>
       <TextBlock Text="{Binding Outcome}" IsVisible="{Binding !HasProblem}" TextWrapping="Wrap"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Content="Cancel" Click="Cancel_Click"/>
@@ -63,7 +63,7 @@
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                   <TextBlock Text="{Binding Label}"/>
-                  <TextBlock Text="{Binding Uses}" IsVisible="{Binding HasUses}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Warning}"/>
+                  <TextBlock Text="{Binding Uses}" IsVisible="{Binding HasUses}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Warn}"/>
                 </StackPanel>
                 <CheckBox Grid.Column="2" Content="Keep" IsChecked="{Binding Keep}" VerticalAlignment="Center"/>
               </Grid>

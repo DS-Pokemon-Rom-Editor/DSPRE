@@ -87,7 +87,7 @@
                   <TextBlock Text="{Binding HoverNote}" MinHeight="16" FontFamily="{StaticResource CodeFont}"/>
                   <TextBlock Text="{Binding PaintedGroundWarning}" TextWrapping="Wrap"
                              IsVisible="{Binding PaintedGroundWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
-                             Foreground="{DynamicResource Editor.Warning}"/>
+                             Foreground="{DynamicResource Editor.Warn}"/>
                 </StackPanel>
 
                 <TabControl>

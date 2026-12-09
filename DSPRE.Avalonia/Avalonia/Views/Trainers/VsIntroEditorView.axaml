@@ -529,7 +529,7 @@
                 <controls:HelpTip Text="Fill order of the black blocks, 0 left to 7 right."/>
               </StackPanel>
               <TextBox Text="{Binding BlockOrderText}" Width="240" HorizontalAlignment="Left"/>
-              <TextBlock Text="{Binding BlockOrderError}" Foreground="{DynamicResource Editor.Warning}"
+              <TextBlock Text="{Binding BlockOrderError}" Foreground="{DynamicResource Editor.Warn}"
                          IsVisible="{Binding BlockOrderError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>
           </ScrollViewer>

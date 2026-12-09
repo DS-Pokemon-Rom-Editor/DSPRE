@@ -35,7 +35,7 @@
 
         <TextBlock Text="{Binding Warning}" TextWrapping="Wrap"
                    IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   Foreground="{DynamicResource Editor.Warning}"/>
+                   Foreground="{DynamicResource Editor.Warn}"/>
 
         <Rectangle Height="1" Fill="{DynamicResource Editor.Separator}"/>
 

@@ -101,7 +101,7 @@
 
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Warning}" TextWrapping="Wrap" Margin="0,6,0,0"
                IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
-               Foreground="{DynamicResource Editor.Warning}"/>
+               Foreground="{DynamicResource Editor.Warn}"/>
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" TextWrapping="Wrap" Margin="0,4,0,0"
                Foreground="{DynamicResource Editor.Subtle}"/>
 
