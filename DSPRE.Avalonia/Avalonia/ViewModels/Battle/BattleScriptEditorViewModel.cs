@@ -105,7 +105,25 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         // Pads the args to the opcode's fixed count. Extra ones stay, for variable-length opcodes.
         private void PadArgs() { int need = ArgCountOf?.Invoke(_opId, Args) ?? 0; while (Args.Count < need) Args.Add(0); }
         public string OpName => OpNameOf?.Invoke(_opId) ?? ("op" + _opId);
-        public string OpDisplay => BattleAnimSchema.OpcodeDisplay(OpName, Script);
+        public string OpDisplay => _block is EmitterBlock b ? BattleAnimSchema.BlockTitle(b) : BattleAnimSchema.OpcodeDisplay(OpName, Script);
+
+        private EmitterBlock? _block;
+        internal EmitterBlock? Block => _block;
+        private string _problem;
+        public string Problem => _problem;
+        public bool HasProblem => _problem != null;
+
+        internal void SetCheck(EmitterBlock? block, string problem)
+        {
+            if (_problem != problem) { _problem = problem; Raise(nameof(Problem)); Raise(nameof(HasProblem)); }
+            if (_block == block) return;
+            _block = block;
+            Raise(nameof(OpDisplay));
+            Rebuild();
+        }
+
+        private string Label(int i) => _block is EmitterBlock b && b != EmitterBlock.Settings
+            ? BattleAnimSchema.BlockParamLabel(b, i, Args) : BattleAnimSchema.ParamLabel(OpName, i, Args, Script);
         public string OpDoc => BattleAnimSchema.OpcodeDoc(OpName, Script);
         public bool HasDoc => !string.IsNullOrEmpty(OpDoc);
         // Sets the opcode during load without raising an edit. The caller rebuilds.
@@ -124,7 +142,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 for (int i = 0; i < Args.Count; i++)
                 {
                     if (i > 0) sb.Append("  ");
-                    sb.Append(BattleAnimSchema.ParamLabel(OpName, i, Args, Script)).Append('=').Append(Args[i]);
+                    sb.Append(Label(i)).Append('=').Append(Args[i]);
                 }
                 return sb.ToString();
             }
@@ -139,7 +157,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 for (int i = 0; i < Args.Count; i++)
                 {
                     if (i > 0) sb.Append("  ");
-                    sb.Append(BattleAnimSchema.ParamLabel(OpName, i, Args, Script)).Append('=').Append(Args[i]);
+                    sb.Append(Label(i)).Append('=').Append(Args[i]);
                 }
                 return sb.ToString();
             }
@@ -170,8 +188,8 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             Params.Clear();
             for (int i = 0; i < Args.Count; i++)
-                Params.Add(new ParamVM(BattleAnimSchema.ParamLabel(OpName, i, Args, Script), Args[i], i, this,
-                                       BattleAnimSchema.EnumFor(OpName, i)));
+                Params.Add(new ParamVM(Label(i), Args[i], i, this,
+                                       _block is EmitterBlock b && b != EmitterBlock.Settings ? null : BattleAnimSchema.EnumFor(OpName, i)));
             Raise(nameof(Summary)); Raise(nameof(ValuesSummary)); Raise(nameof(HasValues)); Raise(nameof(RawArgs)); Raise(nameof(HasParams));
         }
         public bool HasParams => Args.Count > 0;

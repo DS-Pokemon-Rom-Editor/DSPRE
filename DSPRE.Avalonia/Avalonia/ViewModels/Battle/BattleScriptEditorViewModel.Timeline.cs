@@ -111,6 +111,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (!IsAnimation || cmds.Count == 0 || _fileIndex < 0) { Timeline = null; return; }
             BattleAnimTrace trace = RecordTrace(cmds, null);
+            CheckSettingsBlocks();
             if (trace == null) { Timeline = null; return; }
             foreach (BattleAnimTrace.Item item in trace.Items) LabelTimelineItem(item, cmds);
             Timeline = trace;
@@ -123,9 +124,24 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             {
                 BattleAnimPlayer player = NewPlayer(cmds, _fileIndex, live: false);
                 while (!player.Finished && player.Pass < MaxPreviewFrames && (stopAfter == null || !stopAfter(player.Trace))) player.Step();
+                if (stopAfter == null) _checked = player;
                 return player.Trace;
             }
             catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.RecordTrace", ex); return null; }
+        }
+
+        private BattleAnimPlayer _checked;
+
+        private void CheckSettingsBlocks()
+        {
+            BattleAnimPlayer player = _checked;
+            _checked = null;
+            for (int i = 0; i < Rows.Count; i++)
+            {
+                EmitterBlock? block = player != null && player.BlockRoles.TryGetValue(i, out EmitterBlock b) ? b : null;
+                string problem = player != null && player.CardProblems.TryGetValue(i, out string p) ? p : null;
+                Rows[i].SetCheck(block, problem);
+            }
         }
 
         /// <summary>The value of a bar's command that moves its end or the whole bar, or null.</summary>

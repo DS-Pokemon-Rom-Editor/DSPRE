@@ -62,13 +62,14 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 {
                     sb.Append(' ');
                     int v = row.Args[i];
-                    string label = BattleAnimSchema.ParamName(raw, i, !IsAnimation);
-                    BattleAnimSchema.EnumOption[] opts = BattleAnimSchema.EnumFor(raw, i);
+                    bool block = row.Block is EmitterBlock b && b != EmitterBlock.Settings;
+                    string label = block ? BattleAnimSchema.BlockParamLabel(row.Block.Value, i, row.Args) : BattleAnimSchema.ParamName(raw, i, !IsAnimation);
+                    BattleAnimSchema.EnumOption[] opts = block ? null : BattleAnimSchema.EnumFor(raw, i);
                     string valText = v.ToString(CultureInfo.InvariantCulture);
                     if (opts != null)
                         foreach (BattleAnimSchema.EnumOption o in opts) if (o.Value == v) { valText = BattleAnimSchema.Token(o.Label, true); break; }
                     if (label.StartsWith("Param ", StringComparison.Ordinal)) sb.Append(valText);
-                    else sb.Append(BattleAnimSchema.ArgToken(raw, i, !IsAnimation)).Append('=').Append(valText);
+                    else sb.Append(block ? BattleAnimSchema.Token(label, false) : BattleAnimSchema.ArgToken(raw, i, !IsAnimation)).Append('=').Append(valText);
                 }
                 sb.Append('\n');
             }
@@ -112,6 +113,23 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         private static bool TryParseArgValue(string rawOpName, int argIndex, string token, out int v)
             => TryParseWord(token, out v) || TryResolveEnum(rawOpName, argIndex, token, out v);
+
+        private static int BlockArgIndex(EmitterBlock block, string label)
+        {
+            for (int i = 0; i < 6; i++)
+                if (string.Equals(BattleAnimSchema.Token(BattleAnimSchema.BlockParamLabel(block, i, null), false), label, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+
+        // An exact label match wins, since Direction's labels also fit Position.
+        private static EmitterBlock? BlockNamedBy(string[] toks)
+        {
+            List<string> labels = toks.Skip(1).Where(t => t.IndexOf('=') > 0).Select(t => t.Substring(0, t.IndexOf('='))).ToList();
+            if (labels.All(l => ResolveArgIndex("SetExtraParams", l, false) >= 0)) return null;
+            List<EmitterBlock> fits = Enum.GetValues<EmitterBlock>()
+                .Where(b => b != EmitterBlock.Settings && labels.All(l => BlockArgIndex(b, l) >= 0)).ToList();
+            return fits.Count == 0 ? null : fits.FirstOrDefault(b => BattleAnimSchema.BlockNameCount(b) == labels.Distinct(StringComparer.OrdinalIgnoreCase).Count(), fits[0]);
+        }
 
         // Scans only the opcode's known labels, stopping at the first generic "Param N".
         private static int ResolveArgIndex(string rawOpName, string label, bool script)
@@ -202,6 +220,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             Dictionary<int, int> slotValue, List<(string tok, int col)> bareToks, List<TextError> errors)
         {
             bool argOk = true;
+            EmitterBlock? block = raw == "SetExtraParams" ? BlockNamedBy(toks) : null;
             for (int i = 1; i < toks.Length; i++)
             {
                 string tok = toks[i];
@@ -213,7 +232,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
                 string label = tok.Substring(0, eq);
                 string valTok = tok.Substring(eq + 1);
-                int idx = ResolveArgIndex(raw, label, !IsAnimation);
+                int idx = block is EmitterBlock b ? BlockArgIndex(b, label) : ResolveArgIndex(raw, label, !IsAnimation);
                 if (idx < 0)
                 {
                     errors.Add(new TextError(lineStart + Math.Max(0, col), tok.Length, $"Unknown argument '{label}'"));

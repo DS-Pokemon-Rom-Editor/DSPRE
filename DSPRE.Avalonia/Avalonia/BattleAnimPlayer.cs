@@ -321,6 +321,22 @@ namespace DSPRE.Avalonia
         private readonly List<string> _notes = new List<string>();
         public IReadOnlyList<string> Notes => _notes;
 
+        private readonly Dictionary<int, DSPRE.Graphics.EmitterBlock> _blockRoles = new Dictionary<int, DSPRE.Graphics.EmitterBlock>();
+        private readonly Dictionary<int, string> _cardProblems = new Dictionary<int, string>();
+        private bool _blocksUnknown;
+
+        public IReadOnlyDictionary<int, DSPRE.Graphics.EmitterBlock> BlockRoles => _blockRoles;
+
+        /// <summary>Settings blocks that would crash or stall the game, by command index.</summary>
+        public IReadOnlyDictionary<int, string> CardProblems => _cardProblems;
+
+        private string TrackSettingsBlock(string name)
+        {
+            if (name != "SetExtraParams") _blocksUnknown = false;
+            else if (!_blocksUnknown) _cardProblems.TryAdd(_lastCmd, "No emitter reads this block, so the game stalls.");
+            return name;
+        }
+
         private readonly List<int> _routinesRun = new List<int>();
         public IReadOnlyList<int> RoutinesRun => _routinesRun;
 
@@ -658,7 +674,7 @@ namespace DSPRE.Avalonia
                 _lastCmd = _pc;
                 _pc++;
 
-                switch (name)
+                switch (TrackSettingsBlock(name))
                 {
                     case "End":
                         // The game always spends one pass on End, then holds it until every emitter, effect and
@@ -1074,10 +1090,16 @@ namespace DSPRE.Avalonia
             _contest ? (vis == 0 ? (216.0, 112.0) : (80.0, 42.0)) : vis == 0 ? (64.0, 112.0) : (192.0, 48.0);
 
         // The callbacks read the SetExtraParams blocks after the command, and the script carries on past them.
-        private int[] NextExtraParams()
+        private int[] NextExtraParams(DSPRE.Graphics.EmitterBlock role, int count)
         {
-            if (_pc >= _cmds.Count || BattleAnimCommands.Name(_version, _cmds[_pc].OpId) != "SetExtraParams") return null;
+            if (_pc >= _cmds.Count || BattleAnimCommands.Name(_version, _cmds[_pc].OpId) != "SetExtraParams")
+            {
+                _cardProblems.TryAdd(_lastCmd, $"Needs a {DSPRE.Graphics.BattleAnimSchema.BlockTitle(role)} block after it, or the game crashes.");
+                return null;
+            }
+            _blockRoles[_pc] = role;
             int[] args = _cmds[_pc].Args;
+            if (args.Length == 0 || args[0] != count) _cardProblems.TryAdd(_pc, $"A {DSPRE.Graphics.BattleAnimSchema.BlockTitle(role)} block needs {count} values.");
             _pc++;
             return args.Length > 1 ? args[1..] : Array.Empty<int>();
         }
@@ -1085,7 +1107,11 @@ namespace DSPRE.Avalonia
         private void CreateEmitter(int slot, int index, int resource, int callback)
         {
             _particles.ExtraParams = NextExtraParams;
+            int emitters = _particles.EmitterCountIn(slot);
+            if (emitters >= 0 && (resource < 0 || resource >= emitters))
+                _cardProblems.TryAdd(_lastCmd, $"The particle file in slot {slot} has no particle data {resource}.");
             SplEmitter e = _particles.CreateEmitter(slot, index, resource, callback);
+            _blocksUnknown = e == null;
             if (e == null) return;
             BattleAnimTrace.Item item = AddTrace(BattleAnimTrace.Lane.Particles, _lastCmd);
             item.A = slot; item.B = resource;

@@ -3,6 +3,9 @@ using System.Text;
 
 namespace DSPRE.Graphics
 {
+    /// <summary>How the game reads a SetExtraParams block.</summary>
+    public enum EmitterBlock { Settings, Position, PositionOffset, FieldSettings, TargetPoint, CameraAngle, Direction }
+
     public static class BattleAnimSchema
     {
         private static readonly Dictionary<string, string> Opcodes = new()
@@ -345,6 +348,34 @@ namespace DSPRE.Graphics
               new("Arc 161", 12), new("Arc 161 (alt)", 13), new("Arc 308", 14), new("Arc 308 (alt)", 15), new("Arc 304", 16), new("Arc 304 (alt)", 17),
               new("Arc 320", 18), new("Arc 320 (alt)", 19), new("Arc 406", 20), new("Arc 406 (alt)", 21), new("Contest bubble", 22), new("Contest thread", 23),
               new("Bubble", 24), new("Contest 389", 25), new("Move 194", 26) };
+
+        public static string BlockTitle(EmitterBlock block) => block switch
+        {
+            EmitterBlock.Position => "Position",
+            EmitterBlock.PositionOffset => "Position offset",
+            EmitterBlock.FieldSettings => "Field settings",
+            EmitterBlock.TargetPoint => "Target point",
+            EmitterBlock.CameraAngle => "Camera angle",
+            EmitterBlock.Direction => "Direction",
+            _ => "Emitter settings",
+        };
+
+        private static readonly Dictionary<EmitterBlock, string[]> BlockNames = new Dictionary<EmitterBlock, string[]>
+        {
+            [EmitterBlock.Position] = new[] { "Values", "Same on both sides", "X", "Y", "Z" },
+            [EmitterBlock.PositionOffset] = new[] { "Values", "Same on both sides", "X", "Y", "Z" },
+            [EmitterBlock.FieldSettings] = new[] { "Values", "Mode", "Same on both sides", "X", "Y", "Z" },
+            [EmitterBlock.TargetPoint] = new[] { "Values", "X", "Y", "Z", "Mirror" },
+            [EmitterBlock.CameraAngle] = new[] { "Values", "Value 1", "Angle X", "Angle Y", "Angle Z" },
+            [EmitterBlock.Direction] = new[] { "Values", "X", "Y", "Z" },
+        };
+
+        public static int BlockNameCount(EmitterBlock block) => BlockNames.TryGetValue(block, out string[] names) ? names.Length : 0;
+
+        public static string BlockParamLabel(EmitterBlock block, int index, IReadOnlyList<int> args)
+            => BlockNames.TryGetValue(block, out string[] names)
+                ? index < names.Length ? names[index] : "Value " + index
+                : ParamLabel("SetExtraParams", index, args);
 
         public static EnumOption[] EnumFor(string opName, int index)
         {

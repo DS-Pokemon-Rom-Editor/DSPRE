@@ -64,9 +64,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             RaiseUndo();
             Dirty = false;
             TextErrors = Array.Empty<TextError>();
-            SyncTextFromRows();
             RefreshViewLines();
             RefreshStoryboard();
+            SyncTextFromRows();
             SetupCellPreview();
             OnPropertyChanged(nameof(HasRows));
             OnPropertyChanged(nameof(EntryHeader));
@@ -108,10 +108,10 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             _shownBytes = bytes;
             _lastStep = default;
             TextErrors = Array.Empty<TextError>();
-            SyncTextFromRows();
             Dirty = DiffersFromLoaded();
             RefreshViewLines();
             RefreshStoryboard();
+            SyncTextFromRows();
             OnPropertyChanged(nameof(HasRows));
             OnPropertyChanged(nameof(EntryHeader));
             RaiseUndo();

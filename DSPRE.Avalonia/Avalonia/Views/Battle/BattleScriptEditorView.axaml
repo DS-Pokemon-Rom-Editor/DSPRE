@@ -90,6 +90,8 @@
                           <TextBlock Text="{Binding OpDisplay}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="SemiBold"/>
                           <TextBlock Text="{Binding ValuesSummary}" IsVisible="{Binding HasValues}" TextTrimming="CharacterEllipsis"
                                      FontFamily="{StaticResource CodeFont}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}"/>
+                          <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" FontSize="11"
+                                     Foreground="{DynamicResource Editor.Warn}"/>
                         </StackPanel>
                         <Button Grid.Column="1" controls:Icon.Key="arrowup" Click="Up_Click" ToolTip.Tip="Move up" Padding="6,0" FontSize="12"/>
                         <Button Grid.Column="2" controls:Icon.Key="arrowdown" Click="Down_Click" ToolTip.Tip="Move down" Padding="6,0" FontSize="12"/>

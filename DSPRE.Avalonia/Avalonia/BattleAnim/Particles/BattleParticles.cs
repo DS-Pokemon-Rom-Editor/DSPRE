@@ -33,7 +33,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
         private int _current;
 
         /// <summary>Reads the next SetExtraParams block after the running command and moves the script past it.</summary>
-        public Func<int[]> ExtraParams;
+        public Func<DSPRE.Graphics.EmitterBlock, int, int[]> ExtraParams;
 
         public BattleParticles(ScriptNarc narc, SplRandom rng, bool attackerIsOpponent, bool selfTarget)
         {
@@ -179,6 +179,8 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
             return _renderer.Flush();
         }
 
+        public int EmitterCountIn(int slot) => slot >= 0 && slot < MaxSystems && _bySlot[slot] != null ? _bySlot[slot].Mgr.Resources.Count : -1;
+
         public IEnumerable<SplManager> Managers() { foreach (PSystem ps in _global) if (ps != null) yield return ps.Mgr; }
 
         // --- emitters ---
@@ -198,9 +200,9 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
             return e;
         }
 
-        private int[] Extra(int count)
+        private int[] Extra(int count, DSPRE.Graphics.EmitterBlock role)
         {
-            int[] got = ExtraParams?.Invoke();
+            int[] got = ExtraParams?.Invoke(role, count);
             int[] p = new int[count];
             if (got != null) Array.Copy(got, p, Math.Min(count, got.Length));
             return p;
@@ -253,13 +255,13 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
         private void AxisPos(SplEmitter e, bool forward, int behaviorMode, int targetMode)
         {
             bool startPlayer = forward ? AttackerIsPlayer : DefenderIsPlayer;
-            int[] dirPlToEm = Extra(3);
-            for (int i = 0; i < 6; i++) Extra(3);
+            int[] dirPlToEm = Extra(3, DSPRE.Graphics.EmitterBlock.Direction);
+            for (int i = 0; i < 6; i++) Extra(3, DSPRE.Graphics.EmitterBlock.Direction);
             short dx = (short)(startPlayer ? dirPlToEm[0] : -dirPlToEm[0]);
             short dy = (short)(startPlayer ? dirPlToEm[1] : -dirPlToEm[1]);
             short dz = (short)(startPlayer ? dirPlToEm[2] : -dirPlToEm[2]);
             int sign = Sign(startPlayer);
-            int[] ex = Extra(3);
+            int[] ex = Extra(3, DSPRE.Graphics.EmitterBlock.Direction);
             (int X, int Y, int Z) start = Pos(forward);
             int px, py, pz;
             if (ex[0] == 0 && ex[1] == 0 && ex[2] == 0) { px = start.X; py = start.Y; pz = start.Z; }
@@ -281,7 +283,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
                     case 4: { (int X, int Y, int Z) a = Pos(forward); tx = a.X; ty = a.Y; tz = a.Z; break; }
                     case 5:
                     {
-                        int[] p = Extra(4);
+                        int[] p = Extra(4, DSPRE.Graphics.EmitterBlock.TargetPoint);
                         tx = p[0]; ty = p[1]; tz = p[2];
                         switch (p[3])
                         {
@@ -334,7 +336,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
 
         private void Generic(SplEmitter e)
         {
-            GenericData d = new GenericData { Params = Extra(6) };
+            GenericData d = new GenericData { Params = Extra(6, DSPRE.Graphics.EmitterBlock.Settings) };
             int target = d.Params[1];
             d.StartIsAttacker = !(target == 1 || target == 3);
             d.StartPlayer = IsPlayer(d.StartIsAttacker);
@@ -354,7 +356,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
 
         private void Offset(GenericData d, ref int x, ref int y, ref int z)
         {
-            int[] p = Extra(4);
+            int[] p = Extra(4, DSPRE.Graphics.EmitterBlock.PositionOffset);
             d.Dir = Dir(d);
             if (p[0] == 1) d.Dir = 1;
             x += p[1] * d.Dir; y += p[2] * d.Dir; z += p[3] * d.Dir;
@@ -365,7 +367,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
             int[] chosen = null;
             for (int type = 0; type < 6; type++)
             {
-                int[] p = Extra(4);
+                int[] p = Extra(4, DSPRE.Graphics.EmitterBlock.PositionOffset);
                 if ((type == 0 && player) || (type == 1 && !player)) chosen = p;
             }
             chosen ??= new int[4];
@@ -386,7 +388,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
                 case 2: Set(Get(false, PosKind.Normal)); break;
                 case 3:
                 {
-                    int[] p = Extra(4);
+                    int[] p = Extra(4, DSPRE.Graphics.EmitterBlock.Position);
                     d.Dir = Dir(d);
                     if (p[0] == 1) d.Dir = 1;
                     x = p[1] * d.Dir; y = p[2] * d.Dir; z = p[3];
@@ -540,7 +542,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
 
         private int[] BehaviorParams(GenericData d)
         {
-            int[] p = Extra(5);
+            int[] p = Extra(5, DSPRE.Graphics.EmitterBlock.FieldSettings);
             d.Dir = Dir(d);
             if (p[1] == 1) d.Dir = 1;
             return p;
@@ -636,7 +638,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
             {
                 case 0: SetAngle(ps, 0, 0, 0); break;
                 case 1: ps.Cam.Orthographic = true; SetAngle(ps, (ushort)(DegIdx(45) + 1), (ushort)(DegIdx(45) + 1), 0); break;
-                case 2: { int[] p = Extra(4); SetAngle(ps, (ushort)p[1], (ushort)p[2], (ushort)p[3]); break; }
+                case 2: { int[] p = Extra(4, DSPRE.Graphics.EmitterBlock.CameraAngle); SetAngle(ps, (ushort)p[1], (ushort)p[2], (ushort)p[3]); break; }
                 case 3: ps.Cam.Orthographic = true; SetAngle(ps, (ushort)-DegIdx(67.502), (ushort)(DegIdx(45) + 1), (ushort)(DegIdx(22.5) + 1)); break;
                 case 4:
                     ps.Cam.Orthographic = true;
