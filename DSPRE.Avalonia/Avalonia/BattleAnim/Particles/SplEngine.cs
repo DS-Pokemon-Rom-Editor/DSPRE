@@ -721,6 +721,7 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
             uint value;
             if (rate < r.AlphaIn) value = (uint)((rate * (r.AlphaMid - r.AlphaStart)) / r.AlphaIn + r.AlphaStart);
             else if (rate < r.AlphaOut) value = (uint)r.AlphaMid;
+            else if (r.AlphaOut >= 255) value = (uint)r.AlphaEnd;
             else value = (uint)(((rate - 255) * (r.AlphaEnd - r.AlphaMid)) / (255 - r.AlphaOut) + r.AlphaEnd);
             p.AnimAlpha = (int)(((value * (uint)(255 - ((r.AlphaRandom * (int)_rng.U32(8)) >> 8))) >> 8) & 31);
         }
