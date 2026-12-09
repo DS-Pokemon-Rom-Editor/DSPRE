@@ -11,7 +11,8 @@
       "commandName": "WSL2",
       "distributionName": "Ubuntu",
       "environmentVariables": {
-        "DISPLAY": ":0"
+        "DISPLAY": ":0",
+        "MESA_D3D12_DEFAULT_ADAPTER_NAME": "NVIDIA"
       }
     },
     "DSPRE (Avalonia, WSL, beta editors on)": {
@@ -19,7 +20,8 @@
       "distributionName": "Ubuntu",
       "commandLineArgs": "--beta",
       "environmentVariables": {
-        "DISPLAY": ":0"
+        "DISPLAY": ":0",
+        "MESA_D3D12_DEFAULT_ADAPTER_NAME": "NVIDIA"
       }
     }
   }
