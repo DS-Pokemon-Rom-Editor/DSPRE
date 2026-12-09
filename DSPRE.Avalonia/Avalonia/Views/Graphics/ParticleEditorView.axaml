@@ -12,9 +12,15 @@
   <DockPanel>
     <controls:EditorToolbar>
         <ComboBox x:Name="EmitterPicker" ItemsSource="{Binding EmitterNames}" SelectedIndex="{Binding EmitterIndex}" Width="160"/>
+        <Button Content="Copy emitter" Click="CopyEmitter_Click" IsEnabled="{Binding CanCopyEmitter}" controls:EditorToolbar.Slot="Add"
+                ToolTip.Tip="{Binding WhyNotCopyEmitter}"/>
+        <Button Content="Remove last emitter" Click="RemoveEmitter_Click" IsEnabled="{Binding CanRemoveLastEmitter}"
+                ToolTip.Tip="{Binding WhyNotRemoveLastEmitter}"/>
         <CheckBox Content="Only this emitter" IsChecked="{Binding OnlySelected}" Margin="8,0"/>
         <Button Content="Replay" Click="Replay_Click" Width="80"/>
         <Button Content="Save" controls:Icon.Key="saveButton" Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}" MinWidth="70"/>
+        <Button Content="Save as new file" Click="SaveAsNew_Click" IsEnabled="{Binding CanSaveAsNew}"
+                ToolTip.Tip="{Binding WhyNotSaveAsNew}"/>
         <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Revert_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
         <controls:UndoRedoButtons/>
     </controls:EditorToolbar>
@@ -52,7 +58,14 @@
         <Border x:Name="ParticlePreview" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1" Width="514" Height="386" Background="#101418">
           <Image Source="{Binding Frame}" Width="512" Height="384" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None"/>
         </Border>
-        <TextBlock Text="Textures" FontWeight="SemiBold" Margin="0,6,0,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+          <TextBlock Text="Textures" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <Button Content="Add texture…" Click="AddTexture_Click" IsEnabled="{Binding CanAddTexture}"
+                  ToolTip.Tip="{Binding WhyNotAddTexture}"/>
+          <Button Content="Remove last texture" Click="RemoveTexture_Click" IsEnabled="{Binding CanRemoveLastTexture}"
+                  ToolTip.Tip="{Binding WhyNotRemoveLastTexture}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding MemoryText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
         <ListBox x:Name="TextureList" ItemsSource="{Binding Textures}" MaxHeight="260">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ParticleTextureRow">

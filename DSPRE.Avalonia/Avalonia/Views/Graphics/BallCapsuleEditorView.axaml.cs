@@ -154,8 +154,15 @@ namespace DSPRE.Avalonia.Views.Graphics
         private void EditParticles_Click(object sender, RoutedEventArgs e)
         {
             if (Chosen?.Seal == null || VM == null) return;
-            AvaloniaEditorLauncher.OpenParticleEditor(DirNames.BallParticles, Chosen.Seal.Particle, Chosen.Seal.Name, VM.ParticlesChanged,
-                                                      orthographic: true);
+            BallSeal seal = Chosen.Seal;
+            AvaloniaEditorLauncher.OpenParticleEditor(DirNames.BallParticles, seal.Particle, seal.Name, VM.ParticlesChanged,
+                                                      orthographic: true, savedAsNew: (from, to) => _ = OfferNewParticleFile(seal, to));
+        }
+
+        private async System.Threading.Tasks.Task OfferNewParticleFile(BallSeal seal, int to)
+        {
+            if (VM == null || !await DialogHelper.AskYesNoAsync($"Use particle file {to} for {seal.Name}?", "New particle file", this)) return;
+            VM.SetSealParticle(seal.Id, to);
         }
 
         private async void Discard_Click(object sender, RoutedEventArgs e)

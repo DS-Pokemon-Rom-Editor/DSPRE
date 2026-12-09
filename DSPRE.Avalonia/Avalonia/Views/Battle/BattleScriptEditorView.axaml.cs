@@ -57,13 +57,22 @@ namespace DSPRE.Avalonia.Views.Battle
 
         private void OnScalingChanged(object sender, System.EventArgs e) => FitPreviewScale();
 
+        private async System.Threading.Tasks.Task OfferNewParticleFile(int archive, int script, int from, int to)
+        {
+            if (VM == null || VM.ArchiveIndex != archive || VM.FileIndex != script) return;
+            if (!await DialogHelper.AskYesNoAsync($"Use particle file {to} in this move instead of file {from}?", "New particle file", TopLevel.GetTopLevel(this) as Window)) return;
+            VM.RetargetParticleFile(from, to);
+        }
+
         private void EditParticles_Click(object sender, RoutedEventArgs e)
         {
             if (VM == null || sender is not Button button) return;
             IReadOnlyList<(int File, bool Orthographic)> files = VM.ParticleFilesOfMove();
             string move = $"Move {VM.FileIndex}";
+            int archive = VM.ArchiveIndex, script = VM.FileIndex;
             void Open((int File, bool Orthographic) f) => AvaloniaEditorLauncher.OpenParticleEditor(
-                RomInfo.DirNames.WazaParticle, f.File, $"{move} particle file {f.File}", null, f.Orthographic);
+                RomInfo.DirNames.WazaParticle, f.File, $"{move} particle file {f.File}", null, f.Orthographic,
+                (from, to) => _ = OfferNewParticleFile(archive, script, from, to));
             if (files.Count == 0)
             {
                 _ = DialogHelper.ShowInfoAsync("This script loads no particle files.", "Edit particles");

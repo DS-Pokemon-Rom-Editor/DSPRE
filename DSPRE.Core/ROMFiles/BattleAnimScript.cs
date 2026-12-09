@@ -5,6 +5,13 @@ namespace DSPRE.ROMFiles
 {
     public static class BattleAnimScript
     {
+        public static WazaSeqVersion CurrentVersion => RomInfo.GameFamily switch
+        {
+            RomInfo.GameFamilies.HGSS => WazaSeqVersion.HGSS,
+            RomInfo.GameFamilies.Plat => WazaSeqVersion.Plat,
+            _ => WazaSeqVersion.DP,
+        };
+
         public static List<WazaSeqCommand> Parse(byte[] data, WazaSeqVersion version)
         {
             List<WazaSeqCommand> cmds = new List<WazaSeqCommand>();

@@ -25,11 +25,23 @@ namespace DSPRE.HgEngine
         /// <summary>Battle-script commands by opcode, or an empty map when no checkout is open or the file is missing.</summary>
         public static IReadOnlyDictionary<int, Command> Battle() => Load(BattleMacrosRelPath, ReadBattle);
 
+        public static string AnimationMacroText()
+        {
+            string path = MacroPath(AnimMacrosRelPath);
+            return path == null ? null : HgEngineFileCache.GetText(path);
+        }
+
+        private static string MacroPath(string rel)
+        {
+            if (!HgEngineProject.IsActive) return null;
+            string path = Path.Combine(HgEngineProject.RepoPathUnc, rel.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(path) ? path : null;
+        }
+
         private static Dictionary<int, Command> Load(string rel, Func<string, Dictionary<int, Command>> read)
         {
-            if (!HgEngineProject.IsActive) return new Dictionary<int, Command>();
-            string path = Path.Combine(HgEngineProject.RepoPathUnc, rel.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(path)) return new Dictionary<int, Command>();
+            string path = MacroPath(rel);
+            if (path == null) return new Dictionary<int, Command>();
             DateTime stamp = File.GetLastWriteTimeUtc(path);
             string key = path;
             lock (Cache)

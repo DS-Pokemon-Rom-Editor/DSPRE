@@ -4,6 +4,9 @@ namespace DSPRE.Avalonia
     {
         static partial void RegisterGraphics()
         {
+            RegisterGraphicsEditors();
+            RegisterGraphicsScreens();
+
             Add("GraphicsBrowserView", "All graphics",
                 S("name:SearchBox", "Every graphic", "Every picture in the game. Search by name or number."),
                 S("name:CategoryList", "Kinds", "Show one kind of graphic, or Everything."),
@@ -60,7 +63,10 @@ namespace DSPRE.Avalonia
                 S("name:PieceList", "Pieces", "Import or export a piece."),
                 S("name:SaveButtons", "Version", "HeartGold's or SoulSilver's title screen."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
+        }
 
+        private static void RegisterGraphicsEditors()
+        {
             Add("DungeonCutinEditorView", "Dungeon cut-in editor",
                 S("name:CutinList", "Splash screens", "The cut-ins shown on entering some places."),
                 S("name:LocationCard", "Location", "The place it is shown in."),
@@ -115,9 +121,11 @@ namespace DSPRE.Avalonia
             Add("ParticleEditorView", "Particle editor",
                 S(null, "Particle editor", "One particle effect, with a live preview."),
                 S("name:EmitterPicker", "Emitters", "Pick an emitter. Tick Only this emitter to hide the rest."),
+                S("name:EmitterPicker", "New emitters", "Copy emitter adds a copy at the end."),
                 S("name:FieldsPanel", "Settings", "The emitter's settings. Filter to find one."),
                 S("name:ParticlePreview", "Preview", "The effect, updated as you edit. Replay restarts it."),
-                S("name:TextureList", "Textures", "Export or replace a particle's picture."),
+                S("name:TextureList", "Textures", "Export, replace or add a texture."),
+                S("toolbar", "Save as new file", "Saves a copy under the next free file number."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
 
             Add("BallCapsuleEditorView", "Ball capsules",
@@ -125,9 +133,13 @@ namespace DSPRE.Avalonia
                 S("name:SealList", "Seals", "Drag a seal onto the capsule, or double-click it."),
                 S("name:BoardCanvas", "Capsule", "Drag seals to move them. Right-click removes one."),
                 S("name:SealButtons", "Seal art", "Edit the seal's sticker or its particles."),
+                S("name:SealParticlePanel", "Particle file", "The particle file the seal bursts with."),
                 S("name:SendOutPanel", "Send-out preview", "Watch the capsule play as a Pokémon is sent out."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
+        }
 
+        private static void RegisterGraphicsScreens()
+        {
             Add("TilesetBuilderView", "Picture to background",
                 S("toolbar", "Picture to background", "Turns a PNG into a background the game can draw."),
                 S("name:PictureArea", "Before and after", "Your picture, and how the game would draw it."),

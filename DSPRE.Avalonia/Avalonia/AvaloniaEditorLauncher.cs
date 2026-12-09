@@ -949,16 +949,16 @@ namespace DSPRE.Avalonia
 
         /// <summary>Opens one particle file for editing; <paramref name="changed"/> hears which entry was saved.</summary>
         public static void OpenParticleEditor(DirNames archive, int entry, string what, System.Action<int> changed,
-                                              bool orthographic = false)
+                                              bool orthographic = false, System.Action<int, int> savedAsNew = null)
         {
             if (Refused("ParticleEditorView")) return;
             if (GameDirs.ContainsKey(archive)) DSUtils.TryUnpackNarcs(new List<DirNames> { archive });
-            OpenParticleEditor(ArchiveFiles.Mapped(archive), entry, what, changed, orthographic);
+            OpenParticleEditor(ArchiveFiles.Mapped(archive), entry, what, changed, orthographic, savedAsNew);
         }
 
         /// <summary>The same, for any archive, including ones DSPRE does not map, which are saved in place.</summary>
         public static void OpenParticleEditor(ArchiveFiles source, int entry, string what, System.Action<int> changed,
-                                              bool orthographic = false)
+                                              bool orthographic = false, System.Action<int, int> savedAsNew = null)
         {
             if (Refused("ParticleEditorView")) return;
             // A second window on the same file would go stale and save over the first.
@@ -975,7 +975,7 @@ namespace DSPRE.Avalonia
             }
             try
             {
-                ParticleEditorViewModel vm = new ViewModels.Graphics.ParticleEditorViewModel(source, entry, what, changed, orthographic);
+                ParticleEditorViewModel vm = new ViewModels.Graphics.ParticleEditorViewModel(source, entry, what, changed, orthographic, savedAsNew);
                 new Views.Graphics.ParticleEditorView(vm).ShowManaged();
             }
             catch (System.Exception ex)

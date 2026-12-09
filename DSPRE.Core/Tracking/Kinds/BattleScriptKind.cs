@@ -42,12 +42,7 @@ namespace DSPRE.Tracking.Kinds
 
         public override IReadOnlyList<TrackedFile> Files(string id, ChangeContext ctx) => new[] { TrackedFile.Member(_dir, Number(id)) };
 
-        private static WazaSeqVersion Version => GameFamily switch
-        {
-            GameFamilies.HGSS => WazaSeqVersion.HGSS,
-            GameFamilies.Plat => WazaSeqVersion.Plat,
-            _ => WazaSeqVersion.DP,
-        };
+        private static WazaSeqVersion Version => BattleAnimScript.CurrentVersion;
 
         public override RecordFiles Export(string id, ChangeContext ctx)
         {

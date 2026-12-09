@@ -12,10 +12,20 @@ namespace DSPRE.Avalonia.Views.Graphics
 
         public ParticleLibraryView() { AvaloniaXamlLoader.Load(this); }
 
-        public ParticleLibraryView(ParticleLibraryViewModel vm) : this() { DataContext = vm; }
+        public ParticleLibraryView(ParticleLibraryViewModel vm) : this()
+        {
+            DataContext = vm;
+            vm.Attach();
+            Closed += (_, _) => vm.Detach();
+        }
 
         private void Open_Click(object sender, RoutedEventArgs e) => Open();
         private void List_DoubleTapped(object sender, TappedEventArgs e) => Open();
+
+        private void CopyToNew_Click(object sender, RoutedEventArgs e)
+        {
+            if (VM?.CopyToNewFile() != null) Open();
+        }
 
         private void Open()
         {

@@ -196,12 +196,17 @@ namespace DSPRE.HgEngine
                 }
 
                 if (byName.Count == 0) continue;
-                // Built members are listed whole, sourced or not, so positions match the archive; without a build
-                // only the sourced members are known.
-                into[HgEngineOwnedFiles.Normalise(target)] = names != null
-                    ? names.Select(n => byName.TryGetValue(n, out Source src) ? src : null).ToList()
-                    : byName.Values.ToList();
+                into[HgEngineOwnedFiles.Normalise(target)] = Members(names, byName);
             }
+        }
+
+        // Built members plus copied-in files, sorted by name.
+        private static List<Source> Members(List<string> built, SortedDictionary<string, Source> byName)
+        {
+            if (built == null) return byName.Values.ToList();
+            IEnumerable<string> copied = byName.Where(kv => kv.Value.Part == Part.Copy).Select(kv => kv.Key);
+            return built.Union(copied).OrderBy(n => n, StringComparer.Ordinal)
+                .Select(n => byName.TryGetValue(n, out Source src) ? src : null).ToList();
         }
 
         // A pattern rule such as $(BAGGFX_DIR)/5_%.NCGR: $(BAGGFX_DEPENDENCIES_DIR)/%.png names the PNG by the member's stem.

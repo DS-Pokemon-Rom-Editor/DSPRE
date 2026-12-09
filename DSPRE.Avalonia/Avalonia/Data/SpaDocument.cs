@@ -28,8 +28,17 @@ namespace DSPRE.Avalonia.Data
     public sealed class SpaDocument
     {
         private const uint Magic = 0x53504120;
-        private readonly byte[] _data;
-        private readonly SpaArchive _layout;
+        private const int HeaderSize = 32, TextureHeaderSize = 32;
+
+        // A battle particle set frees at most 16 textures and 16 palettes.
+        public const int MaxTextures = 16;
+
+        // Pt and HGSS give a set 0x4800 bytes (seals 0x4200); the game uses 0x419C of them.
+        public const int BlockRoom = 0x4800 - 0x419C, SealBlockRoom = 0x4200 - 0x419C;
+        public const int TextureMemoryRoom = 220672;
+
+        private byte[] _data;
+        private SpaArchive _layout;
 
         public int EmitterCount => _layout.Records.Count;
         public int TextureCount => _layout.Textures.Count;
@@ -165,6 +174,179 @@ namespace DSPRE.Avalonia.Data
                 Quantized = enc.Quantized, PaletteKept = enc.PaletteKept,
             };
         }
+
+        public int CopyEmitter(int index)
+        {
+            if (index < 0 || index >= EmitterCount) throw new ArgumentOutOfRangeException(nameof(index));
+            SpaRecordLayout record = _layout.Records[index];
+            byte[] copy = new byte[record.Length];
+            Array.Copy(_data, record.Offset, copy, 0, record.Length);
+            Splice(_layout.TextureOffset, 0, copy, emitters: +1, textures: 0);
+            return EmitterCount - 1;
+        }
+
+        public void RemoveLastEmitter()
+        {
+            if (EmitterCount == 0) throw new InvalidOperationException("There are no emitters.");
+            SpaRecordLayout record = _layout.Records[EmitterCount - 1];
+            Splice(record.Offset, record.Length, Array.Empty<byte>(), emitters: -1, textures: 0);
+        }
+
+        public int OwnTextureCount
+        {
+            get
+            {
+                int own = 0;
+                for (int i = 0; i < TextureCount; i++) if (GetTextureInfo(i).SharedWith < 0) own++;
+                return own;
+            }
+        }
+
+        /// <summary>Bytes this file uses of the particle set's memory block.</summary>
+        public int BlockBytes
+        {
+            get
+            {
+                int bytes = 20 * TextureCount;
+                foreach (SpaRecordLayout record in _layout.Records) bytes += RecordBlockBytes(record);
+                return bytes;
+            }
+        }
+
+        public int TextureBytes
+        {
+            get
+            {
+                int bytes = 0;
+                for (int i = 0; i < TextureCount; i++)
+                    if (GetTextureInfo(i).SharedWith < 0) bytes += BitConverter.ToInt32(_data, TexturePos(i) + 8);
+                return bytes;
+            }
+        }
+
+        public int EmitterBlockBytes(int index) => RecordBlockBytes(_layout.Records[index]);
+
+        private static int RecordBlockBytes(SpaRecordLayout record)
+        {
+            int behaviours = 0;
+            for (int bit = 24; bit <= 29; bit++) if ((record.Flags >> bit & 1) != 0) behaviours++;
+            return 32 + 8 * behaviours;
+        }
+
+        public int PaletteCount
+        {
+            get
+            {
+                int palettes = 0;
+                for (int i = 0; i < TextureCount; i++) if (GetTextureInfo(i).PaletteColors > 0) palettes++;
+                return palettes;
+            }
+        }
+
+        /// <summary>Appends a texture: A5I3 up to 8 colours, else A3I5, as the games do.</summary>
+        public SpaTextureImport AddTexture(int width, int height, byte[] rgba, int blockRoom = BlockRoom)
+        {
+            int s = SideCode(width), t = SideCode(height);
+            if (s < 0 || t < 0)
+                return new SpaTextureImport { Error = $"The image is {width}x{height}; each side must be 8, 16, 32, 64, 128, 256, 512 or 1024." };
+            if (OwnTextureCount >= MaxTextures || PaletteCount >= MaxTextures)
+                return new SpaTextureImport { Error = $"A particle file can hold {MaxTextures} textures in battle." };
+            if (rgba == null || rgba.Length != width * height * 4)
+                return new SpaTextureImport { Error = "The image data is the wrong size." };
+            if (BlockBytes + 20 > blockRoom)
+                return new SpaTextureImport { Error = $"No room: a particle set has {blockRoom} bytes for emitters and textures." };
+            if (TextureBytes + width * height > TextureMemoryRoom)
+                return new SpaTextureImport { Error = $"Too big: textures can use about {TextureMemoryRoom / 1024} KB in battle." };
+
+            int colours = VisibleColours(rgba);
+            int format = colours <= 8 ? 6 : 1;
+            int entries = Math.Max(2, Math.Min(colours, format == 6 ? 8 : 32));
+            entries += entries & 1;
+            SpaTextureEncoding enc = SpaTextureEncoder.Encode(format, width, height, false, new byte[width * height], new byte[entries * 2], rgba);
+            if (enc.Error != null) return new SpaTextureImport { Error = enc.Error };
+
+            int texSize = enc.Texels.Length, palSize = enc.Palette.Length, size = TextureHeaderSize + texSize + palSize;
+            byte[] record = new byte[size];
+            Array.Copy(BitConverter.GetBytes(0x53505420u), 0, record, 0, 4);
+            uint param = (uint)format | ((uint)s << 4) | ((uint)t << 8);
+            uint[] words = { param, (uint)texSize, (uint)(TextureHeaderSize + texSize), (uint)palSize, (uint)size, 0, (uint)size };
+            for (int w = 0; w < words.Length; w++) Array.Copy(BitConverter.GetBytes(words[w]), 0, record, 4 + w * 4, 4);
+            Array.Copy(enc.Texels, 0, record, TextureHeaderSize, texSize);
+            Array.Copy(enc.Palette, 0, record, TextureHeaderSize + texSize, palSize);
+            Splice(_data.Length, 0, record, emitters: 0, textures: +1);
+
+            int pos = TexturePos(TextureCount - 1);
+            return new SpaTextureImport
+            {
+                Rgba = SpaArchive.DecodeResource(_data, pos, Array.Empty<SpaTexture>()).Rgba,
+                SourceColors = enc.SourceColors, PaletteColorsUsed = enc.PaletteColorsUsed,
+                Quantized = enc.Quantized, PaletteKept = enc.PaletteKept,
+            };
+        }
+
+        /// <summary>Why the last texture can't be removed, or null when nothing uses it.</summary>
+        public string WhyNotRemoveLastTexture()
+        {
+            int last = TextureCount - 1;
+            if (last < 0) return "There are no textures.";
+            SpaArchive parsed = SpaArchive.Parse(_data);
+            for (int e = 0; e < parsed.Emitters.Count; e++)
+            {
+                SpaEmitter em = parsed.Emitters[e];
+                bool animated = em.UseTexAnm && em.TexSeq != null && Array.IndexOf(em.TexSeq, last, 0, Math.Min(em.TexUseNum, em.TexSeq.Length)) >= 0;
+                if (em.TexNo == last || (em.UseChild && em.ChildTexNo == last) || animated)
+                    return $"Emitter {e + 1} uses texture {last + 1}.";
+            }
+            for (int i = 0; i < last; i++)
+                if (GetTextureInfo(i).SharedWith == last) return $"Texture {i + 1} reuses texture {last + 1}.";
+            return null;
+        }
+
+        public void RemoveLastTexture()
+        {
+            string why = WhyNotRemoveLastTexture();
+            if (why != null) throw new InvalidOperationException(why);
+            int pos = TexturePos(TextureCount - 1);
+            Splice(pos, _data.Length - pos, Array.Empty<byte>(), emitters: 0, textures: -1);
+        }
+
+        private void Splice(int at, int remove, byte[] insert, int emitters, int textures)
+        {
+            byte[] next = new byte[_data.Length - remove + insert.Length];
+            Array.Copy(_data, 0, next, 0, at);
+            Array.Copy(insert, 0, next, at, insert.Length);
+            Array.Copy(_data, at + remove, next, at + insert.Length, _data.Length - at - remove);
+
+            int texOffset = _layout.TextureOffset + (emitters != 0 ? insert.Length - remove : 0);
+            WriteU16(next, 8, EmitterCount + emitters);
+            WriteU16(next, 10, TextureCount + textures);
+            WriteU32(next, 16, texOffset - HeaderSize);
+            WriteU32(next, 20, next.Length - texOffset);
+            WriteU32(next, 24, texOffset);
+
+            if (!TryLoad(next, out SpaDocument check, out string error))
+                throw new InvalidDataException("The edited file no longer reads: " + error);
+            _data = check._data;
+            _layout = check._layout;
+            IsModified = true;
+        }
+
+        private static int SideCode(int side)
+        {
+            for (int code = 0; code < 8; code++) if (side == 8 << code) return code;
+            return -1;
+        }
+
+        private static int VisibleColours(byte[] rgba)
+        {
+            HashSet<int> seen = new HashSet<int>();
+            for (int j = 0; j + 3 < rgba.Length; j += 4)
+                if (rgba[j + 3] >= 8) seen.Add((rgba[j] >> 3) | ((rgba[j + 1] >> 3) << 5) | ((rgba[j + 2] >> 3) << 10));
+            return seen.Count;
+        }
+
+        private static void WriteU16(byte[] d, int at, int v) { d[at] = (byte)v; d[at + 1] = (byte)(v >> 8); }
+        private static void WriteU32(byte[] d, int at, int v) => Array.Copy(BitConverter.GetBytes(v), 0, d, at, 4);
 
         private int TexturePos(int index)
         {

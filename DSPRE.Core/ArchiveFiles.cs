@@ -84,6 +84,21 @@ namespace DSPRE
 
         public int Count => _mapped != null ? _mapped.Count : LooseFiles().Length;
 
+        public bool CanAppend => _mapped != null;
+
+        /// <summary>Adds a file after the last one and returns its number.</summary>
+        public int Append(byte[] data)
+        {
+            if (_mapped == null || Dir == null) throw new InvalidOperationException("Only an archive DSPRE maps can take a new file.");
+            int id = HgEngine.HgEngineSourceAssets.NextMember(Dir.Value, _mapped.Count);
+            if (id > _mapped.Count)
+                throw new InvalidOperationException($"Compile the ROM first: the source has files up to {id - 1} that the last build lacks.");
+            HgEngine.HgEngineSourceAssets.AddVerbatim(Dir.Value, id, data);
+            _mapped.Put(id, data);
+            _mapped.Invalidate();
+            return id;
+        }
+
         public byte[] Get(int index)
         {
             if (_mapped != null) return _mapped.Get(index);

@@ -16,7 +16,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 {
     public sealed class SealChoice
     {
-        public BallSeal Seal { get; init; }
+        public BallSeal Seal { get; set; }
         public Bitmap Sticker { get; init; }
         public string Title => $"{Seal.Id}: {Seal.Name}";
     }
@@ -56,13 +56,15 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         private readonly BallCapsule _design = new();
         private BallCapsule[] _trainerCapsules = Array.Empty<BallCapsule>();
-        private IReadOnlyList<BallSeal> _seals = Array.Empty<BallSeal>();
+        private BallSeal[] _seals = Array.Empty<BallSeal>();
+        private int[] _savedParticles = Array.Empty<int>();
 
         public BallCapsuleEditorViewModel() { if (!Design.IsDesignMode) return; }
 
         public BallCapsuleEditorViewModel(string[] speciesNames)
         {
-            _seals = BallSeals.Read();
+            _seals = BallSeals.Read().ToArray();
+            _savedParticles = Particles();
             foreach (BallSeal seal in _seals.Where(s => s != null))
                 Seals.Add(new SealChoice { Seal = seal, Sticker = BallCapsuleGraphics.Sticker(seal) });
 
@@ -81,25 +83,29 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
             Sprites = new PokemonSpriteEditorViewModel(true);
             Battle = new BattleDisplayEditorViewModel(Sprites);
+            Battle.UseSeals(_seals);
             _capsuleIndex = 0;
             SpeciesIndex = Math.Min(1, SpeciesNames.Count - 1);
-            StatusText = _seals.Count == 0 ? "This ROM's seal table wasn't found." : $"{Seals.Count} seals.";
+            StatusText = _seals.Length == 0 ? "This ROM's seal table wasn't found." : $"{Seals.Count} seals.";
             StartUndo();
         }
 
         private IEnumerable<BallCapsule> AllCapsules() => new[] { _design }.Concat(_trainerCapsules);
 
-        private static byte[] Pack(IEnumerable<BallCapsule> capsules) => ByteStateUndo.Pack(w =>
+        private static byte[] Pack(IEnumerable<BallCapsule> capsules, int[] particles = null) => ByteStateUndo.Pack(w =>
         {
             foreach (BallCapsule c in capsules) foreach (BallCapsule.Placed p in c.Seals) { w.Write(p.Seal); w.Write(p.X); w.Write(p.Y); }
+            foreach (int file in particles ?? Array.Empty<int>()) w.Write(file);
         });
+
+        private int[] Particles() => _seals.Select(s => s?.Particle ?? -1).ToArray();
 
         private byte[] _savedTrainer;
         private ByteStateUndo _undo;
         private void StartUndo()
         {
             _savedTrainer = Pack(_trainerCapsules);
-            _undo = new ByteStateUndo(() => Pack(AllCapsules()), ApplyState, () => { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); });
+            _undo = new ByteStateUndo(() => Pack(AllCapsules(), Particles()), ApplyState, () => { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); });
             OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo));
         }
         public bool CanUndo => _undo?.CanUndo == true;
@@ -122,8 +128,14 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                         p.Seal = seal; p.X = x; p.Y = y;
                         if (changed < 0) changed = i;
                     }
+                for (int id = 0; id < _seals.Length; id++)
+                {
+                    int file = r.ReadInt32();
+                    if (_seals[id] != null && _seals[id].Particle != file) PointSeal(id, file);
+                }
             });
             if (changed >= 0 && changed != _capsuleIndex) CapsuleIndex = changed;
+            OnPropertyChanged(nameof(ChosenParticle));
             OnPropertyChanged(nameof(HasUnsavedChanges));
             RaiseBoard();
         }
@@ -192,7 +204,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
 
         public IEnumerable<PlacedSeal> Placed =>
             Current.Seals.Select((s, slot) => (s, slot))
-                   .Where(p => p.s.Seal > 0 && p.s.Seal < _seals.Count && _seals[p.s.Seal] != null)
+                   .Where(p => p.s.Seal > 0 && p.s.Seal < _seals.Length && _seals[p.s.Seal] != null)
                    .Select(p => new PlacedSeal
                    {
                        Slot = p.slot, Seal = _seals[p.s.Seal], X = p.s.X, Y = p.s.Y,
@@ -232,7 +244,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
             Touched();
         }
 
-        /// <summary>Moves a placed seal, keeping it on the board the way the game's editor does.</summary>
+        /// <summary>Moves a placed seal, keeping it inside the board's ring as the game does.</summary>
         public void Move(int slot, int x, int y)
         {
             if (slot < 0 || slot >= BallCapsule.Slots) return;
@@ -274,24 +286,102 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         }
 
         /// <summary>Forgets a seal's particles so an edit to them shows on the next play.</summary>
-        public void ParticlesChanged(int entry) => Battle?.ForgetSealParticles(entry);
+        public void ParticlesChanged(int entry)
+        {
+            Battle?.ForgetSealParticles(entry);
+            OnPropertyChanged(nameof(ParticleFileMax));
+        }
+
+        private SealChoice _chosenSeal;
+        public SealChoice ChosenSeal
+        {
+            get => _chosenSeal;
+            set { if (Set(ref _chosenSeal, value)) { OnPropertyChanged(nameof(ChosenParticle)); OnPropertyChanged(nameof(HasChosenSeal)); } }
+        }
+        public bool HasChosenSeal => _chosenSeal != null;
+
+        public int ParticleFileMax
+        {
+            get
+            {
+                int count = RomInfo.GameDirs.ContainsKey(RomInfo.DirNames.BallParticles) ? new ScriptNarc(RomInfo.DirNames.BallParticles).Count : 0;
+                return Math.Clamp(count - 1, 0, BallSeals.MaxParticleFile);
+            }
+        }
+
+        public decimal? ChosenParticle
+        {
+            get => _chosenSeal?.Seal.Particle;
+            set { if (_chosenSeal != null && value != null) SetSealParticle(_chosenSeal.Seal.Id, (int)value.Value); }
+        }
+
+        public void SetSealParticle(int sealId, int file)
+        {
+            if (sealId <= 0 || sealId >= _seals.Length || _seals[sealId] == null) return;
+            if (_seals[sealId].Particle == file) return;
+            if (file < 0 || file > ParticleFileMax)
+            {
+                StatusText = $"Seals can't use particle file {file}.";
+                OnPropertyChanged(nameof(ChosenParticle));
+                return;
+            }
+            byte[] bytes = new ScriptNarc(RomInfo.DirNames.BallParticles).Get(file);
+            if (!SpaDocument.TryLoad(bytes, out SpaDocument spa, out string why))
+            {
+                StatusText = $"Particle file {file} can't be used: {why}";
+                OnPropertyChanged(nameof(ChosenParticle));
+                return;
+            }
+            if (spa.BlockBytes > SpaDocument.SealBlockRoom)
+            {
+                StatusText = $"Particle file {file} needs {spa.BlockBytes} bytes; a seal has room for {SpaDocument.SealBlockRoom}.";
+                OnPropertyChanged(nameof(ChosenParticle));
+                return;
+            }
+            PointSeal(sealId, file);
+            StatusText = $"{_seals[sealId].Name} now uses particle file {file}.";
+            OnPropertyChanged(nameof(ChosenParticle));
+            Touched();
+        }
+
+        private void PointSeal(int sealId, int file)
+        {
+            BallSeal old = _seals[sealId];
+            _seals[sealId] = new BallSeal { Id = old.Id, Name = old.Name, Sprite = old.Sprite, Particle = file, IsLetter = old.IsLetter };
+            foreach (SealChoice choice in Seals.Where(c => c.Seal.Id == sealId)) choice.Seal = _seals[sealId];
+            Battle?.UseSeals(_seals);
+        }
 
         // ── saving ─────────────────────────────────────────────────────────────────────────────
 
-        // Only the trainer capsules are saved; your design lives for the session.
-        public bool HasUnsavedChanges => _savedTrainer != null && !Pack(_trainerCapsules).AsSpan().SequenceEqual(_savedTrainer);
-        public string UnsavedChangesDescription => "Trainer ball capsules";
+        // The custom design is never saved; only trainer capsules and seal particles are.
+        private bool TrainerChanged => _savedTrainer != null && !Pack(_trainerCapsules).AsSpan().SequenceEqual(_savedTrainer);
+        private bool ParticlesChangedSinceSave => !Particles().AsSpan().SequenceEqual(_savedParticles);
+        public bool HasUnsavedChanges => TrainerChanged || ParticlesChangedSinceSave;
+        public string UnsavedChangesDescription => "Ball capsules";
 
         public void SaveChanges()
         {
-            if (!TrainerCapsules.Available || !HasUnsavedChanges) return;
+            if (!HasUnsavedChanges) return;
             try
             {
-                TrainerCapsules.WriteAll(_trainerCapsules);
-                _savedTrainer = Pack(_trainerCapsules);
+                if (ParticlesChangedSinceSave)
+                {
+                    Dictionary<int, int> changed = new Dictionary<int, int>();
+                    int[] now = Particles();
+                    for (int id = 0; id < now.Length; id++) if (now[id] >= 0 && now[id] != _savedParticles[id]) changed[id] = now[id];
+                    BallSeals.WriteParticles(changed);
+                    _savedParticles = now;
+                }
+                if (TrainerCapsules.Available && TrainerChanged)
+                {
+                    TrainerCapsules.WriteAll(_trainerCapsules);
+                    _savedTrainer = Pack(_trainerCapsules);
+                    Data.TrainerCapsuleCatalog.Saved();
+                }
                 OnPropertyChanged(nameof(HasUnsavedChanges));
-                StatusText = "Trainer capsules saved.";
-                Data.TrainerCapsuleCatalog.Saved();
+                StatusText = "";
+                SaveNotice.Saved(UnsavedChangesDescription);
             }
             catch (Exception ex) when (AppLogger.Noted("BallCapsuleEditorViewModel.SaveChanges", ex)) { StatusText = "Couldn't save: " + ex.Message; }
         }
@@ -299,6 +389,9 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public void DiscardChanges()
         {
             if (TrainerCapsules.Available) _trainerCapsules = TrainerCapsules.ReadAll();
+            for (int id = 0; id < _seals.Length && id < _savedParticles.Length; id++)
+                if (_seals[id] != null && _seals[id].Particle != _savedParticles[id]) PointSeal(id, _savedParticles[id]);
+            OnPropertyChanged(nameof(ChosenParticle));
             StartUndo();
             OnPropertyChanged(nameof(HasUnsavedChanges));
             RaiseBoard();

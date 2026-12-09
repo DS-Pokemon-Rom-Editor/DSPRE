@@ -23,6 +23,17 @@ namespace DSPRE.Avalonia.Views.Graphics
 
         private void Replay_Click(object sender, RoutedEventArgs e) => VM?.Replay();
         private void Save_Click(object sender, RoutedEventArgs e) => VM?.SaveChanges();
+        private void SaveAsNew_Click(object sender, RoutedEventArgs e) => VM?.SaveAsNewFile();
+        private void CopyEmitter_Click(object sender, RoutedEventArgs e) => VM?.CopyEmitter();
+        private void RemoveEmitter_Click(object sender, RoutedEventArgs e) => VM?.RemoveLastEmitter();
+        private void RemoveTexture_Click(object sender, RoutedEventArgs e) => VM?.RemoveLastTexture();
+
+        private async void AddTexture_Click(object sender, RoutedEventArgs e)
+        {
+            if (VM == null) return;
+            string path = await DialogHelper.OpenFileAsync(this, "Add texture", new[] { Png });
+            if (path != null) VM.AddTexture(path);
+        }
         private async void Revert_Click(object sender, RoutedEventArgs e)
         {
             if (await DialogHelper.ConfirmDiscardAsync(this)) VM?.DiscardChanges();

@@ -320,6 +320,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         public void ForgetSealParticles(int entry) => _gfx?.ForgetParticles(entry);
 
+        /// <summary>Plays seals from this list, unsaved particle files included.</summary>
+        public void UseSeals(IReadOnlyList<BallSeal> seals) => _seals = seals;
+
         // Running players step first so the sequence sees what finished.
         private void SendOutTick()
         {

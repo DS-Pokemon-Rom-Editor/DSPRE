@@ -53,8 +53,12 @@
     <!-- The command list gets the room; the splitter lets either side grow. -->
     <!-- A linked checkout rebuilds these archives from source, so the file on disk is edited directly. -->
     <DockPanel Grid.Row="2" IsVisible="{Binding IsHgEngineSource}">
-      <TextBlock DockPanel.Dock="Top" Margin="4,4,4,8" TextWrapping="Wrap" FontSize="11"
-                 Foreground="{DynamicResource Editor.Subtle}" Text="{Binding SourceNote}"/>
+      <DockPanel DockPanel.Dock="Top" Margin="4,4,4,8">
+        <Button DockPanel.Dock="Right" Content="Edit particles" controls:Icon.Key="pencil" Click="EditParticles_Click"
+                IsVisible="{Binding IsAnimation}"/>
+        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11"
+                   Foreground="{DynamicResource Editor.Subtle}" Text="{Binding SourceNote}"/>
+      </DockPanel>
       <TextBox Text="{Binding SourceText}" AcceptsReturn="True" AcceptsTab="True"
                FontFamily="{StaticResource CodeFont}" FontSize="12"
                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"

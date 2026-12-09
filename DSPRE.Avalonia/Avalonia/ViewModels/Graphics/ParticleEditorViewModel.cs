@@ -12,6 +12,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using DSPRE.Avalonia.BattleAnim.Particles;
 using DSPRE.Avalonia.Data;
+using DSPRE.ROMFiles;
 using IEditorWithUnsavedChanges = global::DSPRE.Editors.IEditorWithUnsavedChanges;
 
 namespace DSPRE.Avalonia.ViewModels.Graphics
@@ -99,10 +100,14 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public ObservableCollection<ParticleTextureRow> Textures { get; } = new();
 
         private readonly ArchiveFiles _source;
-        private readonly int _entry;
+        private int _entry;
         public ArchiveFiles Source => _source;
         public int Entry => _entry;
         private readonly Action<int> _changed;
+        private readonly Action<int, int> _savedAsNew;
+        private int _savedEmitters;
+        private readonly int _blockRoom;
+        private HashSet<int> _scriptEmitters;
         private readonly bool _orthographic;
         private byte[] _saved;
         private SpaDocument _doc;
@@ -110,23 +115,28 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         private DispatcherTimer _timer;
         private int _restWait;
 
-        public string Title { get; } = "Particles";
+        private string _title = "Particles";
+        public string Title { get => _title; private set => Set(ref _title, value); }
 
         public ParticleEditorViewModel() { if (!Design.IsDesignMode) return; }
 
-        public ParticleEditorViewModel(ArchiveFiles source, int entry, string what, Action<int> changed, bool orthographic = false)
+        public ParticleEditorViewModel(ArchiveFiles source, int entry, string what, Action<int> changed, bool orthographic = false,
+                                       Action<int, int> savedAsNew = null)
         {
             _source = source;
             _orthographic = orthographic;
             _entry = entry;
             _changed = changed;
+            _savedAsNew = savedAsNew;
+            _blockRoom = source.Dir == RomInfo.DirNames.BallParticles && BallSeals.Read().Any(s => s?.Particle == entry)
+                ? SpaDocument.SealBlockRoom : SpaDocument.BlockRoom;
             _saved = source.Get(entry) ?? throw new InvalidOperationException($"Particle file {entry} isn't there.");
             if (!SpaDocument.TryLoad(_saved, out _doc, out string why))
                 throw new InvalidOperationException(why);
 
             Title = $"Particles: {what} (file {entry})";
-            for (int i = 0; i < _doc.EmitterCount; i++) EmitterNames.Add($"Emitter {i + 1}");
-            _emitterIndex = _doc.EmitterCount > 0 ? 0 : -1;
+            _savedEmitters = _doc.EmitterCount;
+            RebuildEmitterNames(0);
             RebuildFields();
             RebuildTextures();
             Replay();
@@ -140,7 +150,7 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public int EmitterIndex
         {
             get => _emitterIndex;
-            set { if (value >= 0 && value < EmitterNames.Count && Set(ref _emitterIndex, value)) { RebuildFields(); if (_onlySelected) Replay(); } }
+            set { if (value >= 0 && value < EmitterNames.Count && Set(ref _emitterIndex, value)) { RebuildFields(); ShapeChanged(); if (_onlySelected) Replay(); } }
         }
 
         private bool _onlySelected;
@@ -172,16 +182,35 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         private void ApplyState(byte[] state)
         {
             _doc = SpaDocument.Load(state);
+            if (_doc.EmitterCount != EmitterNames.Count) RebuildEmitterNames(Math.Min(_emitterIndex, _doc.EmitterCount - 1));
             foreach (ParticleFieldRow row in Fields) row.Refresh();
             RebuildTextures();
             Replay();
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            ShapeChanged();
         }
 
         private void Edited()
         {
             OnPropertyChanged(nameof(HasUnsavedChanges));
             _undo?.Record();
+        }
+
+        private void RebuildEmitterNames(int select)
+        {
+            while (EmitterNames.Count > _doc.EmitterCount) EmitterNames.RemoveAt(EmitterNames.Count - 1);
+            while (EmitterNames.Count < _doc.EmitterCount) EmitterNames.Add($"Emitter {EmitterNames.Count + 1}");
+            _emitterIndex = -1;
+            if (_doc.EmitterCount > 0) EmitterIndex = Math.Max(0, select);
+            else { OnPropertyChanged(nameof(EmitterIndex)); RebuildFields(); }
+        }
+
+        private void ShapeChanged()
+        {
+            foreach (string n in new[] { nameof(CanCopyEmitter), nameof(WhyNotCopyEmitter), nameof(MemoryText),
+                                         nameof(CanRemoveLastEmitter), nameof(WhyNotRemoveLastEmitter),
+                                         nameof(CanAddTexture), nameof(WhyNotAddTexture), nameof(CanRemoveLastTexture), nameof(WhyNotRemoveLastTexture) })
+                OnPropertyChanged(n);
         }
         public string UnsavedChangesDescription => Title;
 
@@ -297,6 +326,114 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 : "";
         }
 
+        public bool CanAddTexture => WhyNotAddTexture == null;
+        public string WhyNotAddTexture => _doc == null ? null
+            : _doc.OwnTextureCount >= SpaDocument.MaxTextures || _doc.PaletteCount >= SpaDocument.MaxTextures
+                ? $"A particle file can hold {SpaDocument.MaxTextures} textures in battle." : null;
+
+        public string AddTexture(string path)
+        {
+            byte[] file;
+            try { file = PlainFiles.ReadBytes(path); }
+            catch (Exception ex) when (AppLogger.Noted("ParticleEditorViewModel.AddTexture", ex)) { return StatusText = "That file couldn't be read: " + ex.Message; }
+            if (!AnyPng.TryReadRgba(file, out byte[] rgba, out int w, out int h, out string whynot))
+                return StatusText = whynot ?? "That file isn't a readable PNG.";
+
+            SpaTextureImport result;
+            try { result = _doc.AddTexture(w, h, rgba, _blockRoom); }
+            catch (Exception ex) when (AppLogger.Noted("ParticleEditorViewModel.AddTexture", ex)) { return StatusText = ex.Message; }
+            if (!result.Succeeded) return StatusText = result.Error;
+
+            Edited();
+            RebuildTextures();
+            Replay();
+            ShapeChanged();
+            int added = _doc.TextureCount;
+            SpaTextureInfo info = _doc.GetTextureInfo(added - 1);
+            return StatusText = $"Added texture {added}"
+                + (result.Quantized ? $", reduced from {result.SourceColors} to {result.PaletteColorsUsed} colours." : ".");
+        }
+
+        public string WhyNotRemoveLastTexture => _doc?.WhyNotRemoveLastTexture();
+        public bool CanRemoveLastTexture => _doc != null && WhyNotRemoveLastTexture == null;
+
+        public void RemoveLastTexture()
+        {
+            if (!CanRemoveLastTexture) { StatusText = WhyNotRemoveLastTexture; return; }
+            int last = _doc.TextureCount;
+            _doc.RemoveLastTexture();
+            Edited();
+            RebuildTextures();
+            Replay();
+            ShapeChanged();
+            StatusText = $"Removed texture {last}.";
+        }
+
+        public string WhyNotCopyEmitter => _emitterIndex < 0 || _doc == null ? null
+            : _doc.BlockBytes + _doc.EmitterBlockBytes(_emitterIndex) > _blockRoom
+                ? $"No room: a particle set has {_blockRoom} bytes for emitters and textures." : null;
+        public bool CanCopyEmitter => _emitterIndex >= 0 && WhyNotCopyEmitter == null;
+
+        public string MemoryText => _doc == null ? "" : $"{_doc.BlockBytes} of {_blockRoom} bytes used, textures take {_doc.TextureBytes / 1024.0:0.#} KB";
+
+        public void CopyEmitter()
+        {
+            if (!CanCopyEmitter) { StatusText = WhyNotCopyEmitter; return; }
+            int from = _emitterIndex;
+            int added = _doc.CopyEmitter(from);
+            Edited();
+            RebuildEmitterNames(added);
+            Replay();
+            ShapeChanged();
+            StatusText = $"Added emitter {added + 1} (particle data {added}).";
+        }
+
+        public string WhyNotRemoveLastEmitter
+        {
+            get
+            {
+                int last = (_doc?.EmitterCount ?? 0) - 1;
+                if (last < 0) return "There are no emitters.";
+                if (last >= _savedEmitters) return null;
+                bool scripted = _source.Dir == RomInfo.DirNames.WazaParticle
+                                && DSPRE.Graphics.ParticleFileNames.MoveArchive(RomInfo.GameFamily, _entry) == null;
+                if (!scripted) return "The game starts this file's emitters itself.";
+                return ScriptEmitters().Contains(last) ? $"A move script starts emitter {last + 1} (particle data {last})." : null;
+            }
+        }
+
+        public bool CanRemoveLastEmitter => WhyNotRemoveLastEmitter == null;
+
+        public void RemoveLastEmitter()
+        {
+            if (!CanRemoveLastEmitter) { StatusText = WhyNotRemoveLastEmitter; return; }
+            int last = _doc.EmitterCount;
+            _doc.RemoveLastEmitter();
+            Edited();
+            RebuildEmitterNames(Math.Min(_emitterIndex, _doc.EmitterCount - 1));
+            Replay();
+            ShapeChanged();
+            StatusText = $"Removed emitter {last}.";
+        }
+
+        private HashSet<int> ScriptEmitters()
+        {
+            if (_scriptEmitters != null) return _scriptEmitters;
+            Dictionary<int, HashSet<int>> use = new Dictionary<int, HashSet<int>>();
+            WazaSeqVersion version = BattleAnimScript.CurrentVersion;
+            foreach (RomInfo.DirNames dir in new[] { RomInfo.DirNames.WazaEffectScripts, RomInfo.DirNames.WazaEffectSub })
+            {
+                if (!RomInfo.GameDirs.ContainsKey(dir)) continue;
+                ScriptNarc narc = new ScriptNarc(dir);
+                for (int i = 0; i < narc.Count; i++)
+                {
+                    try { DSPRE.Graphics.BattleAnimParticles.CollectEmitterUse(BattleAnimScript.Parse(narc.Get(i), version), version, use); }
+                    catch (Exception ex) when (AppLogger.Noted("ParticleEditorViewModel.ScriptEmitters", ex)) { }
+                }
+            }
+            return _scriptEmitters = use.TryGetValue(_entry, out HashSet<int> used) ? used : new HashSet<int>();
+        }
+
         public string ExportTexture(int index, string path)
         {
             ParticleTextureRow row = Textures.FirstOrDefault(t => t.Index == index);
@@ -320,17 +457,56 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
                 byte[] bytes = _doc.ToBytes();
                 _source.Put(new Dictionary<int, byte[]> { [_entry] = bytes });
                 _saved = bytes;
+                _savedEmitters = _doc.EmitterCount;
                 OnPropertyChanged(nameof(HasUnsavedChanges));
-                StatusText = "Saved.";
+                ShapeChanged();
+                StatusText = "";
+                SaveNotice.Saved($"particle file {_entry}");
                 _changed?.Invoke(_entry);
             }
             catch (Exception ex) when (AppLogger.Noted("ParticleEditorViewModel.SaveChanges", ex)) { StatusText = "Couldn't save: " + ex.Message; }
+        }
+
+        public bool CanSaveAsNew => WhyNotSaveAsNew == null;
+        public string WhyNotSaveAsNew
+            => !_source.CanAppend || (_source.Dir != RomInfo.DirNames.WazaParticle && _savedAsNew == null) ? "The game can't load new files from this archive."
+             : _source.Dir == RomInfo.DirNames.BallParticles && _source.Count > BallSeals.MaxParticleFile ? $"A seal can only use particle files up to {BallSeals.MaxParticleFile}."
+             : null;
+
+        /// <summary>Saves under the next free file number, leaving the original as it was.</summary>
+        public int SaveAsNewFile()
+        {
+            if (!CanSaveAsNew) { StatusText = WhyNotSaveAsNew; return -1; }
+            int old = _entry;
+            try
+            {
+                byte[] bytes = _doc.ToBytes();
+                HashSet<int> used = ScriptEmitters();
+                int id = _source.Append(bytes);
+                _entry = id;
+                _saved = bytes;
+                _savedEmitters = _doc.EmitterCount;
+                // Keep guarding these emitters: the move loads this copy next.
+                _scriptEmitters = used;
+                Title = $"Particles: new file {id} (copy of file {old})";
+                OnPropertyChanged(nameof(Entry));
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+                ShapeChanged();
+                StatusText = "";
+                SaveNotice.Saved($"particle file {id}");
+                _changed?.Invoke(id);
+                _savedAsNew?.Invoke(old, id);
+                return id;
+            }
+            catch (Exception ex) when (AppLogger.Noted("ParticleEditorViewModel.SaveAsNewFile", ex)) { StatusText = "Couldn't save: " + ex.Message; return -1; }
         }
 
         public void DiscardChanges()
         {
             _doc = SpaDocument.Load(_saved);
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            if (_doc.EmitterCount != EmitterNames.Count) RebuildEmitterNames(Math.Min(_emitterIndex, _doc.EmitterCount - 1));
+            ShapeChanged();
             RebuildFields();
             RebuildTextures();
             Replay();

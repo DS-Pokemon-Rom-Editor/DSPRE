@@ -16,6 +16,50 @@ namespace DSPRE.Graphics
 
     public static class BattleAnimParticles
     {
+        /// <summary>Every emitter the script could create, by particle file, on any branch.</summary>
+        public static void CollectEmitterUse(IReadOnlyList<WazaSeqCommand> cmds, WazaSeqVersion version, Dictionary<int, HashSet<int>> into)
+        {
+            Dictionary<int, HashSet<int>> slotFiles = new Dictionary<int, HashSet<int>>();
+            List<(int Slot, int Emitter)> creates = new List<(int Slot, int Emitter)>();
+            foreach (WazaSeqCommand c in cmds ?? (IReadOnlyList<WazaSeqCommand>)new List<WazaSeqCommand>())
+            {
+                int n = c.Args.Length;
+                switch (BattleAnimCommands.Name(version, c.OpId))
+                {
+                    case "LoadParticleSystem" when n >= 2:
+                        Bind(c.Args[0], c.Args[1]);
+                        break;
+                    case "LoadDebugParticleSystem" when n >= 3:
+                        Bind(c.Args[0], c.Args[2]);
+                        break;
+                    case "CreateEmitter" when n >= 2:
+                        creates.Add((c.Args[0], c.Args[1]));
+                        break;
+                    case "CreateEmitterEx" when n >= 4:
+                        creates.Add((c.Args[0], c.Args[2]));
+                        break;
+                    case "CreateEmitterForMove" or "CreateEmitterForFriendlyFire" when n >= 3:
+                        for (int k = 1; k < n - 1; k++) creates.Add((c.Args[0], c.Args[k]));
+                        break;
+                }
+            }
+            foreach ((int slot, int emitter) in creates)
+            {
+                if (!slotFiles.TryGetValue(slot, out HashSet<int> files)) continue;
+                foreach (int file in files)
+                {
+                    if (!into.TryGetValue(file, out HashSet<int> used)) into[file] = used = new HashSet<int>();
+                    used.Add(emitter);
+                }
+            }
+
+            void Bind(int slot, int file)
+            {
+                if (!slotFiles.TryGetValue(slot, out HashSet<int> files)) slotFiles[slot] = files = new HashSet<int>();
+                files.Add(file);
+            }
+        }
+
         public static List<BattleAnimParticleRef> Extract(IReadOnlyList<WazaSeqCommand> cmds, WazaSeqVersion version,
                                                     bool attackerIsOpponent = false)
         {

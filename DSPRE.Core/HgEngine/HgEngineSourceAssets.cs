@@ -44,6 +44,40 @@ namespace DSPRE.HgEngine
             }
         }
 
+        public static int NextMember(RomInfo.DirNames dir, int builtCount)
+        {
+            string archive = HgEngineProject.IsActive ? HgEngineOwnedFiles.ArchiveOf(dir) : null;
+            int next = builtCount;
+            if (archive != null)
+                foreach (int id in HgEngineOwnedFiles.FilesIn(archive).Keys) next = Math.Max(next, id + 1);
+            return next;
+        }
+
+        /// <summary>Writes a new member as a checkout file named like its siblings.</summary>
+        public static bool AddVerbatim(RomInfo.DirNames dir, int index, byte[] bytes)
+        {
+            string archive = HgEngineProject.IsActive ? HgEngineOwnedFiles.ArchiveOf(dir) : null;
+            HgEngineRule rule = archive != null ? HgEngineOwnedFiles.RuleForArchive(archive) : null;
+            if (rule == null) return false;
+            if (!rule.CopiesSourceVerbatim || rule.SourceDirRelPath == null)
+                throw new InvalidOperationException($"hg-engine builds its {rule.Label} in a way DSPRE can't add a file to.");
+
+            string prefix = null;
+            foreach (HgEngineOwnedFile sibling in HgEngineOwnedFiles.FilesIn(archive).Values)
+            {
+                string[] parts = System.IO.Path.GetFileName(sibling.FullPath ?? "").Split('_');
+                if (parts.Length == 2 && HgEngineMakeFile.IsDigits(parts[0]) && HgEngineMakeFile.IsDigits(parts[1])) { prefix = parts[0]; break; }
+            }
+            if (prefix == null)
+                throw new InvalidOperationException($"{rule.SourceDirRelPath} has no numbered file to name a new one after.");
+
+            string folder = System.IO.Path.Combine(HgEngineProject.RepoPathUnc, rule.SourceDirRelPath.Replace('/', System.IO.Path.DirectorySeparatorChar));
+            PlainFiles.WriteBytes(System.IO.Path.Combine(folder, $"{prefix}_{index:D3}"), bytes);
+            HgEngineOwnedFiles.ClearCache();
+            HgEngineBuiltPngs.ClearCache();
+            return true;
+        }
+
         /// <summary>Saves a member into its checkout file too. False when it has none; a failed write throws.</summary>
         public static bool WriteVerbatim(string archive, int index, byte[] bytes)
         {

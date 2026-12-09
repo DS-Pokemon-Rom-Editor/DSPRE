@@ -79,8 +79,58 @@ namespace DSPRE.Avalonia.ViewModels.Graphics
         public string Search { get => _search; set { if (Set(ref _search, value ?? "")) Show(); } }
 
         private int _selectedIndex = -1;
-        public int SelectedIndex { get => _selectedIndex; set => Set(ref _selectedIndex, value); }
+        public int SelectedIndex
+        {
+            get => _selectedIndex;
+            set { if (Set(ref _selectedIndex, value)) OnPropertyChanged(nameof(CanCopyToNewFile)); }
+        }
         public ParticleFileRow Selected => _selectedIndex >= 0 && _selectedIndex < Shown.Count ? Shown[_selectedIndex] : null;
+
+        public bool CanCopyToNewFile => Selected?.Source.Dir == DirNames.WazaParticle && Selected.Source.CanAppend;
+
+        public ParticleFileRow CopyToNewFile()
+        {
+            ParticleFileRow from = Selected;
+            if (!CanCopyToNewFile) return null;
+            try
+            {
+                int id = from.Source.Append(from.Source.Get(from.Index));
+                ParticleFileRow row = Added(from.Source, from.ArchiveName, id);
+                if (_category != Everything && _category != row.Category) { _category = Everything; OnPropertyChanged(nameof(Category)); Show(); }
+                SelectedIndex = Shown.IndexOf(row);
+                StatusText = $"Copied file {from.Index} to file {id}.";
+                return row;
+            }
+            catch (Exception ex) when (AppLogger.Noted("ParticleLibraryViewModel.CopyToNewFile", ex)) { StatusText = "Couldn't copy: " + ex.Message; return null; }
+        }
+
+        /// <summary>Lists new move particle files as they are saved, from any editor.</summary>
+        public void Attach() => ArchiveMembers.Written += OnWritten;
+        public void Detach() => ArchiveMembers.Written -= OnWritten;
+
+        private void OnWritten(DirNames dir, int id, byte[] before, byte[] after)
+        {
+            if (dir != DirNames.WazaParticle || before != null) return;
+            ParticleFileRow sibling = _all.FirstOrDefault(r => r.Source.Dir == DirNames.WazaParticle);
+            if (sibling == null || _all.Any(r => r.Source.Dir == DirNames.WazaParticle && r.Index == id)) return;
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => Added(sibling.Source, sibling.ArchiveName, id));
+        }
+
+        private ParticleFileRow Added(ArchiveFiles source, string archiveName, int id)
+        {
+            if (_all.FirstOrDefault(r => r.Source.Dir == DirNames.WazaParticle && r.Index == id) is { } known) return known;
+            (int emitters, int textures) = Counts(source.Get(id));
+            ParticleFileRow row = new ParticleFileRow
+            {
+                Category = ParticleFileNames.Unused, Name = $"Move particle file {id} (no move loads it)", Source = source,
+                ArchiveName = archiveName, Index = id, Emitters = emitters, Textures = textures,
+            };
+            _all.Add(row);
+            ParticleFileRow keep = Selected;
+            Show();
+            SelectedIndex = Shown.IndexOf(keep);
+            return row;
+        }
 
         private string _status = "";
         public string StatusText { get => _status; private set => Set(ref _status, value); }

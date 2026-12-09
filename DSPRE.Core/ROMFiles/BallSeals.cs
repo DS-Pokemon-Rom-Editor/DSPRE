@@ -25,6 +25,7 @@ namespace DSPRE.ROMFiles
     public static class BallSeals
     {
         public const int Count = 80;
+        public const int MaxParticleFile = 255;
         private const int FirstLetter = 50, LastLetter = 77;
 
         /// <summary>Every seal, indexed by id; index 0 is null. Empty when the table is not found.</summary>
@@ -68,29 +69,41 @@ namespace DSPRE.ROMFiles
             return seals;
         }
 
+        /// <summary>Points seals at other particle files; each must be 0 to 255.</summary>
+        public static void WriteParticles(IReadOnlyDictionary<int, int> particleBySeal)
+        {
+            byte[] arm9 = File.ReadAllBytes(Arm9Path);
+            bool johto = GameFamily == GameFamilies.HGSS;
+            int at = FindTable(arm9, johto);
+            if (at < 0) throw new InvalidDataException("This ROM's seal table wasn't found.");
+            foreach (KeyValuePair<int, int> seal in particleBySeal)
+            {
+                if (seal.Key < 1 || seal.Key > Count || seal.Value < 0 || seal.Value > MaxParticleFile)
+                    throw new ArgumentOutOfRangeException(nameof(particleBySeal), $"Seal {seal.Key} can't use particle file {seal.Value}.");
+                int offset = at + seal.Key * (johto ? 4 : 10) + (johto ? 2 : 4);
+                arm9[offset] = (byte)seal.Value;
+            }
+            DSUtils.WriteWholeFile(Arm9Path, arm9);
+        }
+
         /// <summary>Where row 0 of the table starts in arm9, or -1.</summary>
         public static int FindTable(byte[] arm9, bool johto)
         {
             int rowSize = johto ? 4 : 10;
-            int firstSprite = johto ? 40 : 185, firstParticle = johto ? 53 : 37;
+            int firstSprite = johto ? 40 : 185;
             bool[] stickerTaken = new bool[Count];
-            bool[] particleTaken = new bool[Count];
             for (int at = 0; at + rowSize * (Count + 1) <= arm9.Length; at += johto ? 1 : 2)
             {
                 if (SpriteAt(arm9, at, johto) != firstSprite - 1) continue;
                 Array.Clear(stickerTaken);
-                Array.Clear(particleTaken);
                 bool fits = true;
-                // Each seal owns one sticker and one particle file, in any order; DPPt byte 3 is always palette 0x25.
+                // Each seal owns one sticker, in any order; DPPt byte 3 is always palette 0x25.
                 for (int id = 1; id <= Count && fits; id++)
                 {
                     int row = at + id * rowSize;
                     int sticker = SpriteAt(arm9, row, johto) - firstSprite;
-                    int particle = arm9[row + (johto ? 2 : 4)] - firstParticle;
-                    fits = sticker >= 0 && sticker < Count && !stickerTaken[sticker]
-                        && particle >= 0 && particle < Count && !particleTaken[particle]
-                        && (johto || arm9[row + 3] == 0x25);
-                    if (fits) stickerTaken[sticker] = particleTaken[particle] = true;
+                    fits = sticker >= 0 && sticker < Count && !stickerTaken[sticker] && (johto || arm9[row + 3] == 0x25);
+                    if (fits) stickerTaken[sticker] = true;
                 }
                 if (fits) return at;
             }
