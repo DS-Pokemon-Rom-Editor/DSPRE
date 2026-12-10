@@ -499,7 +499,7 @@ namespace DSPRE.Avalonia
         // pass its own owner, such as a modal batch dialog, so a nested prompt stacks on top of it.
         private static async Task ShowOwnedAsync(Window win, Window owner)
         {
-            owner ??= ActiveOwner();
+            if (owner == null || !owner.IsVisible) owner = ActiveOwner();
             if (owner != null)
             {
                 await win.ShowDialog(owner);
