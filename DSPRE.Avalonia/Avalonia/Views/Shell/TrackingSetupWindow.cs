@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -26,6 +27,7 @@ namespace DSPRE.Avalonia.Views.Shell
         private string _account, _code, _remote;
         private readonly Button _skip = new Button { Content = "Skip GitHub, local only" };
         private bool _busy;
+        private readonly CancellationTokenSource _closed = new CancellationTokenSource();
 
         public static async Task ShowAsync(Window owner, ChangesViewModel vm)
         {
@@ -62,7 +64,11 @@ namespace DSPRE.Avalonia.Views.Shell
             Content = DialogSizing.Body(scroll, buttons);
             DialogSizing.Grow(this, scroll);
             _vm.PropertyChanged += OnVmChanged;
-            Closed += (_, _) => _vm.PropertyChanged -= OnVmChanged;
+            Closed += (_, _) =>
+            {
+                _vm.PropertyChanged -= OnVmChanged;
+                _closed.Cancel();
+            };
             Opened += async (_, _) =>
             {
                 await RebuildAsync();
@@ -77,6 +83,7 @@ namespace DSPRE.Avalonia.Views.Shell
 
         private async Task RebuildAsync()
         {
+            if (_closed.IsCancellationRequested) return;
             string git = GitCli.IsAvailable ? await GitCli.VersionAsync() : null;
             string gh = GitHubCli.IsAvailable ? await GitHubCli.VersionAsync() : null;
             if (gh != null) _account = await GitHubCli.AccountAsync();
@@ -102,7 +109,7 @@ namespace DSPRE.Avalonia.Views.Shell
             }
             else if (_account == null)
             {
-                ghText = _code == null ? "Opens the browser to sign in." : $"Enter the code {_code} in the browser.";
+                ghText = _code == null ? "Opens the browser to sign in." : $"Enter the code {_code} at github.com/login/device.";
                 List<Control> list = new List<Control> { Action("Sign in", SignInAsync) };
                 if (_code != null) list.Add(Action("Copy code", async () => { if (Clipboard != null) await Clipboard.SetTextAsync(_code); }));
                 ghButtons = list.ToArray();
@@ -153,9 +160,9 @@ namespace DSPRE.Avalonia.Views.Shell
             {
                 _code = code;
                 await RebuildAsync();
-            }));
+            }), _closed.Token);
             _code = null;
-            if (!r.Success) await DialogHelper.ShowErrorAsync(r.Message, "Sign in to GitHub", this);
+            if (!r.Success && !_closed.IsCancellationRequested) await DialogHelper.ShowErrorAsync(r.Message, "Sign in to GitHub", this);
         }
 
         private async Task ChooseRepoAsync()

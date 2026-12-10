@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DSPRE.Tracking
@@ -17,11 +18,11 @@ namespace DSPRE.Tracking
         public static bool IsAvailable => Executable != null;
 
         private static Task<CliRunner.Result> RunAsync(string folder, IEnumerable<string> args, Action<string> onLine = null,
-            Func<System.IO.StreamWriter, string, Task> onOutput = null)
+            CancellationToken cancel = default)
         {
             string exe = Executable;
             if (exe == null) return Task.FromResult(new CliRunner.Result { ExitCode = -1, Stderr = "GitHub CLI isn't installed, or Settings > git doesn't point at it." });
-            return CliRunner.RunAsync(exe, folder, args, onLine, onOutput);
+            return CliRunner.RunAsync(exe, folder, args, onLine, cancel);
         }
 
         public static async Task<string> VersionAsync()
@@ -38,25 +39,23 @@ namespace DSPRE.Tracking
         }
 
         /// <summary>Signs in through the browser; <paramref name="onCode"/> gets the one-time code to show.</summary>
-        public static async Task<CliRunner.Result> SignInAsync(Action<string> onCode)
+        public static async Task<CliRunner.Result> SignInAsync(Action<string> onCode, CancellationToken cancel)
         {
-            bool sentEnter = false;
+            // gh only prints the address without a terminal, so DSPRE opens it.
+            bool opened = false;
             CliRunner.Result login = await RunAsync(null,
                 new[] { "auth", "login", "--web", "--git-protocol", "https", "--hostname", "github.com", "--scopes", "repo" },
                 onLine: line =>
                 {
-                    Match code = Regex.Match(line, @"one-time code:\s*([A-Z0-9]{4}-[A-Z0-9]{4})");
+                    Match code = Regex.Match(line, @"(?i:one-time code)\W*([A-Z0-9]{4}-[A-Z0-9]{4})");
                     if (code.Success) onCode?.Invoke(code.Groups[1].Value);
-                },
-                onOutput: async (stdin, line) =>
-                {
-                    if (sentEnter || !line.Contains("Press Enter", StringComparison.OrdinalIgnoreCase)) return;
-                    sentEnter = true;
-                    await stdin.WriteLineAsync().ConfigureAwait(false);
-                    await stdin.FlushAsync().ConfigureAwait(false);
-                }).ConfigureAwait(false);
+                    Match url = Regex.Match(line, @"https://github\.com/login/device\S*");
+                    if (!url.Success || opened) return;
+                    opened = true;
+                    SystemShell.OpenWithDefaultApp(url.Value);
+                }, cancel).ConfigureAwait(false);
             if (!login.Success) return login;
-            return await RunAsync(null, new[] { "auth", "setup-git", "--hostname", "github.com" }).ConfigureAwait(false);
+            return await RunAsync(null, new[] { "auth", "setup-git", "--hostname", "github.com" }, cancel: cancel).ConfigureAwait(false);
         }
 
         public static async Task<IReadOnlyList<Repo>> ListReposAsync()

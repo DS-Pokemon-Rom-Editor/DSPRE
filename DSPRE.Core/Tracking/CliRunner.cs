@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DSPRE.Tracking
@@ -37,7 +38,7 @@ namespace DSPRE.Tracking
         }
 
         public static async Task<Result> RunAsync(string exe, string workingDirectory, IEnumerable<string> args,
-            Action<string> onLine = null, Func<StreamWriter, string, Task> onOutput = null)
+            Action<string> onLine = null, CancellationToken cancel = default)
         {
             using Process process = new Process
             {
@@ -68,7 +69,6 @@ namespace DSPRE.Tracking
                 if (line == null) return;
                 lock (into) into.AppendLine(line);
                 onLine?.Invoke(line);
-                if (onOutput != null) _ = onOutput(process.StandardInput, line);
             }
             process.OutputDataReceived += (_, e) => Seen(stdout, e.Data);
             process.ErrorDataReceived += (_, e) => Seen(stderr, e.Data);
@@ -79,9 +79,15 @@ namespace DSPRE.Tracking
             {
                 return new Result { ExitCode = -1, Stderr = $"{Path.GetFileName(exe)} couldn't be started: {ex.Message}" };
             }
+            process.StandardInput.Close();
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await process.WaitForExitAsync().ConfigureAwait(false);
+            try { await process.WaitForExitAsync(cancel).ConfigureAwait(false); }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                return new Result { ExitCode = -1, Stderr = "Stopped." };
+            }
             return new Result { ExitCode = process.ExitCode, Stdout = stdout.ToString(), Stderr = stderr.ToString() };
         }
     }
