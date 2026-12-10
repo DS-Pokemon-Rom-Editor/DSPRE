@@ -38,7 +38,7 @@ namespace DSPRE.Avalonia
             // Unpacking runs on worker threads, so the question is handed to the UI thread and waited on.
             DSPRE.NarcSync.AskHook = (conflicts, saving) => Dispatcher.UIThread.CheckAccess()
                 ? AskArchiveDrift(conflicts, saving)
-                : Dispatcher.UIThread.Invoke(() => AskArchiveDrift(conflicts, saving));
+                : AskOnUiThread(conflicts, saving);
             // PumpEventsHook stays the default no-op: core long-ops run off the UI thread under Avalonia.
 
             // Placeholder mon icon for undecodable icons, from the avares assets, no GDI.
@@ -173,10 +173,13 @@ namespace DSPRE.Avalonia
             return result;
         }
 
-        /// <summary>
-        /// One row per archive that differs from its unpacked folder, asking which side is newer. During Save ROM every row
-        /// needs an answer, since each folder is packed over its archive next.
-        /// </summary>
+        private static IReadOnlyList<DSPRE.NarcSync.Choice> AskOnUiThread(IReadOnlyList<DSPRE.NarcSync.Conflict> conflicts, bool saving)
+        {
+            try { return Dispatcher.UIThread.Invoke(() => AskArchiveDrift(conflicts, saving)); }
+            catch (OperationCanceledException) { return null; }
+        }
+
+        // Save ROM needs every row answered.
         private static IReadOnlyList<DSPRE.NarcSync.Choice> AskArchiveDrift(IReadOnlyList<DSPRE.NarcSync.Conflict> conflicts, bool saving)
         {
             List<DSPRE.NarcSync.Choice> picked = null;
