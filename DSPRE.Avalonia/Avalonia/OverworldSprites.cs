@@ -25,7 +25,7 @@ namespace DSPRE.Avalonia
         /// </summary>
         public static SpritePixels Get(ushort eventEntryID, ushort orientation, int picture = -1, bool ifUnpacked = false)
         {
-            if (ifUnpacked && !Unpacked) return null;
+            if (AvaloniaRomLoader.Loading || ifUnpacked && !Unpacked) return null;
             eventEntryID = (ushort)VariableOverworldStandIn(eventEntryID);
             if (picture < 0) picture = FieldSpriteAnimation.PictureFor(FrameCount(eventEntryID), orientation, null);
             // The picture is part of what is being cached, so it gets its own room in the key.
@@ -36,6 +36,7 @@ namespace DSPRE.Avalonia
         /// <summary>How many pictures the bank has for each way of facing, so a caller can pace them.</summary>
         public static int FrameCount(ushort eventEntryID)
         {
+            if (AvaloniaRomLoader.Loading) return 0;
             eventEntryID = (ushort)VariableOverworldStandIn(eventEntryID);
             if (FrameCounts.TryGetValue(eventEntryID, out int n)) return n;
             n = 0;

@@ -1235,21 +1235,24 @@ namespace DSPRE
         /// </summary>
         public static void Set3DOverworldsDict()
         {
-            Ow3DSpriteDict = new Dictionary<uint, string>();
-            for (uint id = FirstVariableOverworld; id <= LastVariableOverworld; id++) Ow3DSpriteDict[id] = "overworld";
+            // Set last, so a model table read that throws leaves it unset for the next try.
+            Dictionary<uint, string> dict = new Dictionary<uint, string>();
+            for (uint id = FirstVariableOverworld; id <= LastVariableOverworld; id++) dict[id] = "overworld";
             // HGSS points these entries at sprite 0, which the game never draws for them.
             foreach (uint id in Overworld3DObjects.Entries)
-                Ow3DSpriteDict[id] = SignpostImages.TryGetValue(id, out string image) ? image : "overworld";
-            if (GameFamily != GameFamilies.DP && GameFamily != GameFamilies.Plat) return;
-
-            try
+                dict[id] = SignpostImages.TryGetValue(id, out string image) ? image : "overworld";
+            if (GameFamily == GameFamilies.DP || GameFamily == GameFamilies.Plat)
             {
-                if (string.IsNullOrEmpty(OWtablePath)) SetOWtable();
-                foreach ((uint id, OverworldSpriteTableExpansion.OwRenderState state) in OverworldSpriteTableExpansion.ReadRenderStates())
-                    if (state.DrawType == 2)
-                        Ow3DSpriteDict[id] = SignpostImages.TryGetValue(id, out string sign) ? sign : "overworld";
+                try
+                {
+                    if (string.IsNullOrEmpty(OWtablePath)) SetOWtable();
+                    foreach ((uint id, OverworldSpriteTableExpansion.OwRenderState state) in OverworldSpriteTableExpansion.ReadRenderStates())
+                        if (state.DrawType == 2)
+                            dict[id] = SignpostImages.TryGetValue(id, out string sign) ? sign : "overworld";
+                }
+                catch (Exception ex) { AppLogger.Error("The 3D overworld ids couldn't be read: " + ex.Message); }
             }
-            catch (Exception ex) { AppLogger.Error("The 3D overworld ids couldn't be read: " + ex.Message); }
+            Ow3DSpriteDict = dict;
         }
 
         public const uint FirstVariableOverworld = 101, LastVariableOverworld = 116;
