@@ -136,19 +136,37 @@ namespace DSPRE
                 : full;
         }
 
+        internal readonly record struct Seen(long Size, long Written);
+
+        internal static Seen? See(string packedPath)
+        {
+            try
+            {
+                FileInfo fi = new FileInfo(packedPath);
+                return fi.Exists ? new Seen(fi.Length, fi.LastWriteTimeUtc.Ticks) : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
+        }
+
         private static Stamp Measure(string packedPath, bool hash)
         {
             FileInfo fi = new FileInfo(packedPath);
             Stamp s = new Stamp { Size = fi.Length, Written = fi.LastWriteTimeUtc.Ticks };
-            if (hash) s.Sha256 = FileHash.Sha256(packedPath);
+            if (!hash) return s;
+            s.Sha256 = FileHash.Sha256(packedPath);
+            fi.Refresh();
+            if (fi.Length != s.Size || fi.LastWriteTimeUtc.Ticks != s.Written) s.Sha256 = null;
             return s;
         }
 
-        private static void Record(string packedPath, bool extracted = false)
+        // A file changed since it was read gets no hash, so the next check finds the change.
+        private static void Record(string packedPath, bool extracted = false, Seen? seen = null)
         {
             try
             {
                 Stamp s = Measure(packedPath, hash: true);
+                if (seen is { } read && (read.Size != s.Size || read.Written != s.Written))
+                    s = new Stamp { Size = read.Size, Written = read.Written };
                 s.Recorded = DateTime.UtcNow.Ticks;
                 lock (Gate)
                 {
@@ -171,9 +189,9 @@ namespace DSPRE
         }
 
         /// <summary>Called by <see cref="Narc.ExtractToFolder"/>: unpacking an archive into its own folder puts the two in step.</summary>
-        internal static void NoteExtracted(string sourceFile, string folder)
+        internal static void NoteExtracted(string sourceFile, string folder, Seen? seen)
         {
-            if (sourceFile != null && TryPair(sourceFile, folder, out _)) Record(sourceFile, extracted: true);
+            if (sourceFile != null && TryPair(sourceFile, folder, out _)) Record(sourceFile, extracted: true, seen);
         }
 
         /// <summary>The archive and folder that have drifted apart, for the given archives or all of them.</summary>
@@ -238,6 +256,7 @@ namespace DSPRE
 
             Narc packed = Narc.Open(packedPath);
             if (packed == null) return false;
+            Seen? seen = packed.SourceSeen;
             Narc unpacked = Narc.FromFolder(folder);
             try
             {
@@ -271,7 +290,7 @@ namespace DSPRE
                 packed.Free();
                 unpacked.Free();
             }
-            Record(packedPath);
+            Record(packedPath, seen: seen);
             return true;
         }
 
@@ -294,7 +313,7 @@ namespace DSPRE
                 Stamp quick = Measure(packedPath, hash: false);
                 if (quick.Size == known.Size && quick.Written == known.Written) return null;
                 Stamp now = Measure(packedPath, hash: true);
-                if (string.Equals(now.Sha256, known.Sha256, StringComparison.OrdinalIgnoreCase))
+                if (now.Sha256 != null && string.Equals(now.Sha256, known.Sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     now.Recorded = known.Recorded;
                     lock (Gate) { Stamps()[key] = now; WriteStamps(); }
@@ -304,13 +323,14 @@ namespace DSPRE
             }
 
             // No fingerprint yet: the two agree when they hold the same members.
-            if (SameMembers(packedPath, folder)) { Record(packedPath); return null; }
+            if (SameMembers(packedPath, folder, out Seen? seen)) { Record(packedPath, seen: seen); return null; }
             return Drift.Differs;
         }
 
-        private static bool SameMembers(string packedPath, string folder)
+        private static bool SameMembers(string packedPath, string folder, out Seen? seen)
         {
             Narc packed = Narc.Open(packedPath);
+            seen = packed?.SourceSeen;
             if (packed == null) return true; // Not an archive DSPRE reads; nothing to compare.
             Narc unpacked = Narc.FromFolder(folder);
             try
@@ -551,7 +571,7 @@ namespace DSPRE
         private static void ReplaceFolder(string packedPath, Narc packed, string folder)
         {
             ArchiveMembers.ReplaceAll(folder, Enumerable.Range(0, packed.ElementCount).Select(packed.GetElementBytes).ToList());
-            Record(packedPath, extracted: true);
+            Record(packedPath, extracted: true, packed.SourceSeen);
         }
 
         private static void Apply(Conflict c, Choice choice)

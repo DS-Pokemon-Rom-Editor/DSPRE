@@ -32,9 +32,12 @@ namespace NarcAPI
         // Where this archive was read from, so packing a project's folder or unpacking its archive keeps the two in step.
         private string _sourceFile, _sourceFolder;
 
+        /// <summary>Taken before the read, so a later change to the file shows up.</summary>
+        internal NarcSync.Seen? SourceSeen { get; private set; }
+
         public static Narc Open(String filePath)
         {
-            Narc narc = new Narc(Path.GetFileNameWithoutExtension(filePath)) { _sourceFile = filePath };
+            Narc narc = new Narc(Path.GetFileNameWithoutExtension(filePath)) { _sourceFile = filePath, SourceSeen = NarcSync.See(filePath) };
             using (BinaryReader br = new BinaryReader(File.OpenRead(filePath)))
             {
                 if (br.BaseStream.Length < 4 || br.ReadUInt32() != NarcFileMagicNum)
@@ -281,7 +284,7 @@ namespace NarcAPI
             });
 
             AppLogger.Debug($"Extracted NARC \"{Name}\" with {_elements.Length} elements to folder: {dirPath}");
-            DSPRE.NarcSync.NoteExtracted(_sourceFile, dirPath);
+            DSPRE.NarcSync.NoteExtracted(_sourceFile, dirPath, SourceSeen);
 
         }
 

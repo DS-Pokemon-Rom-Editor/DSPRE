@@ -1190,7 +1190,7 @@ namespace DSPRE
                     if (di.Exists) Directory.Delete(paths.unpackedPath, true);
                     Directory.Move(unpacking, paths.unpackedPath);
                     // The side folder is not the archive's own, so the extract above left no fingerprint.
-                    NarcSync.NoteExtracted(paths.packedPath, paths.unpackedPath);
+                    NarcSync.NoteExtracted(paths.packedPath, paths.unpackedPath, opened.SourceSeen);
                 }
             });
         }
