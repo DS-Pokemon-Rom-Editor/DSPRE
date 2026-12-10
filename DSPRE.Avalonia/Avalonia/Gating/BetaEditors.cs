@@ -22,7 +22,6 @@ namespace DSPRE.Avalonia.Gating
             ("BerryDataEditorView", "Berry data", "Items"),
             ("BottomScreenEditorView", "Bottom screen", "Graphics"),
             ("BpShopEditorView", "Battle Point shop", "Items"),
-            ("BugContestEditorView", "Bug Contest editor", "Pokémon"),
             ("BreedingItemsView", "Breeding items", "Pokémon"),
             ("CellAnimationEditorView", "Cell animations", "Graphics"),
             ("DistortionWorldView", "Distortion World", "World"),
