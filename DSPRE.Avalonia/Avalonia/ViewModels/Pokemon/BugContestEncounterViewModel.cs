@@ -12,6 +12,7 @@ using global::Avalonia.Media.Imaging;
 using global::Avalonia.Platform.Storage;
 using DSPRE.Avalonia;
 using DSPRE.Editors;
+using DSPRE.HgEngine;
 using DSPRE.ROMFiles;
 using static DSPRE.RomInfo;
 
@@ -65,6 +66,14 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         public bool IsAvailable { get => _isAvailable; private set => Set(ref _isAvailable, value); }
         public bool IsNotAvailable => !_isAvailable;
 
+        private string _notAvailableText = "Not in this game";
+        public string NotAvailableText { get => _notAvailableText; private set => Set(ref _notAvailableText, value); }
+
+        // make overwrites the built file, so a linked checkout's encounters are edited in its C source.
+        private bool _fromSource;
+        private bool _alwaysDex;
+        private int[,,] _loadedValues;
+
         private string _setDescription = "";
         public string SetDescription { get => _setDescription; set => Set(ref _setDescription, value); }
 
@@ -83,8 +92,15 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         public bool HasUnsavedChanges => _dirty;
         public string UnsavedChangesDescription => "Bug Contest encounters";
         public void SaveChanges() => Save();
+        async Task<bool> IEditorWithUnsavedChanges.SaveChangesAsync() { await SaveAsync(); return !HasUnsavedChanges; }
         // Edits live in the loaded file, so discarding reads it again.
-        public void DiscardChanges() { if (_dirty && _file != null) LoadFile(() => new BugContestEncounterFile(true)); SetClean(); }
+        public void DiscardChanges() { if (_dirty && _file != null && !LoadFile(ReadFile)) return; SetClean(); }
+
+        private BugContestEncounterFile ReadFile()
+        {
+            if (!_fromSource) return new BugContestEncounterFile(true);
+            return HgEngineBugContestEncounters.TryLoad(out BugContestEncounterFile file, out string error) ? file : throw new InvalidDataException(error);
+        }
         private void SetDirty() { if (_dirty) return; _dirty = true; OnPropertyChanged(nameof(HasUnsavedChanges)); }
         private void SetClean() { if (!_dirty) return; _dirty = false; OnPropertyChanged(nameof(HasUnsavedChanges)); }
 
@@ -145,13 +161,20 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             {
                 IsAvailable = false; OnPropertyChanged(nameof(IsNotAvailable)); return;
             }
-            if (!Filesystem.BugContestEncounterFileExists())
+            _fromSource = HgEngineProject.IsActive;
+            if (_fromSource && HgEngineBugContestEncounters.WhyNot() is string why)
+            {
+                NotAvailableText = why;
+                IsAvailable = false; OnPropertyChanged(nameof(IsNotAvailable)); return;
+            }
+            if (!_fromSource && !Filesystem.BugContestEncounterFileExists())
             {
                 await DialogHelper.ShowErrorAsync(
                     "The Bug Contest encounter file, data/mushi/mushi_encount.bin, is missing.", "Special encounters editor");
                 IsAvailable = false; OnPropertyChanged(nameof(IsNotAvailable)); return;
             }
             IsAvailable = true; OnPropertyChanged(nameof(IsNotAvailable));
+            _alwaysDex = _fromSource && HgEngineConfig.AlwaysHasNationalDex();
 
             DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.MonIcons });
             SetMonIconsPalTableAddress();
@@ -159,7 +182,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             SpeciesNames.Clear();
             foreach (string n in GetPokemonNames()) SpeciesNames.Add(n);
 
-            LoadFile(() => new BugContestEncounterFile(true));
+            LoadFile(ReadFile);
         }
 
         /// <summary>False when the file couldn't be read; the error has been shown.</summary>
@@ -177,6 +200,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 if (SetNames.Count > 0) SelectedSetIndex = 0;
                 SetClean();
                 if (newHistory || _undo == null) ResetUndo();
+                // An import keeps the values read from source, so Save compares against them.
+                if (newHistory && _fromSource) _loadedValues = HgEngineBugContestEncounters.Snapshot(_file);
                 return true;
             }
             catch (Exception ex) when (AppLogger.Noted("BugContestEncounterViewModel.LoadFile", ex))
@@ -202,7 +227,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         {
             BugContestEncounterSet set = CurrentSet;
             if (set == null) return;
-            SetDescription = set.Description;
+            SetDescription = set.Description
+                + (_alwaysDex && _selectedSetIndex == 0 ? " This project always has the National Dex, so this set is never used." : "");
 
             Rows.Clear();
             foreach (BugContestEncounter enc in set.Encounters) Rows.Add(new BugRow(enc, SpeciesNames, RowEdited));
@@ -268,12 +294,26 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         }
 
         // ── Save / export / import ─────────────────────────────────────────────────
-        public void Save()
+        public void Save() => DialogHelper.Watch(SaveAsync());
+
+        public async Task SaveAsync()
         {
             if (_file == null) return;
-            if (_file.Problem() is string problem) { _ = DialogHelper.ShowErrorAsync(problem, "Special encounters editor"); return; }
+            if (_file.Problem() is string problem) { await DialogHelper.ShowErrorAsync(problem, "Special encounters editor"); return; }
+            if (_fromSource)
+            {
+                BugContestEncounterFile edited = _file;
+                (bool saved, string error) = await HgEngineSave.RunAsync(() =>
+                    HgEngineBugContestEncounters.TrySave(_loadedValues, edited, out string sourceError) ? null : sourceError);
+                if (!saved)
+                {
+                    if (error != null) await DialogHelper.ShowErrorAsync("Couldn't save the Bug Contest encounters:\n" + error, "Special encounters editor");
+                    return;
+                }
+                _loadedValues = HgEngineBugContestEncounters.Snapshot(edited);
+            }
             // The file reports its own write error.
-            if (!_file.SaveToFile(showSuccessMessage: false)) return;
+            else if (!_file.SaveToFile(showSuccessMessage: false)) return;
             _undo?.MarkSaved();
             SetClean();
             SaveNotice.Saved(UnsavedChangesDescription);
@@ -314,8 +354,8 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
 
         public void Locate()
         {
-            string path = Filesystem.GetBugContestEncounterPath();
-            if (PlainFiles.Exists(path)) SystemShell.RevealInFileManager(path);
+            string path = _fromSource ? HgEngineBugContestEncounters.SourcePath() : Filesystem.GetBugContestEncounterPath();
+            if (path != null && PlainFiles.Exists(path)) SystemShell.RevealInFileManager(path);
         }
     }
 }

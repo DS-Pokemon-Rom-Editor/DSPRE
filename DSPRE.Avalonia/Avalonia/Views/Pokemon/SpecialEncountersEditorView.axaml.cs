@@ -30,8 +30,9 @@ namespace DSPRE.Avalonia.Views.Pokemon
             if (vm == null) return;
             _setupDone = true;
 
-            if (vm.StartOnHeadbutt) Tabs.SelectedItem = HeadbuttTab;
-            else if (vm.StartOnBugContest) Tabs.SelectedItem = BugContestTab;
+            // The Bug Contest link wins over hg-engine's Headbutt default.
+            if (vm.StartOnBugContest) Tabs.SelectedItem = BugContestTab;
+            else if (vm.StartOnHeadbutt) Tabs.SelectedItem = HeadbuttTab;
             TabDefault.SelectFirstVisible(Tabs);
             Tabs.SelectionChanged += (_, _) => TellActiveTab();
             TellActiveTab();

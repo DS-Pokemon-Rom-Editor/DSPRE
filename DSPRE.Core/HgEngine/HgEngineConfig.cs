@@ -51,6 +51,14 @@ namespace DSPRE.HgEngine
             return true;
         }
 
+        public static bool AlwaysHasNationalDex()
+        {
+            string asm = HgEngineProject.IsActive ? Read(AsmRelPath) : null;
+            Setting s = asm == null ? null : ReadAsm(asm).FirstOrDefault(x => x.Name == "ALWAYS_HAVE_NATIONAL_DEX");
+            if (s == null || !s.Enabled) return false;
+            return s.Value == null || CLexer.TryParseInt(s.Value, out int on) && on != 0;
+        }
+
         private static IEnumerable<Setting> ReadHeader(string text)
         {
             string[] lines = text.Replace("\r\n", "\n").Split('\n');

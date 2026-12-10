@@ -141,7 +141,7 @@ namespace DSPRE
             },
             ["BugContestEditorView"] = new Rule
             {
-                Title = "The Bug Contest editor", Hge = HgEngine.Closed,
+                Title = "The Bug Contest editor", Hge = HgEngine.NeedsLink,
                 Unsupported = Unless(() => GameFamily == GameFamilies.HGSS, "The Bug-Catching Contest only exists in HeartGold and SoulSilver."),
             },
             ["PokegearPhoneBookView"] = new Rule

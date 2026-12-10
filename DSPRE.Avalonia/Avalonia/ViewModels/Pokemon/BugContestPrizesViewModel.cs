@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using DSPRE.Editors;
+using DSPRE.HgEngine;
 using DSPRE.ROMFiles;
 using static DSPRE.RomInfo;
 
@@ -28,6 +29,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         public bool Loaded => _prizes != null;
         public bool Patched => _prizes?.Patched == true;
         public bool Unpatched => _prizes != null && !_prizes.Patched;
+        public bool OffersPatch => Unpatched && !_prizes.FromSource;
 
         public BugContestPrizesViewModel() { }
 
@@ -38,6 +40,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             ItemNames = GetItemNames();
             _prizes = BugContestPrizes.TryRead(out string why);
             if (_prizes == null) { WhyNotLoaded = why; Raise(nameof(WhyNotLoaded)); return; }
+            _alwaysDex = _prizes.FromSource && HgEngineConfig.AlwaysHasNationalDex();
             _saved = TakeState();
             StartUndo();
             RaiseAll();
@@ -103,7 +106,10 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             ? "After the National Dex, first place always wins this prize."
             : $"After the National Dex, first place wins one of these {SlotCount} prizes at random, each 1 in {SlotCount}.";
 
-        public string BeforeDexText => _prizes == null ? "" : $"Before the National Dex, first place always wins {Name(SlotItems(_prizes).First())}.";
+        private bool _alwaysDex;
+
+        public string BeforeDexText => _prizes == null ? "" : $"Before the National Dex, first place always wins {Name(SlotItems(_prizes).First())}."
+            + (_alwaysDex ? " This project always has the National Dex, so that never happens." : "");
 
         /// <summary>Items in more than one slot, with their whole chance.</summary>
         public string RepeatsText
@@ -201,7 +207,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         private void RaiseAll()
         {
             SyncSlotRows();
-            foreach (string n in new[] { nameof(ItemNames), nameof(Loaded), nameof(Patched), nameof(Unpatched), nameof(Draw), nameof(DrawSummary),
+            foreach (string n in new[] { nameof(ItemNames), nameof(Loaded), nameof(Patched), nameof(Unpatched), nameof(OffersPatch), nameof(Draw), nameof(DrawSummary),
                          nameof(BeforeDexText), nameof(RepeatsText), nameof(HasRepeats), nameof(FirstStart), nameof(FirstCount), nameof(SecondStart),
                          nameof(SecondCount), nameof(HasSecondGroup), nameof(FirstStrip), nameof(SecondStrip), nameof(CanAddSlot), nameof(Second),
                          nameof(Third), nameof(Consolation), nameof(Problem), nameof(HasProblem), nameof(HasUnsavedChanges) })
@@ -241,12 +247,24 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
         {
             if (!HasUnsavedChanges) return true;
             if (HasProblem) { await DialogHelper.ShowErrorAsync(Problem, "Bug Contest prizes"); return false; }
-            try { _prizes.Write(ItemNames.Length); }
-            catch (Exception e) when (e is InvalidOperationException || e is InvalidDataException || e is IOException || e is UnauthorizedAccessException)
+            string failed = null;
+            bool cancelled = false;
+            string Write()
             {
-                await DialogHelper.ShowErrorAsync("The prizes weren't saved:\n" + e.Message, "Bug Contest prizes");
+                try { _prizes.Write(ItemNames.Length); return null; }
+                catch (Exception e) when (e is InvalidOperationException || e is InvalidDataException || e is IOException || e is UnauthorizedAccessException)
+                { return e.Message; }
+            }
+            // Source edits ask before dropping comments.
+            if (_prizes.FromSource) { (bool saved, string error) = await HgEngineSave.RunAsync(Write); failed = error; cancelled = !saved && error == null; }
+            else failed = Write();
+            if (cancelled) return false;
+            if (failed != null)
+            {
+                await DialogHelper.ShowErrorAsync("The prizes weren't saved:\n" + failed, "Bug Contest prizes");
                 return false;
             }
+            if (_prizes.FromSource) _prizes.SourceSaved();
             _saved = TakeState();
             _undo?.MarkSaved();
             Raise(nameof(HasUnsavedChanges));

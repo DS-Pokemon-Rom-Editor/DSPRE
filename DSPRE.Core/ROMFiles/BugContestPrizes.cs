@@ -1,3 +1,4 @@
+using DSPRE.HgEngine;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +23,13 @@ namespace DSPRE.ROMFiles
         /// <summary>First place's slots when the patch is in; null otherwise.</summary>
         public List<int> Slots { get; set; }
         public bool Patched => Slots != null;
+
+        /// <summary>Read from the C source of a linked hg-engine checkout, not overlay 24.</summary>
+        public bool FromSource { get; internal set; }
+        internal int[] SourceLoaded;
+
+        public int[] Values() => new[] { RollCount, FirstRunLength, FirstStart, SecondStart, Second, Third, Consolation };
+        public void SourceSaved() => SourceLoaded = Values();
         private int _block = -1;
 
         /// <summary>The highest item a one-byte prize can be.</summary>
@@ -39,6 +47,7 @@ namespace DSPRE.ROMFiles
         /// <summary>The prizes, or null with <paramref name="why"/> set when they can't be edited here.</summary>
         public static BugContestPrizes TryRead(out string why)
         {
+            if (HgEngineProject.IsActive) return HgEngineBugContestPrizes.TryRead(out why);
             why = Where == null ? "HeartGold and SoulSilver only." : null;
             if (why != null) return null;
             try { return Read(); }
@@ -215,6 +224,16 @@ namespace DSPRE.ROMFiles
         /// <summary>Why these values can't be written, or null.</summary>
         public string Problem(int itemCount)
         {
+            if (FromSource)
+            {
+                if (RollCount < 1 || RollCount > 255) return "First place needs 1 to 255 slots.";
+                if (FirstRunLength < 1 || FirstRunLength > RollCount) return $"The first group has to fill 1 to {RollCount} slots.";
+                if (FirstStart < 0 || FirstStart + FirstRunLength > itemCount || RollCount > FirstRunLength && (SecondStart < 0 || SecondStart + RollCount - FirstRunLength > itemCount))
+                    return "A group runs past the last item.";
+                if (Second < 0 || Second >= itemCount || Third < 0 || Third >= itemCount || Consolation < 0 || Consolation >= itemCount)
+                    return "A place's prize isn't an item.";
+                return null;
+            }
             if (Patched)
             {
                 if (Slots.Count < 1 || Slots.Count > Capacity) return $"First place needs 1 to {Capacity} slots.";
@@ -238,6 +257,11 @@ namespace DSPRE.ROMFiles
         public void Write(int itemCount)
         {
             if (Problem(itemCount) is string p) throw new InvalidOperationException(p);
+            if (FromSource)
+            {
+                if (!HgEngineBugContestPrizes.TryWrite(SourceLoaded, this, out string error)) throw new InvalidOperationException(error);
+                return;
+            }
             RomLocator.Spot spot = Where;
             byte[] d = ReadCode();
             int[] at = spot.Offsets;

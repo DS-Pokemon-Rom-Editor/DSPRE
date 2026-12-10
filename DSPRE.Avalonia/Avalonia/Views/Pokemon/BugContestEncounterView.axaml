@@ -10,7 +10,7 @@
 
   <Grid>
     <TextBlock IsVisible="{Binding IsNotAvailable}" Margin="16" TextWrapping="Wrap"
-               Text="Not in this game"/>
+               Text="{Binding NotAvailableText}"/>
 
     <DockPanel IsVisible="{Binding IsAvailable}">
       <controls:EditorToolbar>

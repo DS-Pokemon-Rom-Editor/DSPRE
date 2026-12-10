@@ -121,7 +121,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
             ShowGreatMarsh = true;
         }
 
-        /// <param name="headbuttOnly">An hg-engine ROM: only the encounters it builds from source are shown.</param>
+        /// <param name="headbuttOnly">An hg-engine ROM: only the tabs that read its source are shown.</param>
         /// <param name="headbuttFile">Headbutt file to open first, or -1 to open on the first tab.</param>
         public SpecialEncountersEditorViewModel(bool headbuttOnly, int headbuttFile = -1)
         {
@@ -151,7 +151,7 @@ namespace DSPRE.Avalonia.ViewModels.Pokemon
                 ShowHeadbutt = true;
                 StartOnHeadbutt = headbuttFile >= 0 || headbuttOnly;
 
-                if (!headbuttOnly)
+                if (!headbuttOnly || DSPRE.HgEngine.HgEngineProject.IsActive)
                 {
                     BugContestVM = new BugContestEncounterViewModel(true);
                     BugContestVM.PropertyChanged += OnChildChanged;
