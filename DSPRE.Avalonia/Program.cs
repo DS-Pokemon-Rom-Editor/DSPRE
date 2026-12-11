@@ -29,7 +29,17 @@ namespace DSPRE.AvaloniaShell
             // NAudioOutput stays silent where it has no output, so it is wired everywhere.
             AudioOutput.Current = new NAudioOutput();
 
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            try
+            {
+                BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            }
+            catch (DllNotFoundException e) when (OperatingSystem.IsLinux() && (e.Message.Contains("libICE") || e.Message.Contains("libSM")))
+            {
+                // Avalonia's X11 backend always loads these, and fresh WSL installs lack them.
+                Console.Error.WriteLine("DSPRE needs a few X11 libraries. On Ubuntu or Debian:\n"
+                                        + "sudo apt install libice6 libsm6 libfontconfig1");
+                Environment.ExitCode = 1;
+            }
         }
 
         // WSL's Mesa defaults to llvmpipe, which Avalonia refuses, leaving the 3D views without OpenGL; d3d12 reaches

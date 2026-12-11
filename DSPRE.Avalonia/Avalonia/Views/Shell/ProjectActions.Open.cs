@@ -188,6 +188,7 @@ namespace DSPRE.Avalonia.Views.Shell
 
         private const string WslLinuxAdvice =
             "In a WSL terminal:\n\n"
+            + "sudo apt install libice6 libsm6 libfontconfig1\n"
             + "mkdir -p ~/dspre && cd ~/dspre\n"
             + "curl -LO https://github.com/DS-Pokemon-Rom-Editor/DSPRE/releases/download/canary-avalonia/DSPRE-Avalonia-linux-x64-canary.tar.gz\n"
             + "tar -xzf DSPRE-Avalonia-linux-x64-canary.tar.gz\n"
