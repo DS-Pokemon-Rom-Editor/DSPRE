@@ -46,6 +46,11 @@ namespace DSPRE.Avalonia.ViewModels.Text
 
         public bool IsOnScreen => Screen != null;
 
+        private static readonly FieldTextArchives.Screen NoScreen = new FieldTextArchives.Screen("", 0, 0, 0, 0);
+
+        // Never null, so the hidden screen preview logs no binding warnings
+        public FieldTextArchives.Screen ScreenArea => Screen ?? NoScreen;
+
         public ObservableCollection<DSPRE.Avalonia.Data.TextScreenShot> ScreenShots { get; } = new ObservableCollection<DSPRE.Avalonia.Data.TextScreenShot>();
 
         public bool HasScreenShots => ScreenShots.Count > 0;
@@ -213,6 +218,7 @@ namespace DSPRE.Avalonia.ViewModels.Text
             OnPropertyChanged(nameof(HasMoreStops));
             OnPropertyChanged(nameof(Screen));
             OnPropertyChanged(nameof(IsOnScreen));
+            OnPropertyChanged(nameof(ScreenArea));
             OnPropertyChanged(nameof(ShowsMessageBox));
             OnPropertyChanged(nameof(ScreenName));
             OnPropertyChanged(nameof(ScreenLines));

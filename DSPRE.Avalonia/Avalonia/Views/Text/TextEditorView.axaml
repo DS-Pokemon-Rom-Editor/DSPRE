@@ -110,8 +110,8 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsOnScreen}">
           <views:FieldMenuWindowView Grid.Column="0" FitToWindow="True" ShowCursor="False" Indent="0" RowOffset="0"
                                      Height="200" HorizontalAlignment="Stretch"
-                                     Items="{Binding ScreenLines}" TileLeft="{Binding Screen.TileLeft}" TileTop="{Binding Screen.TileTop}"
-                                     TilesWide="{Binding Screen.TilesWide}" TilesHigh="{Binding Screen.TilesHigh}"/>
+                                     Items="{Binding ScreenLines}" TileLeft="{Binding ScreenArea.TileLeft}" TileTop="{Binding ScreenArea.TileTop}"
+                                     TilesWide="{Binding ScreenArea.TilesWide}" TilesHigh="{Binding ScreenArea.TilesHigh}"/>
           <TextBlock Grid.Column="1" Width="230" Text="{Binding ScreenName}" FontSize="12" TextWrapping="Wrap"
                      VerticalAlignment="Center"/>
         </Grid>
