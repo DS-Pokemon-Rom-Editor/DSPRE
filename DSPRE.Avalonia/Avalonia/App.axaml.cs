@@ -167,6 +167,7 @@ namespace DSPRE
                 // throwing doesn't kill the process and every other editor's unsaved work with it.
                 DSPRE.Avalonia.AvaloniaErrorHandler.Install();
                 DSPRE.Avalonia.OwnerWindow.Install();
+                DSPRE.Avalonia.CenterOnPlacedOwner.Install();
                 DSPRE.Avalonia.EditorTours.Install();
                 InstallPaletteShortcut();
                 InstallSelectionText();
