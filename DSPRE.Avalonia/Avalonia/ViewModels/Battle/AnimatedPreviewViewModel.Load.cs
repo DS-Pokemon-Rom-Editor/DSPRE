@@ -132,7 +132,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             string buildings = _movingBuildings > 0
                 ? $", {_movingBuildings} moving building{(_movingBuildings == 1 ? "" : "s")}" : "";
             string joints = _jointBuildings > 0
-                ? $", {_jointBuildings} with moving parts" : "";
+                ? $", {_jointBuildings} with moving nodes" : "";
             string colours = _colourBuildings > 0
                 ? $", {_colourBuildings} fading in and out" : "";
             string doors = _doorBuildings > 0

@@ -178,10 +178,10 @@
             </StackPanel>
 
             <StackPanel Spacing="2" IsVisible="{Binding HasShowingChoice}">
-              <TextBlock Text="Hidden parts" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+              <TextBlock Text="Hidden nodes" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
               <ComboBox ItemsSource="{Binding ShowingChoices}" SelectedItem="{Binding ShowingChoiceName, Mode=TwoWay}"
                         HorizontalAlignment="Stretch" FontSize="12"
-                        ToolTip.Tip="Parts hidden and shown"/>
+                        ToolTip.Tip="Nodes hidden and shown"/>
             </StackPanel>
 
           <WrapPanel x:Name="PlayBar" Classes="toolbar" Orientation="Horizontal">
