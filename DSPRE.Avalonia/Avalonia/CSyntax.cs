@@ -1,15 +1,10 @@
-using System.IO;
-using System.Xml;
 using AvaloniaEdit.Highlighting;
-using AvaloniaEdit.Highlighting.Xshd;
 
 namespace DSPRE.Avalonia
 {
     /// <summary>C highlighting for AvaloniaEdit, used by the hg-engine battle tests editor.</summary>
     public static class CSyntax
     {
-        private static IHighlightingDefinition _cached;
-
         private const string Xshd = @"<?xml version='1.0'?>
 <SyntaxDefinition name='C' xmlns='http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008'>
   <Color name='Comment'   foreground='#6A9955'/>
@@ -45,19 +40,8 @@ namespace DSPRE.Avalonia
   </RuleSet>
 </SyntaxDefinition>";
 
-        public static IHighlightingDefinition Definition
-        {
-            get
-            {
-                if (_cached != null) return _cached;
-                try
-                {
-                    using XmlReader reader = XmlReader.Create(new StringReader(Xshd));
-                    _cached = HighlightingLoader.Load(reader, HighlightingManager.Instance);
-                }
-                catch (System.Exception ex) { AppLogger.WarnOnce("CSyntax.Definition", ex); _cached = null; }
-                return _cached;
-            }
-        }
+        private static readonly System.Lazy<IHighlightingDefinition> Loaded = new(() => DSPRE.Avalonia.Views.Controls.SyntaxColors.Load(Xshd, "CSyntax.Definition"));
+
+        public static IHighlightingDefinition Definition => Loaded.Value;
     }
 }

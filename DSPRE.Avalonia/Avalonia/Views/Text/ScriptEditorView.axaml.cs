@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -12,11 +11,11 @@ using AvaloniaEdit.Search;
 using AvaloniaEdit.TextMate;
 using DSPRE.Avalonia.Gl;
 using DSPRE.Avalonia.ViewModels;
+using DSPRE.Avalonia.Views.Controls;
 using System;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using TextMateSharp.Grammars;
 using static MKDS_Course_Editor.NSBTP.NSBTP.NSBTP_File;
@@ -35,7 +34,6 @@ namespace DSPRE.Avalonia.Views.Text
         // switch by scope name.
         private bool _rotomGrammarLoaded;
         private bool _syncing;
-        private int _hoverRequestId;
         private bool _hasLastPointerTextPosition;
         private int _lastPointerLine;
         private int _lastPointerColumn;
@@ -345,7 +343,7 @@ namespace DSPRE.Avalonia.Views.Text
 
         private void RotomEditor_PointerMoved(object sender, PointerEventArgs e)
         {
-            if (TryGetEditorPosition(e, out int line, out int column))
+            if (_assist.TryGetPosition(e, out int line, out int column))
             {
                 _hasLastPointerTextPosition = true;
                 _lastPointerLine = line;
@@ -369,7 +367,7 @@ namespace DSPRE.Avalonia.Views.Text
         {
             if ((e.KeyModifiers & KeyModifiers.Control) == 0) return;
             if (!e.GetCurrentPoint(RotomEditor).Properties.IsLeftButtonPressed) return;
-            if (!TryGetEditorPosition(e, out int line, out int column)) return;
+            if (!_assist.TryGetPosition(e, out int line, out int column)) return;
 
             e.Handled = true;
             CloseHoverTip();
@@ -379,186 +377,14 @@ namespace DSPRE.Avalonia.Views.Text
         private async void RotomEditor_PointerHover(object sender, EventArgs e)
         {
             if (e is not PointerEventArgs pointerEvent) return;
-            if (!TryGetEditorPosition(pointerEvent, out int line, out int column)) return;
+            if (!_assist.TryGetPosition(pointerEvent, out int line, out int column)) return;
             _hasLastPointerTextPosition = true;
             _lastPointerLine = line;
             _lastPointerColumn = column;
             if ((pointerEvent.KeyModifiers & KeyModifiers.Control) != 0)
                 UpdateCtrlHoverUnderline(pointerEvent);
 
-            int requestId = ++_hoverRequestId;
-            string text = await (VM?.HoverAsync(line, column) ?? Task.FromResult<string>(null));
-            if (requestId != _hoverRequestId) return;
-
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                CloseHoverTip();
-                return;
-            }
-
-            ToolTip.SetTip(RotomEditor, BuildHoverContent(text));
-            ToolTip.SetIsOpen(RotomEditor, true);
-        }
-
-        private Control BuildHoverContent(string markdown)
-        {
-            StackPanel panel = new StackPanel
-            {
-                MaxWidth = 520,
-                Spacing = 4
-            };
-
-            // rotom-lsp quotes message previews, so a fence can follow "> ", and it lengthens the fence when the message
-            // contains ```. Only a run at least as long closes the block.
-            int fenceLength = 0;
-            bool fenceQuoted = false;
-            StringBuilder code = new StringBuilder();
-
-            foreach (string rawLine in (markdown ?? "").Replace("\r\n", "\n").Split('\n'))
-            {
-                string line = rawLine.TrimEnd('\r');
-                bool quoted = line.StartsWith(">", StringComparison.Ordinal) && (fenceLength == 0 || fenceQuoted);
-                string body = !quoted ? line : line.StartsWith("> ", StringComparison.Ordinal) ? line.Substring(2) : line.Substring(1);
-                int ticks = 0;
-                while (ticks < body.Length && body[ticks] == '`') ticks++;
-
-                if (fenceLength > 0)
-                {
-                    if (ticks >= fenceLength && body.TrimEnd().Length == ticks)
-                    {
-                        panel.Children.Add(new SelectableTextBlock
-                        {
-                            Text = code.ToString().TrimEnd('\n'),
-                            FontFamily = DSPRE.Avalonia.Data.UiFonts.Code,
-                            FontSize = 12,
-                            TextWrapping = TextWrapping.Wrap,
-                            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x80, 0x80, 0x80)),
-                            Padding = new Thickness(6, 4),
-                            MaxWidth = 500
-                        });
-                        code.Clear();
-                        fenceLength = 0;
-                    }
-                    else
-                    {
-                        code.Append(body).Append('\n');
-                    }
-                    continue;
-                }
-
-                if (ticks >= 3)
-                {
-                    fenceLength = ticks;
-                    fenceQuoted = quoted;
-                    continue;
-                }
-
-                if (line.Length == 0)
-                {
-                    panel.Children.Add(new Border { Height = 2 });
-                    continue;
-                }
-
-                TextBlock textBlock = new TextBlock
-                {
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 500
-                };
-
-                if (line.StartsWith("# ", StringComparison.Ordinal))
-                {
-                    textBlock.FontWeight = FontWeight.Bold;
-                    textBlock.FontSize = 14;
-                    AddMarkdownInlines(textBlock, line.Substring(2));
-                }
-                else if (line.StartsWith("## ", StringComparison.Ordinal))
-                {
-                    textBlock.FontWeight = FontWeight.Bold;
-                    AddMarkdownInlines(textBlock, line.Substring(3));
-                }
-                else if (line.StartsWith("- ", StringComparison.Ordinal))
-                {
-                    textBlock.Inlines.Add(new Run("• "));
-                    AddMarkdownInlines(textBlock, line.Substring(2));
-                }
-                else if (line.StartsWith("> ", StringComparison.Ordinal))
-                {
-                    textBlock.FontStyle = FontStyle.Italic;
-                    textBlock.Foreground = new SolidColorBrush(Color.FromRgb(130, 130, 130));
-                    AddMarkdownInlines(textBlock, line.Substring(2));
-                }
-                else
-                {
-                    AddMarkdownInlines(textBlock, line);
-                }
-
-                panel.Children.Add(textBlock);
-            }
-
-            if (code.Length > 0)
-            {
-                panel.Children.Add(new SelectableTextBlock
-                {
-                    Text = code.ToString().TrimEnd('\n'),
-                    FontFamily = DSPRE.Avalonia.Data.UiFonts.Code,
-                    FontSize = 12,
-                    TextWrapping = TextWrapping.Wrap,
-                    Background = new SolidColorBrush(Color.FromArgb(0x22, 0x80, 0x80, 0x80)),
-                    Padding = new Thickness(6, 4),
-                    MaxWidth = 500
-                });
-            }
-
-            return panel;
-        }
-
-        private static void AddMarkdownInlines(TextBlock textBlock, string text)
-        {
-            for (int i = 0; i < text.Length;)
-            {
-                if (i + 1 < text.Length && text[i] == '*' && text[i + 1] == '*')
-                {
-                    int end = text.IndexOf("**", i + 2, StringComparison.Ordinal);
-                    if (end > i)
-                    {
-                        Bold bold = new Bold();
-                        bold.Inlines.Add(new Run(text.Substring(i + 2, end - i - 2)));
-                        textBlock.Inlines.Add(bold);
-                        i = end + 2;
-                        continue;
-                    }
-                }
-
-                if (text[i] == '`')
-                {
-                    int end = text.IndexOf('`', i + 1);
-                    if (end > i)
-                    {
-                        textBlock.Inlines.Add(new Run(text.Substring(i + 1, end - i - 1))
-                        {
-                            FontFamily = DSPRE.Avalonia.Data.UiFonts.Code
-                        });
-                        i = end + 1;
-                        continue;
-                    }
-                }
-
-                // An unmatched marker is plain text. The search below would find it again at i and never move on.
-                int markerLength = text[i] == '`' ? 1 : i + 1 < text.Length && text[i] == '*' && text[i + 1] == '*' ? 2 : 0;
-                if (markerLength > 0)
-                {
-                    textBlock.Inlines.Add(new Run(text.Substring(i, markerLength)));
-                    i += markerLength;
-                    continue;
-                }
-
-                int nextBold = text.IndexOf("**", i, StringComparison.Ordinal);
-                int nextCode = text.IndexOf('`', i);
-                int next = nextBold < 0 ? nextCode : nextCode < 0 ? nextBold : Math.Min(nextBold, nextCode);
-                if (next < 0) next = text.Length;
-                textBlock.Inlines.Add(new Run(text.Substring(i, next - i)));
-                i = next;
-            }
+            await _assist.ShowHoverAsync(line, column);
         }
 
         private async Task GoToDefinitionAtCaretAsync()
@@ -581,38 +407,7 @@ namespace DSPRE.Avalonia.Views.Text
             SelectEditorRange(target.Line, target.Column, target.SelectionLength);
         }
 
-        private bool TryGetEditorPosition(PointerEventArgs e, out int line, out int column)
-        {
-            line = 0;
-            column = 0;
-
-            TextDocument document = RotomEditor.Document;
-            TextView textView = RotomEditor.TextArea?.TextView;
-            if (document == null || textView == null) return false;
-
-            try
-            {
-                Point point = e.GetPosition(textView) + new Vector(RotomEditor.HorizontalOffset, RotomEditor.VerticalOffset);
-                TextViewPosition? position = textView.GetPositionFloor(point);
-                if (position == null) return false;
-
-                line = Math.Max(1, Math.Min(position.Value.Line, document.LineCount));
-                DocumentLine documentLine = document.GetLineByNumber(line);
-                column = Math.Max(1, Math.Min(position.Value.Column, documentLine.Length + 1));
-                return true;
-            }
-            catch (Exception ex)
-            {
-                AppLogger.WarnOnce("ScriptEditorView.TryGetEditorPosition", ex);
-                return false;
-            }
-        }
-
-        private void CloseHoverTip()
-        {
-            _hoverRequestId++;
-            ToolTip.SetIsOpen(RotomEditor, false);
-        }
+        private void CloseHoverTip() => _assist?.CloseHover();
 
         private void UpdateCtrlHoverUnderline(PointerEventArgs e = null)
         {
@@ -620,7 +415,7 @@ namespace DSPRE.Avalonia.Views.Text
             int column;
             if (e != null)
             {
-                if (!TryGetEditorPosition(e, out line, out column))
+                if (!_assist.TryGetPosition(e, out line, out column))
                 {
                     ClearCtrlHoverUnderline();
                     return;

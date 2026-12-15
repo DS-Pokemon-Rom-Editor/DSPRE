@@ -1,14 +1,14 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using DSPRE.Avalonia.ViewModels.Text;
+using DSPRE.Avalonia.Data;
+using DSPRE.Avalonia.Views.Controls;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -17,8 +17,7 @@ namespace DSPRE.Avalonia.Views.Text
     // Completion, signature help, code lenses and inlay hints from rotom-lsp.
     public partial class ScriptEditorView
     {
-        private CompletionWindow _completion;
-        private OverloadInsightWindow _signature;
+        private CodeEditorAssist _assist;
         private InlineTextGenerator _inlineTexts;
         private ScriptEditorViewModel _lspVm;
 
@@ -26,7 +25,7 @@ namespace DSPRE.Avalonia.Views.Text
         {
             _inlineTexts = new InlineTextGenerator { Clicked = ShowReferences };
             RotomEditor.TextArea.TextView.ElementGenerators.Add(_inlineTexts);
-            RotomEditor.TextArea.TextEntered += OnTextEntered;
+            _assist = new CodeEditorAssist(RotomEditor, () => VM == null ? null : new RotomAssistSource(VM), ownHover: false);
             DataContextChanged += (_, _) => HookLspViewModel();
             HookLspViewModel();
         }
@@ -60,65 +59,6 @@ namespace DSPRE.Avalonia.Views.Text
         {
             _inlineTexts.Set(RotomEditor.Document, VM?.InlineTexts);
             RotomEditor.TextArea.TextView.Redraw();
-        }
-
-        private async void OnTextEntered(object sender, TextInputEventArgs e)
-        {
-            if (string.IsNullOrEmpty(e.Text) || VM == null || RotomEditor.IsReadOnly) return;
-            char typed = e.Text[^1];
-            // The server's own trigger characters.
-            if (typed is '(' or ',' or ' ') await ShowSignatureAsync();
-            if (_completion == null && (typed is ' ' or '.' or '>' || (IsWordChar(typed) && WordStartsAtCaret())))
-                await ShowCompletionAsync();
-        }
-
-        private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
-
-        private bool WordStartsAtCaret()
-        {
-            int offset = RotomEditor.CaretOffset;
-            return offset < 2 || !IsWordChar(RotomEditor.Document.GetCharAt(offset - 2));
-        }
-
-        private int WordStart()
-        {
-            int offset = RotomEditor.CaretOffset;
-            while (offset > 0 && IsWordChar(RotomEditor.Document.GetCharAt(offset - 1))) offset--;
-            return offset;
-        }
-
-        private async Task ShowCompletionAsync()
-        {
-            Caret caret = RotomEditor.TextArea.Caret;
-            List<RotomLspCompletion> items = await VM.CompletionAsync(caret.Line, caret.Column);
-            if (items.Count == 0 || _completion != null) return;
-
-            _completion = new CompletionWindow(RotomEditor.TextArea) { StartOffset = WordStart() };
-            foreach (RotomLspCompletion item in items) _completion.CompletionList.CompletionData.Add(new CompletionItem(item));
-            _completion.Closed += (_, _) => _completion = null;
-            _completion.Show();
-        }
-
-        private async Task ShowSignatureAsync()
-        {
-            Caret caret = RotomEditor.TextArea.Caret;
-            RotomLspSignature signature = await VM.SignatureHelpAsync(caret.Line, caret.Column);
-            if (signature == null)
-            {
-                _signature?.Close();
-                return;
-            }
-            if (_signature == null)
-            {
-                _signature = new AboveLineInsightWindow(RotomEditor.TextArea);
-                _signature.Closed += (_, _) => _signature = null;
-                _signature.Provider = new SingleSignature(signature);
-                _signature.Show();
-            }
-            else
-            {
-                _signature.Provider = new SingleSignature(signature);
-            }
         }
 
         private void Outline_Tapped(object sender, TappedEventArgs e) => JumpToOutlineEntry();
@@ -162,76 +102,23 @@ namespace DSPRE.Avalonia.Views.Text
             RotomEditor.TextArea.Focus();
         }
 
-        // Ctrl+Space asks for completion wherever the caret is.
-        private async Task<bool> HandleCompletionShortcutAsync(KeyEventArgs e)
+        private Task<bool> HandleCompletionShortcutAsync(KeyEventArgs e) => _assist.HandleCompletionShortcutAsync(e);
+
+        private sealed class RotomAssistSource : ICodeAssistSource
         {
-            if (e.Key != Key.Space || (e.KeyModifiers & KeyModifiers.Control) == 0 || VM == null) return false;
-            e.Handled = true;
-            await ShowCompletionAsync();
-            return true;
+            private readonly ScriptEditorViewModel _vm;
+            public RotomAssistSource(ScriptEditorViewModel vm) => _vm = vm;
+
+            public async Task<IReadOnlyList<CodeCompletion>> CompletionAsync(int line, int column) =>
+                (await _vm.CompletionAsync(line, column)).Select(c => new CodeCompletion(c.Label, c.InsertText, c.Detail, c.Documentation)).ToList();
+
+            public async Task<CodeSignature> SignatureAsync(int line, int column) =>
+                await _vm.SignatureHelpAsync(line, column) is RotomLspSignature s
+                    ? new CodeSignature(s.Label, s.Documentation, s.ActiveStart, s.ActiveEnd) : null;
+
+            public Task<string> HoverAsync(int line, int column) => _vm.HoverAsync(line, column);
         }
 
-        private sealed class CompletionItem : ICompletionData
-        {
-            private readonly RotomLspCompletion _item;
-            public CompletionItem(RotomLspCompletion item) => _item = item;
-            public IImage Image => null;
-            public string Text => _item.Label;
-            public object Content => _item.Label;
-            public object Description => string.IsNullOrWhiteSpace(_item.Documentation) ? _item.Detail : (_item.Detail + "\n" + _item.Documentation).Trim();
-            public double Priority => 0;
-
-            public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
-                => textArea.Document.Replace(completionSegment, _item.InsertText);
-        }
-
-        // Opens above the caret line, so the value list that opens below it does not hide the signature.
-        private sealed class AboveLineInsightWindow : OverloadInsightWindow
-        {
-            private bool _adjusting;
-
-            public AboveLineInsightWindow(TextArea textArea) : base(textArea)
-            {
-                PlacementGravity = global::Avalonia.Controls.Primitives.PopupPositioning.PopupGravity.TopRight;
-            }
-
-            // The base places it at the bottom of the caret line on every caret move.
-            protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change)
-            {
-                base.OnPropertyChanged(change);
-                if (change.Property != VerticalOffsetProperty || _adjusting) return;
-                _adjusting = true;
-                VerticalOffset = (double)change.NewValue - TextArea.TextView.DefaultLineHeight;
-                _adjusting = false;
-            }
-        }
-
-        private sealed class SingleSignature : IOverloadProvider
-        {
-            public SingleSignature(RotomLspSignature signature)
-            {
-                CurrentHeader = Header(signature);
-                CurrentContent = signature.Documentation;
-            }
-
-            private static object Header(RotomLspSignature signature)
-            {
-                string label = signature.Label ?? "";
-                int start = signature.ActiveStart, end = signature.ActiveEnd;
-                if (start < 0 || end <= start || end > label.Length) return label;
-                TextBlock block = new global::Avalonia.Controls.TextBlock();
-                block.Inlines.Add(new global::Avalonia.Controls.Documents.Run(label[..start]));
-                block.Inlines.Add(new global::Avalonia.Controls.Documents.Run(label[start..end]) { FontWeight = FontWeight.Bold });
-                block.Inlines.Add(new global::Avalonia.Controls.Documents.Run(label[end..]));
-                return block;
-            }
-            public int SelectedIndex { get => 0; set { } }
-            public int Count => 1;
-            public string CurrentIndexText => null;
-            public object CurrentHeader { get; }
-            public object CurrentContent { get; }
-            public event PropertyChangedEventHandler PropertyChanged { add { } remove { } }
-        }
 
         /// <summary>Draws code lens titles at line ends and inlay hints inside lines, taking no document space.</summary>
         private sealed class InlineTextGenerator : VisualLineElementGenerator

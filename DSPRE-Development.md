@@ -428,6 +428,7 @@ In `MainWindowView.axaml` the menu item sets `gating:Gate.Key="MyEditorView"`, b
 | Frame names | `WindowFrames.Names` |
 | Fixed-width text | `CodeFont` resource, `UiFonts.Code` |
 | Code text boxes (scripts, JSON) | `CodeEditor` in `Views/Controls`, not `ae:TextEditor` |
+| Completion, parameter hints and hover in a code box | `CodeEditorAssist` with an `ICodeAssistSource` |
 | Figure beside content | `NoticeFigure.Beside` |
 
 An editor that only draws archive members redraws with `AppEvents.WhenSaved(redraw, dirs)`.

@@ -1,15 +1,10 @@
-using System.IO;
-using System.Xml;
 using AvaloniaEdit.Highlighting;
-using AvaloniaEdit.Highlighting.Xshd;
 
 namespace DSPRE.Avalonia
 {
     /// <summary>JSON highlighting for the Trainer sprite editor's animation text.</summary>
     public static class JsonSyntax
     {
-        private static IHighlightingDefinition _cached;
-
         private const string Xshd = @"<?xml version='1.0'?>
 <SyntaxDefinition name='Json' xmlns='http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008'>
   <Color name='Key'         foreground='#9CDCFE'/>
@@ -32,19 +27,8 @@ namespace DSPRE.Avalonia
   </RuleSet>
 </SyntaxDefinition>";
 
-        public static IHighlightingDefinition Definition
-        {
-            get
-            {
-                if (_cached != null) return _cached;
-                try
-                {
-                    using XmlReader reader = XmlReader.Create(new StringReader(Xshd));
-                    _cached = HighlightingLoader.Load(reader, HighlightingManager.Instance);
-                }
-                catch (System.Exception ex) { AppLogger.WarnOnce("JsonSyntax.Definition", ex); _cached = null; }
-                return _cached;
-            }
-        }
+        private static readonly System.Lazy<IHighlightingDefinition> Loaded = new(() => DSPRE.Avalonia.Views.Controls.SyntaxColors.Load(Xshd, "JsonSyntax.Definition"));
+
+        public static IHighlightingDefinition Definition => Loaded.Value;
     }
 }
