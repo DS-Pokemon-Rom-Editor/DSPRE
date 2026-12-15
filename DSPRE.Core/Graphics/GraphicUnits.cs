@@ -50,19 +50,24 @@ namespace DSPRE.Graphics
             for (int bg = 0; bg < BattleBgRenderer.BackdropCount; bg++)
             {
                 (int drawing, int tilemap, int palDay) = BattleBgRenderer.BackdropFiles(bg);
-                if (drawing >= fileCount || palDay + 2 >= fileCount) continue;
+                int palettes = BattleBgRenderer.PaletteCount(bg);
+                if (drawing >= fileCount || palDay + palettes - 1 >= fileCount) continue;
 
                 GraphicAssets.Unit u = new GraphicAssets.Unit { Archive = a, Name = $"Backdrop {bg}" };
                 u.Parts.Add(Part(a, drawing, "Drawing"));
-                u.Parts.Add(Part(a, palDay, "Day colours"));
-                u.Parts.Add(Part(a, palDay + 1, "Evening colours"));
-                u.Parts.Add(Part(a, palDay + 2, "Night colours"));
+                if (palettes == 1) u.Parts.Add(Part(a, palDay, "Colours"));
+                else
+                {
+                    u.Parts.Add(Part(a, palDay, "Day colours"));
+                    u.Parts.Add(Part(a, palDay + 1, "Evening colours"));
+                    u.Parts.Add(Part(a, palDay + 2, "Night colours"));
+                }
                 if (tilemap < fileCount) u.Parts.Add(Part(a, tilemap, "Shared arrangement"));
                 units.Add(u);
 
                 spokenFor.Add(tilemap);          // shared by every backdrop, so it gets no row
                 spokenFor.Add(drawing);
-                spokenFor.Add(palDay); spokenFor.Add(palDay + 1); spokenFor.Add(palDay + 2);
+                for (int p = 0; p < palettes; p++) spokenFor.Add(palDay + p);
             }
             // Not pictures on their own: they arrange a picture the trade sequence makes at runtime.
             for (int i = 0; i < BattleBgRenderer.TradePokemonMapCount; i++) spokenFor.Add(BattleBgRenderer.TradePokemonMaps0 + i);
@@ -258,9 +263,7 @@ namespace DSPRE.Graphics
                 spokenFor.Add(icon.Colours);
             }
 
-            // The last two files are the arrow drawn beside Back at the bottom of the bag list, which
-            // the games reach for by name rather than through the item table. It is last in every
-            // game, so it is the last two files that are named, not a fixed pair of numbers.
+            // Back arrow in the bag list: opened by name, so always the last two files.
             if (fileCount >= 2 && !spokenFor.Contains(fileCount - 1) && !spokenFor.Contains(fileCount - 2))
             {
                 GraphicAssets.Unit back = new GraphicAssets.Unit { Archive = a, Name = "Back arrow" };
@@ -380,7 +383,7 @@ namespace DSPRE.Graphics
                 Row("Capsule editor top screen", true, (268, "Drawing"), (284, "Arrangement"),
                     (269, "Second drawing"), (285, "Second arrangement"), (288, "Colours"));
 
-                // Sprite pieces of the capsule screens: (drawing, layout, animation, colours) as the editor loads them.
+                // Capsule screen sprites, in the capsule editor's order.
                 foreach ((string name, int drawing, int cells, int anim, int pal) in new (string, int, int, int, int)[]
                 {
                     ("Capsule animation", 265, 173, 81, 290), ("Ball", 266, 174, 82, 286), ("Button", 270, 175, 83, 290),
@@ -428,8 +431,7 @@ namespace DSPRE.Graphics
             // Where the drawings stop and the colours start. Everything else follows from it.
             int firstColour = GraphicAssets.FirstPaletteIndex(a);
 
-            // Twenty text box styles is what both games carry. If this archive does not look like the one
-            // the games use, leave it flat rather than pairing things up wrongly.
+            // Both games have 20 text box styles. Leave any other archive flat.
             const int Styles = 20;
             if (firstColour < 2 + Styles || firstColour + Styles >= fileCount)
             {

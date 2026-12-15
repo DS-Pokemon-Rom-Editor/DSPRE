@@ -339,12 +339,15 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         private int ActBackH(bool f) => (_formMode && _hasFormHeights) ? _formBackH : (f ? _backHeightF : _backHeightM);
 
         // Base 10, as the engine computes it: appear Y 50 minus half the 80px sprite.
-        private double FrontTopFor(int h) => 10 - _spriteY + (HeightsActive ? h : 0);
-        private double BackTopFor(int h) => 72 + (HeightsActive ? h : 0);
+        private double FrontTopFor(int h) => PlainFrontTop(HeightsActive ? h : 0) - _spriteY;
+        private double BackTopFor(int h) => PlainBackTop(HeightsActive ? h : 0);
+        public static double PlainFrontTop(int height) => 10 + height;
+        public static double PlainBackTop(int height) => 72 + height;
 
         // Positions from PokEditor's battle scene.
-        public double OpponentLeft => 152 + _frontShift;
-        public double PlayerLeft => 23 + _backShift;
+        public const double PlainFrontLeft = 152, PlainBackLeft = 23;
+        public double OpponentLeft => PlainFrontLeft + _frontShift;
+        public double PlayerLeft => PlainBackLeft + _backShift;
         public double OpponentTop => FrontTopFor(ActFrontH(ShowFemale));
         public double PlayerTop => BackTopFor(ActBackH(ShowFemale));
         public double OpponentTopM => FrontTopFor(ActFrontH(false));

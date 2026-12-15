@@ -195,8 +195,19 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (moveId < 0) moveId = _fileIndex;
             if ((Archive)_archiveIndex != Archive.MoveAnimation || moveId < 0) return -1;
-            try { return new MoveData(moveId).Damage; }
+            try { return PreviewMove(moveId)?.Damage ?? -1; }
             catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.GetMovePower", ex); return -1; }
+        }
+
+        private readonly ScriptNarc _moveNarc = new ScriptNarc(DirNames.MoveData);
+
+        // The built record can be stale, so Moves.c wins.
+        private MoveData PreviewMove(int moveId)
+        {
+            byte[] built = _moveNarc.Get(moveId);
+            MoveData move = new MoveData(new System.IO.MemoryStream(built ?? new byte[16]));
+            bool fromSource = HgEngineProject.IsActive && HgEngineMoveSource.TryLoad(moveId, move, out string _, forEditing: false);
+            return built != null || fromSource ? move : null;
         }
 
         private bool IsSelfTargetMove(int moveId = -1)
@@ -205,8 +216,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             if ((Archive)_archiveIndex != Archive.MoveAnimation || moveId < 0) return false;
             try
             {
-                MoveData move = new MoveData(moveId);
-                return BattleAnimTarget.DefenderIsUser(move.Target, move.Battleeffect);
+                MoveData move = PreviewMove(moveId);
+                return HgEngineFormChanges.IsAnimation(moveId)
+                    || move != null && BattleAnimTarget.DefenderIsUser(move.Target, move.Battleeffect);
             }
             catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.IsSelfTargetMove", ex); return false; }
         }
@@ -251,8 +263,17 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             OnPropertyChanged(nameof(HasPreviewNotes));
         }
 
+        private const int SwapHoldPasses = 30;
+        private int _swapHoldLeft;
+
         private bool RunPass()
         {
+            if (_swapHoldLeft > 0)
+            {
+                if (--_swapHoldLeft > 0) return true;
+                StopCell(stopSounds: false);
+                return false;
+            }
             StepPass();
             RaiseNotes();
             bool done = _animPlayer != null ? _animPlayer.Finished : (_cellLoops >= 1);
@@ -265,6 +286,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 return false;   // keep the timer running for the chained move instead of stopping
             }
             if (done && _loop) { PlayFromStart(cutSounds: false); return false; }   // the last sounds play out, as in the game
+            if (done && _animPlayer?.BattleBackdrop >= 0) { _swapHoldLeft = SwapHoldPasses; return true; }
             if (done || ++_previewFrames >= MaxPreviewFrames) { StopCell(stopSounds: false); return false; }
             return true;
         }
@@ -279,6 +301,8 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (_animPlayer != null)
             {
+                ShowSwappedBackground(_animPlayer.BattleBackdrop, _animPlayer.BattlePlatforms);
+                ShowSpriteSwaps(_animPlayer.MonSprite);
                 // One picture a frame, alternating two bitmaps so the image gets a new source, no allocating.
                 _frameBuffers ??= new[] { NewFrameBuffer(), NewFrameBuffer() };
                 _frameBuffer ^= 1;
@@ -303,7 +327,10 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             _previewTimer?.Stop();
             _holding = false;
+            _swapHoldLeft = 0;
             if (stopSounds) StopPreviewSounds();
+            ShowSwappedBackground(-1, -1);
+            ShowSpriteSwaps(NoSwaps);
             _metronomeCalledMoveId = -1;   // manually stopped mid-Metronome; don't chain into it on a later, unrelated play
             BackgroundFrame = null;
             CellPreview = null;   // don't leave the last wave frame statically on screen

@@ -52,9 +52,9 @@ namespace DSPRE.Avalonia
             }
             else Array.Clear(_scene, 0, _scene.Length);
             bool bgBehind = player != null && player.HasBackground && !player.BackgroundIsOverlay;
-            if (bgBehind) CrossfadeBg(player, player.BgCa);
+            if (bgBehind && !player.BgReplacesBase) CrossfadeBg(player, player.BgCa);
 
-            foreach ((byte[] rgba, int w, int h, int left, int top) s in _statics) BlitAxisAligned(s.rgba, s.w, s.h, s.left, s.top);
+            DrawStatics(bgBehind ? player : null);
 
             if (player != null && player.Grayscale)
                 for (int i = 0; i < W * H * 3; i += 3)
@@ -88,13 +88,7 @@ namespace DSPRE.Avalonia
             }
 
             byte tr = player?.TintR ?? 0, tg = player?.TintG ?? 0, tb = player?.TintB ?? 0;
-            if (player != null)
-                foreach (BattleAnimPlayer.MonGhost gh in player.Ghosts)
-                {
-                    (byte[] rgba, int w, int h, int left, int top) gs = gh.Mon == 0 ? _back : _front;
-                    BlitMon(gs, true, gh.Dx, gh.Dy, gh.ScaleX, gh.ScaleY, 0, gh.TintA, gh.TintR, gh.TintG, gh.TintB, gh.Alpha);
-                }
-            if (player != null) BlitCellActors(player, behindMons: true);
+            if (player != null) DrawBehindMons(player);
             for (int m = 0; m < 2; m++)
             {
                 (byte[] rgba, int w, int h, int left, int top) s = m == 0 ? _back : _front;
@@ -108,6 +102,7 @@ namespace DSPRE.Avalonia
                     warp, warp ? player.MonWarpAmp : 0, warp ? player.MonWarpBaseDeg : 0, warp ? player.MonWarpAddPerRow : 0,
                     warp ? player.MonWarpWidthA : 0, warp ? player.MonWarpShimmer : 0);
             }
+            if (player?.BgCopy is { InFront: true } front) DrawBgCopy(player, front);
 
             if (player != null)
             {
@@ -267,6 +262,43 @@ namespace DSPRE.Avalonia
             }
         }
 
+        private void DrawBehindMons(BattleAnimPlayer player)
+        {
+            foreach (BattleAnimPlayer.MonGhost gh in player.Ghosts)
+            {
+                (byte[] rgba, int w, int h, int left, int top) gs = gh.Mon == 0 ? _back : _front;
+                BlitMon(gs, true, gh.Dx, gh.Dy, gh.ScaleX, gh.ScaleY, 0, gh.TintA, gh.TintR, gh.TintG, gh.TintB, gh.Alpha);
+            }
+            BlitCellActors(player, behindMons: true);
+            if (player.BgCopy is { InFront: false } behind) DrawBgCopy(player, behind);
+        }
+
+        // DS alpha blend: (copy * EVA + below * EVB) / 16
+        private void DrawBgCopy(BattleAnimPlayer player, DSPRE.Avalonia.BattleAnim.BgCopy copy)
+        {
+            (byte[] rgba, int w, int h, int left, int top) s = copy.Battler == 0 ? _back : _front;
+            if (copy.Cleared || s.rgba == null) return;
+            int eva = copy.Blend ? Math.Min(16, player.BlendEva) : 16, evb = copy.Blend ? Math.Min(16, player.BlendEvb) : 0;
+            int fr = (copy.FadeRgb15 & 31) * 255 / 31, fg = (copy.FadeRgb15 >> 5 & 31) * 255 / 31, fb = (copy.FadeRgb15 >> 10 & 31) * 255 / 31;
+            for (int y = 0; y < H; y++)
+            {
+                int ly = y + (copy.ShownY?[y] ?? copy.ScrollY), dx = copy.ShownX?[y] ?? copy.ScrollX;
+                if (ly < 0 || ly >= s.h || copy.Windowed && (y < copy.WindowTop || y >= copy.WindowBottom)) continue;
+                for (int x = 0; x < W; x++)
+                {
+                    int lx = x + dx;
+                    if (lx < 0 || lx >= s.w) continue;
+                    int si = (ly * s.w + lx) * 4, di = (y * W + x) * 3;
+                    if (s.rgba[si + 3] == 0) continue;
+                    int r = s.rgba[si], g = s.rgba[si + 1], b = s.rgba[si + 2];
+                    r += (fr - r) * copy.FadeEvy / 16; g += (fg - g) * copy.FadeEvy / 16; b += (fb - b) * copy.FadeEvy / 16;
+                    _scene[di] = (byte)Math.Min(255, (r * eva + _scene[di] * evb) / 16);
+                    _scene[di + 1] = (byte)Math.Min(255, (g * eva + _scene[di + 1] * evb) / 16);
+                    _scene[di + 2] = (byte)Math.Min(255, (b * eva + _scene[di + 2] * evb) / 16);
+                }
+            }
+        }
+
         private void BlitMon((byte[] rgba, int w, int h, int left, int top) s, bool visible, double dx, double dy,
                              double scaleX, double scaleY, double rotDeg, double tintA, byte tr, byte tg, byte tb,
                              double alphaMul = 1.0, int mosaic = 0, double clip = 1.0,
@@ -314,6 +346,29 @@ namespace DSPRE.Avalonia
                     _scene[di + 0] = Mix(_scene[di + 0], r, a); _scene[di + 1] = Mix(_scene[di + 1], g, a); _scene[di + 2] = Mix(_scene[di + 2], b, a);
                 }
             }
+        }
+
+        private void DrawStatics(BattleAnimPlayer switchedBg)
+        {
+            foreach ((byte[] rgba, int w, int h, int left, int top) s in _statics) BlitAxisAligned(s.rgba, s.w, s.h, s.left, s.top);
+            if (switchedBg != null && switchedBg.BgReplacesBase) ReplaceBase(switchedBg);
+        }
+
+        // The base fades out, then the effect background fades in.
+        private void ReplaceBase(BattleAnimPlayer player)
+        {
+            double p = player.BgSwitchProgress, baseK = 1 - Math.Min(1, 2 * p), bgK = Math.Max(0, 2 * p - 1);
+            byte to = player.BgSwitchToWhite ? (byte)255 : (byte)0;
+            byte r = 0, g = 0, b = 0;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int i = (y * W + x) * 3;
+                    bool drawn = p > 0.5 && player.TrySampleBg(x, y, out r, out g, out b, out byte a) && a > 0;
+                    _scene[i + 0] = drawn ? Mix(to, r, bgK) : Mix(to, _scene[i + 0], baseK);
+                    _scene[i + 1] = drawn ? Mix(to, g, bgK) : Mix(to, _scene[i + 1], baseK);
+                    _scene[i + 2] = drawn ? Mix(to, b, bgK) : Mix(to, _scene[i + 2], baseK);
+                }
         }
 
         private static byte Mix(byte bg, byte fg, double a) => (byte)Math.Clamp(bg * (1 - a) + fg * a, 0, 255);

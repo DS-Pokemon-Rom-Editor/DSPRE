@@ -99,13 +99,46 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 // A card's command list sends -1 while it has no items, and reads the real value once it has.
                 if (value < 0) { Dispatcher.UIThread.Post(() => Raise(nameof(OpId))); return; }
                 if (_opId == value) return;
+                EditedIndex = -1;
                 _opId = value; Raise(nameof(OpId)); Raise(nameof(OpName)); Raise(nameof(OpDisplay)); Raise(nameof(ValuesSummary)); PadArgs(); Rebuild(); OnEdited?.Invoke(this);
             }
         }
         // Pads the args to the opcode's fixed count. Extra ones stay, for variable-length opcodes.
         private void PadArgs() { int need = ArgCountOf?.Invoke(_opId, Args) ?? 0; while (Args.Count < need) Args.Add(0); }
         public string OpName => OpNameOf?.Invoke(_opId) ?? ("op" + _opId);
-        public string OpDisplay => _block is EmitterBlock b ? BattleAnimSchema.BlockTitle(b) : BattleAnimSchema.OpcodeDisplay(OpName, Script);
+        public string OpDisplay => _shortcut != null ? _shortcut.Name
+            : _block is EmitterBlock b ? BattleAnimSchema.BlockTitle(b) : BattleAnimSchema.OpcodeDisplay(OpName, Script);
+
+        internal int SourceLine = -1;
+        /// <summary>Param index the last edit changed, or -1 when the command changed.</summary>
+        internal int EditedIndex { get; private set; } = -1;
+        internal System.Func<int, (BattleAnimSchema.EnumOption[] Options, int Value)?> SourceField;
+        internal System.Func<int, string> SourceParamName;
+        private HgEngineScriptCommands.AnimationMacro _shortcut;
+        internal bool IsShortcut => _shortcut != null;
+        public bool HasCommandPicker => _shortcut == null;
+
+        private bool _locked;
+        public bool CanEditValues => !_locked;
+        public bool IsLocked => _locked;
+        internal void Lock() { _locked = true; Raise(nameof(CanEditValues)); Raise(nameof(IsLocked)); }
+
+        private bool _hidden;
+        public bool IsHidden { get => _hidden; internal set { if (_hidden != value) { _hidden = value; Raise(nameof(IsHidden)); Raise(nameof(IsShown)); } } }
+        public bool IsShown => !_hidden;
+
+        private string _sourceHeading;
+        public string SourceHeading { get => _sourceHeading; internal set { _sourceHeading = value; Raise(nameof(SourceHeading)); Raise(nameof(HasSourceHeading)); } }
+        public bool HasSourceHeading => !string.IsNullOrEmpty(_sourceHeading);
+
+        internal void SetShortcut(HgEngineScriptCommands.AnimationMacro macro, System.Collections.Generic.IReadOnlyList<int> values)
+        {
+            _shortcut = macro;
+            Args.Clear();
+            Args.AddRange(values);
+            Raise(nameof(OpDisplay)); Raise(nameof(OpDoc)); Raise(nameof(HasDoc)); Raise(nameof(HasCommandPicker));
+            Rebuild();
+        }
 
         private EmitterBlock? _block;
         internal EmitterBlock? Block => _block;
@@ -116,15 +149,20 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         internal void SetCheck(EmitterBlock? block, string problem)
         {
             if (_problem != problem) { _problem = problem; Raise(nameof(Problem)); Raise(nameof(HasProblem)); }
-            if (_block == block) return;
+            if (_block == block || _shortcut != null) return;
             _block = block;
             Raise(nameof(OpDisplay));
             Rebuild();
         }
 
-        private string Label(int i) => _block is EmitterBlock b && b != EmitterBlock.Settings
-            ? BattleAnimSchema.BlockParamLabel(b, i, Args) : BattleAnimSchema.ParamLabel(OpName, i, Args, Script);
-        public string OpDoc => BattleAnimSchema.OpcodeDoc(OpName, Script);
+        private string Label(int i)
+        {
+            if (_shortcut != null) return i < _shortcut.Parameters.Count ? _shortcut.Parameters[i] : "Param " + (i + 1);
+            if (_block is EmitterBlock b && b != EmitterBlock.Settings) return BattleAnimSchema.BlockParamLabel(b, i, Args);
+            string label = BattleAnimSchema.ParamLabel(OpName, i, Args, Script);
+            return label.StartsWith("Value ", System.StringComparison.Ordinal) && SourceParamName?.Invoke(i) is string named ? named : label;
+        }
+        public string OpDoc => _shortcut != null ? _shortcut.Comment ?? "" : BattleAnimSchema.OpcodeDoc(OpName, Script);
         public bool HasDoc => !string.IsNullOrEmpty(OpDoc);
         // Sets the opcode during load without raising an edit. The caller rebuilds.
         internal void _opIdSilent(int id) { _opId = id; Raise(nameof(OpId)); Raise(nameof(OpName)); Raise(nameof(OpDisplay)); Raise(nameof(ValuesSummary)); Raise(nameof(OpDoc)); Raise(nameof(HasDoc)); }
@@ -142,7 +180,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 for (int i = 0; i < Args.Count; i++)
                 {
                     if (i > 0) sb.Append("  ");
-                    sb.Append(Label(i)).Append('=').Append(Args[i]);
+                    sb.Append(Label(i)).Append('=').Append(ValueText(i));
                 }
                 return sb.ToString();
             }
@@ -157,12 +195,14 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 for (int i = 0; i < Args.Count; i++)
                 {
                     if (i > 0) sb.Append("  ");
-                    sb.Append(Label(i)).Append('=').Append(Args[i]);
+                    sb.Append(Label(i)).Append('=').Append(ValueText(i));
                 }
                 return sb.ToString();
             }
         }
         public bool HasValues => Args.Count > 0;
+
+        private string ValueText(int i) => ParamAt(i) is ParamVM { IsName: true } p ? p.SelectedName : Args[i].ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         // Raw args, comma or space separated, for adding or removing them on variable-length opcodes.
         public string RawArgs
@@ -188,8 +228,17 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             Params.Clear();
             for (int i = 0; i < Args.Count; i++)
-                Params.Add(new ParamVM(Label(i), Args[i], i, this,
-                                       _block is EmitterBlock b && b != EmitterBlock.Settings ? null : BattleAnimSchema.EnumFor(OpName, i)));
+            {
+                if (SourceField?.Invoke(i) is (BattleAnimSchema.EnumOption[] Options, int Value) field)
+                {
+                    Args[i] = field.Value;
+                    Params.Add(new ParamVM(Label(i), field.Value, i, this, field.Options, names: true));
+                    continue;
+                }
+                BattleAnimSchema.EnumOption[] options = _shortcut != null || (_block is EmitterBlock b && b != EmitterBlock.Settings)
+                    ? null : BattleAnimSchema.EnumFor(OpName, i);
+                Params.Add(new ParamVM(Label(i), Args[i], i, this, options));
+            }
             Raise(nameof(Summary)); Raise(nameof(ValuesSummary)); Raise(nameof(HasValues)); Raise(nameof(RawArgs)); Raise(nameof(HasParams));
         }
         public bool HasParams => Args.Count > 0;
@@ -211,6 +260,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (index < 0 || index >= Args.Count || Args[index] == v) return;
             Args[index] = v;
+            EditedIndex = index;
             // A message command's tag decides how many values follow it.
             if (Script && !Raw && ArgCountOf != null)
             {
@@ -223,7 +273,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 }
             }
             // A new routine number names its values differently.
-            if (!Script && index == 0 && OpName == "CallFunc")
+            if (!Script && index == 0 && OpName == "CallFunc" && _shortcut == null)
                 foreach (ParamVM p in Params) p.Name = BattleAnimSchema.ParamLabel(OpName, p.Index, Args);
             Raise(nameof(Summary)); Raise(nameof(ValuesSummary)); Raise(nameof(HasValues)); Raise(nameof(RawArgs));
             OnEdited?.Invoke(this);
@@ -268,13 +318,17 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         private void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
 
-        public ParamVM(string name, int value, int index, ScriptCmdRow row, BattleAnimSchema.EnumOption[] options)
+        /// <summary>Options are names like labels, so their numbers aren't shown.</summary>
+        internal bool IsName { get; }
+        internal string SelectedName => SelectedEnumIndex >= 0 ? EnumItems[SelectedEnumIndex] : "";
+
+        public ParamVM(string name, int value, int index, ScriptCmdRow row, BattleAnimSchema.EnumOption[] options, bool names = false)
         {
-            Name = name; _value = value; _index = index; _row = row;
+            Name = name; _value = value; _index = index; _row = row; IsName = names;
             if (options != null)
             {
                 IsEnum = true;
-                foreach (BattleAnimSchema.EnumOption o in options) { EnumItems.Add($"{o.Label}  ({o.Value})"); _enumValues.Add(o.Value); }
+                foreach (BattleAnimSchema.EnumOption o in options) { EnumItems.Add(names ? o.Label : $"{o.Label}  ({o.Value})"); _enumValues.Add(o.Value); }
                 if (!_enumValues.Contains(value)) { EnumItems.Add($"(raw {value})"); _enumValues.Add(value); }   // keep an out-of-table value selectable
             }
         }

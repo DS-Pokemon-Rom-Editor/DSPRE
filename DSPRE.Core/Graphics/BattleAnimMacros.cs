@@ -53,7 +53,7 @@ namespace DSPRE.Graphics
             new BattleAnimMacro
             {
                 Name = "AddExtraPokemonCopy",
-                Summary = "Drops one more copy of a Pokémon and draws the particles against it.",
+                Summary = "Adds one more copy of a Pokémon. Only a double battle draws it.",
                 Settings = new[] { "who", "drawn as" },
                 Steps = new[] { S("LoadPokemonSpriteDummyResources", 4), S("AddPokemonSprite", A, 0, 4, 4), S("CreatePokemonCopy", B, 0, 4) },
             },
@@ -61,7 +61,7 @@ namespace DSPRE.Graphics
             new BattleAnimMacro
             {
                 Name = "AddExtraPokemonCopyInSlot",
-                Summary = "Drops one more copy of a Pokémon into a chosen copy slot.",
+                Summary = "Adds one more copy of a Pokémon in a chosen copy slot. Only a double battle draws it.",
                 Settings = new[] { "who", "drawn as", "copy", "graphics" },
                 Steps = new[] { S("LoadPokemonSpriteDummyResources", D), S("AddPokemonSprite", A, 0, C, D), S("CreatePokemonCopy", B, 0, C) },
             },

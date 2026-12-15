@@ -666,9 +666,13 @@ namespace DSPRE.Avalonia.BattleAnim.Particles
 
         // IsEmitterActive: the oldest particle (the list's last) not on its last frame. With no particles the game reads
         // uninitialised values; this treats that as inactive.
-        private static bool Active(SplEmitter e)
+        public bool WaitsOnFreedEmitter { get; private set; }
+
+        private bool Active(SplEmitter e)
         {
             if (e == null || e.Particles.Last == null) return false;
+            // The game hangs reading an emitter whose particle system was freed.
+            if (!Array.Exists(_bySlot, ps => ps != null && ps.Mgr.Resources.Contains(e.Resource))) WaitsOnFreedEmitter = true;
             return e.Particles.Last.Age != e.Particles.Last.LifeTime;
         }
 

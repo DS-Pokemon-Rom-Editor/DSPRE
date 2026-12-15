@@ -929,7 +929,8 @@ CEntry? species = CSourceFile.For(text).FindEntry("SPECIES_BULBASAUR");
 CDirective count = CSourceFile.For(text).FindDefine("SWARM_MAP_COUNT");
 ```
 
-Makefiles go through `HgEngineMakeFile`, and armips (`.s`, `.inc`) through `AsmSourceFile`. The hooks,
+Makefiles go through `HgEngineMakeFile`, and armips (`.s`, `.inc`) through `AsmSourceFile`, whose `Assemble`
+turns them into `.word` bytes. The hooks,
 bytereplacement and repoints lists go through `HgEngineHookList`, and an entry's `Heading` and `Conditions` identify
 its block. JSON edited in place goes through `JsonText`, which gives character offsets. Its values are read with
 `JsonDocument`.

@@ -147,9 +147,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         /// <summary>The value of a bar's command that moves its end or the whole bar, or null.</summary>
         public BattleAnimTrace.Knob FindKnob(BattleAnimTrace.Item item, bool movesBar)
         {
-            if (_timeline == null || IsHgEngineSource || item == null || item.Command < 0 || item.Command >= Rows.Count) return null;
+            if (_timeline == null || IsSourceText || item == null || item.Command < 0 || item.Command >= Rows.Count) return null;
             ScriptCmdRow row = Rows[item.Command];
-            if (row.Raw) return null;
+            if (row.Raw || row.IsShortcut || row.IsHidden || (IsSourceCards && HasTextErrors)) return null;
             List<WazaSeqCommand> cmds = BuildCommands();
             WazaSeqCommand c = cmds[item.Command];
             string op = BattleAnimCommands.Name(_version, c.OpId) ?? "";

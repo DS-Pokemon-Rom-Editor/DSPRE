@@ -21,7 +21,7 @@ namespace DSPRE.HgEngine
         }
 
         private static readonly string[] Operators =
-            { "||", "&&", "==", "!=", "<=", ">=", "<<", ">>", "?", ":", "|", "^", "&", "<", ">", "+", "-", "*", "/", "%", "!", "~", "(", ")", "," };
+            { "||", "&&", "==", "!=", "<=", ">=", "<<", ">>", "?", ":", "|", "^", "&", "<", ">", "+", "-", "*", "/", "%", "!", "~", "(", ")", ",", "." };
 
         private static bool TryTokenize(string s, out List<string> tokens)
         {
@@ -123,6 +123,14 @@ namespace DSPRE.HgEngine
                 {
                     Position++;
                     return CLexer.TryParseInteger(token, out value);
+                }
+                // armips "." is the address of the current .word.
+                if (token == ".")
+                {
+                    Position++;
+                    int? here = _lookup?.Invoke(".");
+                    value = here ?? 0;
+                    return here != null;
                 }
                 if (!char.IsLetter(token[0]) && token[0] != '_') return false;
                 Position++;

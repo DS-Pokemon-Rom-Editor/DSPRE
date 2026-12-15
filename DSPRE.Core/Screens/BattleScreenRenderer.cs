@@ -194,7 +194,7 @@ namespace DSPRE.Screens
                 (int Drawing, int Tilemap, int PaletteDay) files = BattleBgRenderer.BackdropFiles(bg);
                 piece.Drawing = files.Drawing;
                 piece.Arrangement = files.Tilemap;
-                piece.Colours = files.PaletteDay + Math.Clamp(o.TimeOfDay, 0, 2);
+                piece.Colours = BattleBgRenderer.BackdropPalette(bg, o.TimeOfDay);
                 piece.SharedNote = "Shared by all backdrops";
                 // The sheet is twice as wide as the backdrop it draws, because the arrangement picks
                 // tiles out of it, so a picture the size of what you see here cannot go back into it.
@@ -319,8 +319,6 @@ namespace DSPRE.Screens
                 };
                 try
                 {
-                    // The writing goes into the bar's own picture, the way a battle does it, so it sits
-                    // where the game puts it and nothing paints over the bar's slanted edge.
                     BattleGaugeComposer.Drawn g = BattleGaugeComposer.Build(kind, new BattleGaugeComposer.Showing
                     {
                         Name = o.PokemonName,

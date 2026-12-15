@@ -224,6 +224,8 @@ namespace DSPRE.ROMFiles
             return _extended = table;
         }
         public static string Name(WazaSeqVersion v, int id) => TryGet(v, id, out BattleAnimCommand op) ? op.Name : null;
+
+        public static bool IsAdded(WazaSeqVersion v, int id) => id >= (v == WazaSeqVersion.HGSS ? Hgss : Plat).Length;
         public static int Id(WazaSeqVersion v, string name)
         {
             BattleAnimCommand[] t = Table(v);

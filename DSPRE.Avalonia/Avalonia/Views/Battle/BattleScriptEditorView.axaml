@@ -47,18 +47,15 @@
                  FontSize="12" Foreground="{DynamicResource Editor.Bad}" TextWrapping="Wrap"/>
       <TextBlock Text="{Binding EntryHeader}" FontWeight="SemiBold"/>
       <controls:HelpTip IsVisible="{Binding ShowTextHelp}" HorizontalAlignment="Left" Text="// starts a comment"/>
+      <TextBlock IsVisible="{Binding IsHgEngineSource}" TextWrapping="Wrap" FontSize="11"
+                 Foreground="{DynamicResource Editor.Subtle}" Text="{Binding SourceNote}"/>
+      <TextBlock IsVisible="{Binding HasMoveSupportNote}" TextWrapping="Wrap" FontSize="11"
+                 Foreground="{DynamicResource Editor.Warn}" Text="{Binding MoveSupportNote}"/>
     </StackPanel>
 
     <!-- 50/50 so the argument column can't crowd out the preview controls. -->
     <!-- The command list gets the room; the splitter lets either side grow. -->
-    <!-- A linked checkout rebuilds these archives from source, so the file on disk is edited directly. -->
-    <DockPanel Grid.Row="2" IsVisible="{Binding IsHgEngineSource}">
-      <DockPanel DockPanel.Dock="Top" Margin="4,4,4,8">
-        <Button DockPanel.Dock="Right" Content="Edit particles" controls:Icon.Key="pencil" Click="EditParticles_Click"
-                IsVisible="{Binding IsAnimation}"/>
-        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11"
-                   Foreground="{DynamicResource Editor.Subtle}" Text="{Binding SourceNote}"/>
-      </DockPanel>
+    <DockPanel Grid.Row="2" IsVisible="{Binding IsSourceText}">
       <TextBox Text="{Binding SourceText}" AcceptsReturn="True" AcceptsTab="True"
                FontFamily="{StaticResource CodeFont}" FontSize="12"
                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -71,7 +68,7 @@
       <Grid.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="IsAvailable"/>
-          <Binding Path="!IsHgEngineSource"/>
+          <Binding Path="!IsSourceText"/>
         </MultiBinding>
       </Grid.IsVisible>
       <!-- The preview keeps its exact size; spare width is shared by the commands and the scene settings. The view
@@ -86,6 +83,9 @@
                   <ItemsControl x:Name="CardList" ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ScriptCmdRow">
+                  <StackPanel IsVisible="{Binding IsShown}">
+                  <TextBlock Text="{Binding SourceHeading}" IsVisible="{Binding HasSourceHeading}" Margin="2,6,0,1"
+                             FontFamily="{StaticResource CodeFont}" FontSize="11" Foreground="{DynamicResource Editor.Subtle}"/>
                   <Expander IsExpanded="{Binding IsExpanded}" Margin="0,1" Padding="6,2"
                             HorizontalAlignment="Stretch" Background="{DynamicResource Editor.StatusBg}">
                     <Expander.Header>
@@ -103,7 +103,9 @@
                       </Grid>
                     </Expander.Header>
                     <StackPanel Spacing="3" Margin="0,4,0,2">
-                      <Grid ColumnDefinitions="86,*" ColumnSpacing="6">
+                      <TextBlock Text="Edit this line in the Script tab." IsVisible="{Binding IsLocked}" FontSize="11"
+                                 Foreground="{DynamicResource Editor.Subtle}"/>
+                      <Grid ColumnDefinitions="86,*" ColumnSpacing="6" IsVisible="{Binding HasCommandPicker}" IsEnabled="{Binding CanEditValues}">
                         <TextBlock Grid.Column="0" Text="Command" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
                                   ItemsSource="{Binding $parent[ItemsControl].((vm:BattleScriptEditorViewModel)DataContext).OpcodeDisplayNames}"
@@ -111,7 +113,7 @@
                       </Grid>
                       <TextBlock Text="{Binding OpDoc}" IsVisible="{Binding HasDoc}" TextWrapping="Wrap" FontSize="11"
                                  FontStyle="Italic" Margin="92,0,0,2" Foreground="{DynamicResource Editor.Subtle}"/>
-                      <ItemsControl ItemsSource="{Binding Params}">
+                      <ItemsControl ItemsSource="{Binding Params}" IsEnabled="{Binding CanEditValues}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ParamVM">
                             <Grid ColumnDefinitions="86,*,Auto" ColumnSpacing="6" Margin="0,1">
@@ -140,6 +142,7 @@
                       </Grid>
                     </StackPanel>
                   </Expander>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
                   </ItemsControl>

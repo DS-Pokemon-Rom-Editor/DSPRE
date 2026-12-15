@@ -17,6 +17,7 @@ namespace DSPRE.Avalonia.Views.Battle
         private bool _editorReady;
         private bool _syncing;   // guards the editor⇄VM text loop
         private BattleScriptEditorViewModel _hookedVm;
+        private CodeEditorAssist _assist;
 
         public BattleScriptEditorView()
         {
@@ -95,6 +96,13 @@ namespace DSPRE.Avalonia.Views.Battle
             if (_editorReady || CommandsTextEditor == null) return;
             _editorReady = true;
             CommandsTextEditor.TextArea.TextView.BackgroundRenderers.Add(_squiggles);
+            _assist = new CodeEditorAssist(CommandsTextEditor, () => VM, ownHover: true)
+            {
+                CompletionTriggers = new[] { ',', '=' },
+                SignatureTriggers = new[] { ' ', ',' },
+            };
+            CommandsTextEditor.KeyDown += async (_, e) => await _assist.HandleCompletionShortcutAsync(e);
+            SetHighlighting();
             CommandsTextEditor.TextChanged += (_, _) =>
             {
                 if (_syncing || VM == null) return;
@@ -112,7 +120,7 @@ namespace DSPRE.Avalonia.Views.Battle
             if (_hookedVm != null) _hookedVm.PropertyChanged -= OnVmChanged;
             _hookedVm = vm;
             if (vm != null) vm.PropertyChanged += OnVmChanged;
-            if (_editorReady) { PushTextToEditor(); RefreshSquiggles(); }
+            if (_editorReady) { PushTextToEditor(); RefreshSquiggles(); SetHighlighting(); }
             PushTimeline();
             FitColumns();
         }
@@ -122,6 +130,7 @@ namespace DSPRE.Avalonia.Views.Battle
             switch (e.PropertyName)
             {
                 case nameof(BattleScriptEditorViewModel.CommandsText): PushTextToEditor(); break;
+                case nameof(BattleScriptEditorViewModel.IsSourceCards): SetHighlighting(); break;
                 case nameof(BattleScriptEditorViewModel.TextErrors): RefreshSquiggles(); break;
                 case nameof(BattleScriptEditorViewModel.Timeline): PushTimeline(); break;
                 case nameof(BattleScriptEditorViewModel.HasPreview): FitColumns(); break;
@@ -129,7 +138,7 @@ namespace DSPRE.Avalonia.Views.Battle
                 case nameof(BattleScriptEditorViewModel.PickedCommand):
                     Timeline.SelectedCommand = VM.PickedCommand;
                     // The card opens on the next layout pass, so bring it into sight after that.
-                    Dispatcher.UIThread.Post(() => CardList.ContainerFromIndex(VM.PickedCommand)?.BringIntoView(), DispatcherPriority.Background);
+                    Dispatcher.UIThread.Post(() => CardList.ContainerFromIndex(VM.CardOfCommand(VM.PickedCommand))?.BringIntoView(), DispatcherPriority.Background);
                     break;
             }
         }
@@ -169,6 +178,12 @@ namespace DSPRE.Avalonia.Views.Battle
             bool preview = VM?.HasPreview == true;
             TopArea.ColumnDefinitions[0].Width = new GridLength(preview ? 3 : 1, GridUnitType.Star);
             TopArea.ColumnDefinitions[2].Width = preview ? new GridLength(2, GridUnitType.Star) : GridLength.Auto;
+        }
+
+        private void SetHighlighting()
+        {
+            if (!_editorReady) return;
+            CommandsTextEditor.SyntaxHighlighting = VM?.IsSourceCards == true ? AnimScriptSyntax.Armips : AnimScriptSyntax.Commands;
         }
 
         private void PushTextToEditor()

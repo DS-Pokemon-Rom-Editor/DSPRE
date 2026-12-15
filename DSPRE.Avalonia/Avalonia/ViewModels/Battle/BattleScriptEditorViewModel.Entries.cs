@@ -122,7 +122,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             ViewLines.Clear();
             if (!IsAnimation) { OnPropertyChanged(nameof(HasViewLines)); return; }
 
-            List<WazaSeqCommand> cmds = Rows.Select(r => new WazaSeqCommand(r.OpId, r.Args.ToArray())).ToList();
+            List<WazaSeqCommand> cmds = IsSourceCards
+                ? BuildCommands().Where(c => !c.OnlyTail).ToList()
+                : Rows.Select(r => new WazaSeqCommand(r.OpId, r.Args.ToArray())).ToList();
             int pos = 0;
             foreach (WazaSeqCommand c in cmds) { c.WordPos = pos; pos += 1 + c.Args.Length; }
 
@@ -176,7 +178,11 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             BuildFileList();
             OnPropertyChanged(nameof(IsAnimation));
             OnPropertyChanged(nameof(IsHgEngineSource));
+            OnPropertyChanged(nameof(IsSourceCards));
+            OnPropertyChanged(nameof(IsSourceText));
             OnPropertyChanged(nameof(SourceNote));
+            OnPropertyChanged(nameof(MoveSupportNote));
+            OnPropertyChanged(nameof(HasMoveSupportNote));
             OnPropertyChanged(nameof(ShowTextHelp));
             OnPropertyChanged(nameof(ArchiveNotAvailable));
             OnPropertyChanged(nameof(ArchiveUnavailableText));
@@ -238,11 +244,29 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             ? ""
             : $"From hg-engine's {CurrentSource.RelPath}. Edits go to that file.";
 
+        public string MoveSupportNote => (Archive)_archiveIndex != Archive.MoveAnimation ? "" : HgEngineSpecialMoves.GroupOf(EntryIdAt(_fileIndex)) switch
+        {
+            HgEngineSpecialMoves.Group.ZMove => "Z-move animations aren't fully supported yet.",
+            HgEngineSpecialMoves.Group.MaxMove => "Max and G-Max move animations aren't fully supported yet.",
+            _ when HgEngineFormChanges.IsAnimation(EntryIdAt(_fileIndex)) && HgEngineFormChanges.FormAfter(_gaugeSpeciesId) < 0 =>
+                "To see the new form, pick a Pokémon that can Mega Evolve or Primal Revert in HP bars.",
+            _ => "",
+        };
+
+        public bool HasMoveSupportNote => MoveSupportNote.Length > 0;
+
         private string _sourceText = "";
         public string SourceText
         {
             get => _sourceText;
-            set { if (Set(ref _sourceText, value)) Dirty = value != _loadedSourceText; }
+            set
+            {
+                if (!Set(ref _sourceText, value)) return;
+                Dirty = value != _loadedSourceText;
+                if (!IsSourceCards || _fileIndex < 0) return;
+                ReadSource(rebuildRows: !_patching);
+                SourceStepped();
+            }
         }
 
         private string LabelFor(int i)
@@ -306,6 +330,6 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         public string EntryHeader =>
             _fileIndex < 0 ? "(no entry selected)"
-                           : $"{ArchiveOptions[_archiveIndex]} {_fileIndex}, {Plural.Of(Rows.Count, "command")}";
+                           : $"{ArchiveOptions[_archiveIndex]} {_fileIndex}, {Plural.Of(Rows.Count(r => !r.IsHidden), "command")}";
     }
 }

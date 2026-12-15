@@ -38,7 +38,7 @@ namespace DSPRE.HgEngine
     /// armips source read through <see cref="CLexer"/>, so strings and block and line comments are found the same way as in
     /// C. A statement is a line, and ';' starts a comment as well.
     /// </summary>
-    public sealed class AsmSourceFile
+    public sealed partial class AsmSourceFile
     {
         public string Text { get; }
         /// <summary>The lines that hold code, in order.</summary>

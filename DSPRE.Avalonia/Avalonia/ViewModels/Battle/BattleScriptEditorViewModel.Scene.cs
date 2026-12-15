@@ -73,6 +73,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 OnPropertyChanged(nameof(OpponentLeft)); OnPropertyChanged(nameof(OpponentTop));
                 OnPropertyChanged(nameof(PlayerLeft)); OnPropertyChanged(nameof(PlayerTop));
 
+                _shownSprite[0] = _shownSprite[1] = OwnSprite;
                 if (PlayerSprite != null) { (byte[] px, int pw, int ph) = ToRgba(PlayerSprite); _compositor.SetPlayer(px, pw, ph, (int)PlayerLeft, (int)PlayerTop); }
                 if (OpponentSprite != null) { (byte[] ex, int ew, int eh) = ToRgba(OpponentSprite); _compositor.SetOpponent(ex, ew, eh, (int)OpponentLeft, (int)OpponentTop); }
                 if (IsAnimation && _sceneLoaded && !IsCellPlaying) SceneComposite = _compositor.Render(null);
@@ -144,11 +145,11 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             _compositor.ClearStatics();
             bool placed = false;
-            if (_terrainIndex > 0)
+            if (ShownTerrain >= 0)
             {
                 try
                 {
-                    (BattleGroundRenderer.GroundImage player, BattleGroundRenderer.GroundImage opponent) = (_groundRenderer ??= new BattleGroundRenderer()).Build(_terrainIndex - 1);
+                    (BattleGroundRenderer.GroundImage player, BattleGroundRenderer.GroundImage opponent) = (_groundRenderer ??= new BattleGroundRenderer()).Build(ShownTerrain);
                     if (opponent?.Rgba != null) { _compositor.AddStatic(opponent.Rgba, opponent.Width, opponent.Height, opponent.Left, opponent.Top); placed = true; }
                     if (player?.Rgba != null) { _compositor.AddStatic(player.Rgba, player.Width, player.Height, player.Left, player.Top); placed = true; }
                 }
@@ -176,7 +177,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (moveId < 0) moveId = _fileIndex;
             if ((Archive)_archiveIndex != Archive.MoveAnimation || moveId < 0) return -1;
-            try { return new MoveData(moveId).FlagField; }
+            try { return PreviewMove(moveId)?.FlagField ?? -1; }
             catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.GetMoveFlagField", ex); return -1; }
         }
 
@@ -199,6 +200,8 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 if (!Set(ref _gaugeSpeciesId, value)) return;
                 OnPropertyChanged(nameof(GaugeNameText));
                 OnPropertyChanged(nameof(GaugeNameImage));
+                OnPropertyChanged(nameof(MoveSupportNote));
+                OnPropertyChanged(nameof(HasMoveSupportNote));
                 RenderGauges();
                 if (_sceneLoaded) LoadDisplayMon(value);
             }
@@ -263,10 +266,21 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             {
                 string[] names = SpeciesNames;
                 string name = _gaugeSpeciesId >= 0 && _gaugeSpeciesId < names.Length ? names[_gaugeSpeciesId] : "";
-                byte[] rgba = BattleMessageText.MoveUsed(_fileIndex, _attackerIsOpponent, name, _messageBoxIndex - 1);
+                byte[] rgba = HgEngineFormChanges.IsAnimation(EntryIdAt(_fileIndex)) ? MegaReactingLine(name)
+                    : BattleMessageText.MoveUsed(_fileIndex, _attackerIsOpponent, name, _messageBoxIndex - 1);
                 MessageImage = rgba == null ? null : ImageConverter.FromRgba(rgba, 256, 192);
             }
             catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.RenderMessage", ex); MessageImage = null; }
+        }
+
+        // Primal Reversion has no stone, so no line.
+        private byte[] MegaReactingLine(string pokemon)
+        {
+            int stone = HgEngineFormChanges.MegaStone(_gaugeSpeciesId), keyStone = HgEngineFormChanges.KeyStone;
+            List<string> items = stone < 0 || keyStone < 0 ? null : new TextArchive(RomInfo.ItemNamesTextNumber).Messages;
+            if (items == null || stone >= items.Count || keyStone >= items.Count) return null;
+            return BattleMessageText.BattleLine(HgEngineFormChanges.ReactingMessage(_attackerIsOpponent),
+                pokemon, new[] { items[stone], items[keyStone] }, _messageBoxIndex - 1);
         }
 
         private void RenderGauges()
@@ -289,14 +303,31 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             catch (Exception ex) { AppLogger.Warn("Battle script preview gauges: " + ex.Message); }
         }
 
+        private int _swappedBackdrop = -1, _swappedPlatforms = -1;
+
+        private void ShowSwappedBackground(int backdrop, int platforms)
+        {
+            if (backdrop == _swappedBackdrop && platforms == _swappedPlatforms) return;
+            _swappedBackdrop = backdrop;
+            _swappedPlatforms = platforms;
+            ApplyBackdrop();
+            ApplyGround();
+        }
+
+        private int ShownBackdrop => _swappedBackdrop >= 0 ? _swappedBackdrop : _backgroundIndex - 1;
+
+        private int ShownTerrain => _swappedBackdrop >= 0 && !BattleBgRenderer.HasPlatforms(_swappedBackdrop)
+            ? HgEngineBattleBackgrounds.Current?.NoPlatformsTerrain ?? -1
+            : _swappedPlatforms >= 0 ? _swappedPlatforms : _terrainIndex - 1;
+
         private void ApplyBackdrop()
         {
             byte[] rgb = null;
-            if (_backgroundIndex > 0)
+            if (ShownBackdrop >= 0)
             {
                 try
                 {
-                    BattleBgRenderer.BgImage img = (_bgRenderer ??= new BattleBgRenderer()).BuildBackdrop(_backgroundIndex - 1);
+                    BattleBgRenderer.BgImage img = (_bgRenderer ??= new BattleBgRenderer()).BuildBackdrop(ShownBackdrop);
                     if (img?.Rgba != null) rgb = BgToBackdrop(img.Rgba, img.Width, img.Height);
                 }
                 catch (Exception ex) { AppLogger.WarnOnce("BattleScriptEditorViewModel.ApplyBackdrop", ex); rgb = null; }

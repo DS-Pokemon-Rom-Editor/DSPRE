@@ -44,7 +44,12 @@ namespace DSPRE.Avalonia.ViewModels.Battle
                 Dirty = false;
                 OnPropertyChanged(nameof(SourceText));
                 OnPropertyChanged(nameof(SourceNote));
+                OnPropertyChanged(nameof(MoveSupportNote));
+                OnPropertyChanged(nameof(HasMoveSupportNote));
                 OnPropertyChanged(nameof(IsHgEngineSource));
+                OnPropertyChanged(nameof(IsSourceCards));
+                OnPropertyChanged(nameof(IsSourceText));
+                if (IsAnimation) LoadSource();
                 OnPropertyChanged(nameof(EntryHeader));
                 return;
             }
@@ -80,10 +85,18 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         private byte[] _shownBytes;
         private DateTime _lastStep;
 
-        public bool CanUndo => !IsHgEngineSource && _history.CanUndo;
-        public bool CanRedo => !IsHgEngineSource && _history.CanRedo;
-        public void Undo() { if (CanUndo) ShowBytes(_history.Undo()); }
-        public void Redo() { if (CanRedo) ShowBytes(_history.Redo()); }
+        public bool CanUndo => IsSourceCards ? _textHistory.CanUndo : !IsHgEngineSource && _history.CanUndo;
+        public bool CanRedo => IsSourceCards ? _textHistory.CanRedo : !IsHgEngineSource && _history.CanRedo;
+        public void Undo()
+        {
+            if (!CanUndo) return;
+            if (IsSourceCards) UndoSource(_textHistory.Undo()); else ShowBytes(_history.Undo());
+        }
+        public void Redo()
+        {
+            if (!CanRedo) return;
+            if (IsSourceCards) UndoSource(_textHistory.Redo()); else ShowBytes(_history.Redo());
+        }
 
         private void RaiseUndo() { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); }
 
@@ -129,13 +142,13 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         private bool DiffersFromLoaded() => _loadedBytes == null || !CurrentBytes().AsSpan().SequenceEqual(_loadedBytes);
 
-        private void AddRow(int opId, int[] args, bool raw = false)
+        private void AddRow(int opId, int[] args, bool raw = false, int at = -1)
         {
             ScriptCmdRow row = new ScriptCmdRow { Script = !IsAnimation, Raw = raw, OpNameOf = OpNameOf, ArgCountOf = ArgCountOf, OnEdited = OnRowEdited, PreviewSound = TryPreviewSound, SoundNameOf = SoundNameOf };
             row.Args.AddRange(args ?? System.Array.Empty<int>());
             row._opIdSilent(opId);   // set without firing OnEdited during load
             row.Rebuild();
-            Rows.Add(row);
+            if (at >= 0 && at <= Rows.Count) Rows.Insert(at, row); else Rows.Add(row);
         }
 
         // The dropdown index is the opcode id.
@@ -159,6 +172,13 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         private void OnRowEdited(ScriptCmdRow row)
         {
+            if (IsSourceCards)
+            {
+                if (_rebuildingRows) return;
+                SourceCardEdited(row);
+                if (_holding) { int held = PreviewFrame; _holding = false; SeekTo(held); }
+                return;
+            }
             RefreshViewLines();
             Dirty = DiffersFromLoaded();
             RefreshStoryboard();
@@ -169,7 +189,11 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         public void AddCommand()
         {
-            AddRow(0, Array.Empty<int>());
+            if (IsSourceCards) { AddSourceCommand(); return; }
+            // Above the last End, so the new command runs.
+            int lastEnd = -1;
+            for (int i = 0; i < Rows.Count; i++) if (Rows[i].OpName == "End") lastEnd = i;
+            AddRow(0, new int[ArgCountOf(0, Array.Empty<int>())], at: lastEnd);
             Dirty = DiffersFromLoaded();
             RefreshViewLines();
             RefreshStoryboard();
@@ -182,6 +206,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         public void RemoveCommand(ScriptCmdRow row)
         {
             if (row == null || !Rows.Contains(row)) return;
+            if (IsSourceCards) { RemoveSourceCommand(row); return; }
             Rows.Remove(row);
             Dirty = DiffersFromLoaded();
             RefreshViewLines();
@@ -194,6 +219,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         public void MoveCommand(ScriptCmdRow row, int dir)
         {
+            if (IsSourceCards) { MoveSourceCommand(row, dir); return; }
             int i = Rows.IndexOf(row), j = i + dir;
             if (i < 0 || j < 0 || j >= Rows.Count) return;
             Rows.Move(i, j);
@@ -248,6 +274,13 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             _loadedSourceText = SourceText ?? "";
             Dirty = false;
 
+            string problem = IsSourceCards ? FirstErrorLine() : null;
+            if (problem != null)
+            {
+                await DSPRE.Avalonia.DialogHelper.ShowWarningAsync($"{source.RelPath} saved with an error.\n{problem}",
+                    "Move animations & battle scripts");
+                return;
+            }
             if (HgEngineProject.SuppressManagedFileSaveNotice) return;
             bool never = await DSPRE.Avalonia.DialogHelper.ShowNoticeWithOptOutAsync(
                 $"{source.RelPath} saved. Build the ROM in hg-engine to see it in game.",
@@ -260,12 +293,6 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             List<(int File, bool Orthographic)> found = new List<(int File, bool Orthographic)>();
             if (!IsAnimation) return found;
-            if (IsHgEngineSource)
-            {
-                foreach (HgEngineAnimParticles.Load load in HgEngineAnimParticles.Loads(SourceText))
-                    if (!found.Exists(f => f.File == load.File)) found.Add((load.File, load.Orthographic));
-                return found;
-            }
             Dictionary<int, int> projection = new Dictionary<int, int>();
             foreach (WazaSeqCommand c in BuildCommands())
             {
@@ -287,7 +314,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             if (!IsAnimation) return 0;
             if (IsHgEngineSource)
             {
-                string text = HgEngineAnimParticles.Retarget(SourceText ?? "", from, to, out changed);
+                string text = HgEngineAnimParticles.Retarget(SourceText ?? "", from, to, out changed, _source == null ? null : _source.ValueOf);
                 if (changed > 0) SourceText = text;
                 return changed;
             }
@@ -302,6 +329,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
 
         private List<WazaSeqCommand> BuildCommands()
         {
+            if (IsSourceCards) return BattleAnimScript.Parse(_assembledBytes, _version);
             List<WazaSeqCommand> list = new List<WazaSeqCommand>();
             foreach (ScriptCmdRow row in Rows)
             {

@@ -26,6 +26,7 @@ namespace DSPRE.Avalonia
         private const int AnimAttacker = 0x0002, AnimAttackerPartner = 0x0004, AnimDefender = 0x0008, AnimDefenderPartner = 0x0010,
                           AnimNotAttacker = 0x0020, AnimAllBattlers = 0x0040, AnimBackground = 0x0400;
 
+        public readonly int[] MonSprite = { -1, -1 };
         public readonly double[] MonDX = { 0, 0 };
         public readonly double[] MonDY = { 0, 0 };
         public readonly double[] MonRot = { 0, 0 };
@@ -99,6 +100,9 @@ namespace DSPRE.Avalonia
         public double ShakeX { get; private set; }
         public double ShakeY { get; private set; }
         public bool Grayscale { get; private set; }
+
+        public int BattleBackdrop { get; private set; } = -1;
+        public int BattlePlatforms { get; private set; } = -1;
         public double BgFlashAmount { get; private set; }
         public byte BgFlashR { get; private set; }
         public byte BgFlashG { get; private set; }
@@ -185,7 +189,7 @@ namespace DSPRE.Avalonia
         private const int ScaleBattler = 31;
         private const int StrengthFx = 32, SpriteFades = 33, TeleportFx = 34, FlashFx = 35, SplashFx = 36, FlailFx = 37,
                           QuickAttackFx = 38, DrillPeckFx = 39, ConfusionFx = 40, NightShadeFx = 41, NightShadeHitFx = 42,
-                          AcidArmorFx = 43, FaintAttackFx = 44, PlayfulHopsFx = 45, SpiteFx = 46, ReturnFx = 47, VitalThrowFx = 48,
+                          FaintAttackFx = 44, PlayfulHopsFx = 45, ReturnFx = 47, VitalThrowFx = 48,
                           MementoFx = 49, PosSeq = 50, FakeOutCurtainFx = 51, NightmareFx = 52, RotateFx = 53, ShakeScaleFx = 54,
                           ShadowPunchFx = 55;
         // ShakeContext with no interval: out, back, the other way, back, one move a pass.
@@ -271,6 +275,16 @@ namespace DSPRE.Avalonia
                           CamouflagePasses = CamouflageFadeBack + CamouflageFade + 2;
         public bool HasBackground => _bgRgba != null && _bgOpacity > 0.001;
         public bool BackgroundIsOverlay => _bgOverlay;
+        public bool BgReplacesBase => _bgFadeMode && !_bgOverlay;
+        public double BgSwitchProgress => _bgPeak > 0 ? Math.Clamp(_bgOpacity / _bgPeak, 0, 1) : 0;
+        public bool BgSwitchToWhite { get; private set; }
+        private bool _bgFadeMode;
+
+        private void ReloadBasePalette()
+        {
+            _fadeCur = 0;
+            if (_palFade?.Done == true) _palFade = null;
+        }
 
         // The passes on which WaitForBgSwitch and WaitForPartialBgSwitch let the script go on.
         private int _bgSwitchDonePass, _bgSwitchPartialPass = int.MaxValue, _bgSwitchFade = 12;
@@ -280,6 +294,8 @@ namespace DSPRE.Avalonia
         private void StartBgSwitch(int mode, bool restore)
         {
             int blend = _work.Length > 5 ? _work[5] : 0;
+            if (!restore) _bgFadeMode = mode == 1;
+            BgSwitchToWhite = _work[4] != 0;
             int n = mode == 1 ? 20
                   : mode == 2 ? 2
                   : restore ? (blend == 1 ? 17 : blend == 2 ? 16 : 20)
@@ -300,6 +316,12 @@ namespace DSPRE.Avalonia
             if (tx >= _bgW || ty >= _bgH) return false;
             int i = (ty * _bgW + tx) * 4;
             r = _bgRgba[i]; g = _bgRgba[i + 1]; b = _bgRgba[i + 2]; a = _bgRgba[i + 3];
+            if (EffectFade > 0)
+            {
+                r = (byte)(r + (EffectFadeR - r) * EffectFade);
+                g = (byte)(g + (EffectFadeG - g) * EffectFade);
+                b = (byte)(b + (EffectFadeB - b) * EffectFade);
+            }
             return true;
         }
 
@@ -387,7 +409,7 @@ namespace DSPRE.Avalonia
         private void Note(string what) { if (!_notes.Contains(what)) _notes.Add(what); }
 
         private double _fadeCur, _fadeStart, _fadeEnd; private int _fadeFrames, _fadeFramesLeft;
-        public double FadeOpacity => Math.Clamp(_fadeCur, 0, 1);
+        public double FadeOpacity => Math.Clamp(_fadeCur, 0, 1) * (BgReplacesBase && HasBackground ? 1 - Math.Min(1, 2 * BgSwitchProgress) : 1);
         public byte FadeR { get; private set; }
         public byte FadeG { get; private set; }
         public byte FadeB { get; private set; }
@@ -636,7 +658,17 @@ namespace DSPRE.Avalonia
                 a.Tick(); a.Age++;
             }
             RunSoundTasks();
+            BgCopy?.EndPass();
             TraceEndOfPass();
+        }
+
+        public BgCopy BgCopy { get; private set; }
+
+        private BgCopy NewBgCopy(int battler)
+        {
+            IBattleAnimSystem sys = this;
+            return new BgCopy { Battler = battler, ScrollX = -(sys.MonX(battler) - BgCopy.FrameSize / 2),
+                                ScrollY = -(sys.MonY(battler) - BgCopy.FrameSize / 2) };
         }
 
         // The game's delay waiter counts the delay down to zero, then spends one more pass switching back before
@@ -792,7 +824,7 @@ namespace DSPRE.Avalonia
                         if (c.Args.Length >= 2) _particles.SetCameraFlip(c.Args[0], c.Args[1]);
                         break;
                     case "UnloadParticleSystem":
-                        if (c.Args.Length >= 1) _particles.Unload(c.Args[0]);
+                        if (c.Args.Length >= 1) { _particles.Unload(c.Args[0]); _lastUnload = _lastCmd; }
                         break;
 
                     case "CreateEmitter":
@@ -803,20 +835,14 @@ namespace DSPRE.Avalonia
                         break;
                     case "CreateEmitterForMove":
                     case "CreateEmitterForFriendlyFire":
-                        if (c.Args.Length >= 3)
-                        {
-                            int cb = c.Args[c.Args.Length - 1], count = c.Args.Length - 2;
-                            int sep = _attackerIsOpponent ? 3 : 0;
-                            if (sep >= count) sep = 0;
-                            CreateEmitter(c.Args[0], 0, c.Args[1 + sep], cb);
-                        }
+                        if (c.Args.Length >= 3) CreateEmitterForBattlers(c, name == "CreateEmitterForFriendlyFire");
                         break;
 
                     case "AddSprite":
                         AddSpriteActor(c.Args.Length > 0 ? c.Args[0] : 0, c.Args.Length > 1 ? c.Args[1] : 0, withCallback: false, null);
                         break;
                     case "AddSpriteWithFunc":
-                        AddSpriteActor(c.Args.Length > 0 ? c.Args[0] : 0, c.Args.Length > 1 ? c.Args[1] : -1, withCallback: true,
+                        LoadScriptVars(c.Args, 9); AddSpriteActor(c.Args.Length > 0 ? c.Args[0] : 0, c.Args.Length > 1 ? c.Args[1] : -1, withCallback: true,
                             c.Args.Length > 9 ? c.Args[9..] : null);
                         break;
                     case "FreeSpriteManager":
@@ -824,16 +850,13 @@ namespace DSPRE.Avalonia
                         break;
 
                     case "AddPokemonSprite":
+                        if (c.Args.Length >= 3) _caps[c.Args[2]] = new DroppedCap { SrcMon = (c.Args[0] == 1 || c.Args[0] == 3) ? _dfVis : _atVis };
+                        break;
+                    // Single battles don't draw the copy.
                     case "CreatePokemonCopy":
-                        if (c.Args.Length >= 3)
-                        {
-                            int srcMon = (c.Args[0] == 1 || c.Args[0] == 3) ? _dfVis : _atVis;
-                            int capId = c.Args[2];
-                            _caps[capId] = new DroppedCap { SrcMon = srcMon };
-                        }
+                        if (c.Args.Length >= 3 && _caps.TryGetValue(c.Args[2], out DroppedCap hidden)) hidden.Visible = false;
                         break;
                     case "RemovePokemonSprite":
-                    case "RemovePokemonCopy":
                         if (c.Args.Length >= 1) _caps.Remove(c.Args[0]); else _caps.Clear();
                         break;
                     case "FreePokemonSpriteManager":
@@ -847,13 +870,7 @@ namespace DSPRE.Avalonia
                         Array.Clear(_work, 0, _work.Length);
                         break;
                     case "SwitchBg":
-                        if (c.Args.Length >= 1)
-                        {
-                            int hRev = BackdropScrollReversedForSide() ? -1 : 1;
-                            StartBgSwitch(c.Args.Length >= 2 ? c.Args[1] & 0xFFFF : 0, restore: false);
-                            StartBackground(c.Args[0], overlay: false, posX: _work[2] * hRev, posY: _work[3] * hRev,
-                                spdX: _work[0] * hRev, spdY: _work[1] * hRev, peak: 1.0, fadeFrames: _bgSwitchFade, stopY: 0, useStop: false);
-                        }
+                        if (c.Args.Length >= 1) SwitchBg(c);
                         break;
                     case "RestoreBg":
                         StartBgSwitch(c.Args.Length >= 2 ? c.Args[1] & 0xFFFF : 0, restore: true);
@@ -915,13 +932,14 @@ namespace DSPRE.Avalonia
 
                     case "StartTransform":
                     case "StartTransformRecolour":
-                        Note("Transform's new sprite");
+                        MonSprite[_atVis] = name == "StartTransformRecolour" ? -1 : c.Args.Length > 0 ? c.Args[0] : 0;
                         break;
 
                     case "LoadPokemonSpriteIntoBg":
-                        Note("Pokémon copy in the background");
+                        BgCopy = NewBgCopy(c.Args.Length > 0 && (c.Args[0] == 1 || c.Args[0] == 3) ? _dfVis : _atVis);
                         break;
                     case "RemovePokemonSpriteFromBg":
+                        BgCopy = null;
                         break;
 
                     case "SetBgSwitchVar":
@@ -938,18 +956,53 @@ namespace DSPRE.Avalonia
                         break;
 
                     case "SetExtraParams":
-                        break;
-
                     case "WaitForLRX":
+                    case "RemovePokemonCopy":
                         break;
 
                     case "CallFunc":
                     case "Nop11":
-                        DoFuncCall(c.Args);
+                        if (name == "CallFunc") LoadScriptVars(c.Args, 2); DoFuncCall(c.Args);
                         break;
+                    default: RunAddedCommand(c, name); break;
                 }
             }
             _scriptDone = true;
+        }
+
+        private int _lastUnload = -1;
+
+        private void LoadScriptVars(int[] args, int from)
+        {
+            for (int i = 0; i < ScriptVarCount; i++) _work[i] = from + i < args.Length ? args[from + i] : 0;
+        }
+        private const int ScriptVarCount = 10;
+
+        // HeartGold reads past the ally-hit table in a single battle and gets emitter 0.
+        private void CreateEmitterForBattlers(WazaSeqCommand c, bool friendlyFire)
+        {
+            int cb = c.Args[c.Args.Length - 1], count = c.Args.Length - 2;
+            if (friendlyFire)
+            {
+                _cardProblems.TryAdd(_lastCmd, "Only for a move that hits an ally in a double battle. In a single battle the game picks the wrong emitter.");
+                CreateEmitter(c.Args[0], 0, 0, cb);
+                return;
+            }
+            int sep = _attackerIsOpponent ? 3 : 0;
+            if (sep >= count) sep = 0;
+            CreateEmitter(c.Args[0], 0, c.Args[1 + sep], cb);
+        }
+
+        private static string Article(string noun) => ("aeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
+
+        private void RunAddedCommand(WazaSeqCommand c, string name)
+        {
+            if (name == "ChangePermanentBattleBackground")
+            {
+                if (c.Args.Length >= 2) { BattleBackdrop = c.Args[0]; BattlePlatforms = c.Args[1]; }
+                AddTrace(BattleAnimTrace.Lane.Background, _lastCmd, _pass + 1);
+            }
+            else if (BattleAnimCommands.IsAdded(_version, c.OpId)) Note(DSPRE.Graphics.BattleAnimSchema.OpcodeDisplay(name));
         }
 
         private readonly BattleParticles _particles;
@@ -1094,7 +1147,7 @@ namespace DSPRE.Avalonia
         {
             if (_pc >= _cmds.Count || BattleAnimCommands.Name(_version, _cmds[_pc].OpId) != "SetExtraParams")
             {
-                _cardProblems.TryAdd(_lastCmd, $"Needs a {DSPRE.Graphics.BattleAnimSchema.BlockTitle(role)} block after it, or the game crashes.");
+                _cardProblems.TryAdd(_lastCmd, $"Needs {Article(DSPRE.Graphics.BattleAnimSchema.BlockTitle(role).ToLowerInvariant())} block after it, or the game misreads the rest of the script.");
                 return null;
             }
             _blockRoles[_pc] = role;
@@ -1137,6 +1190,8 @@ namespace DSPRE.Avalonia
             foreach (MonFx fx in _monFx) if (fx.Kind == TaskFx && fx.Started) run.Add(fx);
             foreach (MonFx fx in System.Linq.Enumerable.OrderBy(run, f => f.Priority))
                 if (!fx.Task()) _monFx.Remove(fx);
+            if (_particles.WaitsOnFreedEmitter && _lastUnload >= 0)
+                _cardProblems.TryAdd(_lastUnload, "The game hangs after this: an effect still uses an emitter from this particle set.");
         }
 
         private const int WorkSlots = 8 + 2;
@@ -1245,9 +1300,7 @@ namespace DSPRE.Avalonia
 
                 case FnFadeBg when a.Length >= 6:
                 {
-                    bool drawn = a[2] == 0;
-                    if (!drawn) Note("effect layer colour fade");
-                    StartBgPaletteFade(a[3], a[4], a[5], a.Length >= 7 ? a[6] : -1, drawn);
+                    StartBgPaletteFade(a[3], a[4], a[5], a.Length >= 7 ? a[6] : -1, a[2]);
                     break;
                 }
 
@@ -1468,12 +1521,12 @@ namespace DSPRE.Avalonia
                     _monFx.Add(new MonFx { Mon = _atVis, Kind = MementoFx, Frames = 51 });
                     break;
                 case 37:
-                    // 3 distortions, each a pass to set up and 17 to run.
+                    // Distorts the target itself, so its copy stays hidden.
                     _monFx.Add(new MonFx { Mon = _dfVis, Kind = 23, Frames = 3 * 18 + 1 });
+                    if (BgCopy != null) BgCopy.Cleared = true;
                     break;
                 case 12:
-                    // The routine runs the task's first pass itself.
-                    _monFx.Add(new MonFx { Mon = _atVis, Kind = AcidArmorFx, Frames = 69, Started = true });
+                    BgCopyEffects.AcidArmor(this, BgCopy ??= NewBgCopy(_atVis));
                     break;
                 case 67:
                 {
@@ -1493,7 +1546,7 @@ namespace DSPRE.Avalonia
                     _monFx.Add(new MonFx { Mon = _atVis, Kind = 14, Frames = 71 });
                     break;
                 case 20:
-                    _monFx.Add(new MonFx { Mon = _dfVis, Kind = SpiteFx, Frames = 85 });
+                    BgCopyEffects.Spite(this, BgCopy ??= NewBgCopy(_dfVis));
                     break;
                 case 21:
                     // A white copy shows from the 11th pass to the 21st.
@@ -1518,8 +1571,7 @@ namespace DSPRE.Avalonia
                     AddPosSteps(_dfVis, new[] { new double[] { 0, 0, 0, 0, 8, 0, 2 } }, 1);
                     break;
                 case 79:
-                    // 39 rows of 2 px, 4 passes each, then a pass to stop the partial draw and one to end.
-                    _monFx.Add(new MonFx { Mon = _dfVis, Kind = 16, Frames = 39 * 4 + 2, Keys = new double[] { 8, 8 } });
+                    BgCopyEffects.Sketch(this, BgCopy ??= NewBgCopy(_dfVis));
                     break;
                 case 56:
                     if (_caps.TryGetValue(0, out DroppedCap t08cap))
@@ -2105,38 +2157,6 @@ namespace DSPRE.Avalonia
                         MonShakeY[fx.Mon] += dip[call - 1];
                         break;
                     }
-                    case SpiteFx:
-                    {
-                        // A wobbling copy fades in to half over 24 passes, stays 33, and fades out over 24.
-                        int f = fx.Frame;
-                        if (f >= fx.Frames - 1) break;
-                        double k = f < 58 ? Math.Min(f + 1, 24) / 24.0 : 1 - Math.Min(f - 57, 24) / 24.0;
-                        // The target is hidden behind its copy, so the copy is drawn in its place.
-                        MonWarpMon = fx.Mon; MonWarpAmp = 5; MonWarpBaseDeg = f * 5; MonWarpAddPerRow = 5; MonWarpWidthA = 0; MonWarpShimmer = 0;
-                        MonAlpha[fx.Mon] = 0.5 * k;
-                        break;
-                    }
-                    case AcidArmorFx:
-                    {
-                        // Melts over 25 passes, fades out over 17, stays gone 9, then fades back in over 17 unmelted.
-                        int r = fx.Frame;
-                        double alpha;
-                        if (r < 25)
-                        {
-                            MonWarpMon = fx.Mon; MonWarpAmp = 8.0 * Math.Min(r + 1, 24) / 24; MonWarpBaseDeg = r * 5;
-                            MonWarpAddPerRow = 5; MonWarpWidthA = 0; MonWarpShimmer = 0;
-                            alpha = 1;
-                        }
-                        else if (r < 42)
-                        {
-                            MonWarpMon = fx.Mon; MonWarpAmp = 8; MonWarpBaseDeg = r * 5; MonWarpAddPerRow = 5; MonWarpWidthA = 0; MonWarpShimmer = 0;
-                            alpha = 1 - Math.Min(r - 24, 16) / 16.0;
-                        }
-                        else if (r < 52) alpha = 0;
-                        else alpha = Math.Min(r - 51, 16) / 16.0;
-                        MonAlpha[fx.Mon] = r >= fx.Frames ? 1 : alpha;
-                        break;
-                    }
                     case NightShadeFx:
                     {
                         // A copy at 1.4 times the size fades in over 8 passes, waits 33, then shrinks to normal over 8 and goes.
@@ -2492,6 +2512,7 @@ namespace DSPRE.Avalonia
             BattleBgRenderer.BgImage img = _bgRenderer.Build(bgId, reverse: _attackerIsOpponent);
             if (img == null) return;
             _bgStarts++;
+            _bgCycle = null;
             _bgRgba = img.Rgba; _bgW = img.Width; _bgH = img.Height;
             _bgWrapW = overlay ? FxBgWrap : _bgW;
             _bgWrapH = overlay ? FxBgWrap : _bgH;
@@ -2501,9 +2522,40 @@ namespace DSPRE.Avalonia
             _bgStopY = stopY; _bgUseStop = useStop; _bgFadingOut = false; _bgOverlay = overlay;
         }
 
+        private BattleBgColourCycle _bgCycle;
+        private int _bgCycleBg, _bgCycleFrom;
+        private readonly Dictionary<ushort[], BattleBgRenderer.BgImage> _bgCycleImages = new();
+
+        private void SwitchBg(WazaSeqCommand c)
+        {
+            int hRev = BackdropScrollReversedForSide() ? -1 : 1;
+            StartBgSwitch(c.Args.Length >= 2 ? c.Args[1] & 0xFFFF : 0, restore: false);
+            StartBackground(c.Args[0], overlay: false, posX: _work[2] * hRev, posY: _work[3] * hRev,
+                spdX: _work[0] * hRev, spdY: _work[1] * hRev, peak: 1.0, fadeFrames: _bgSwitchFade, stopY: 0, useStop: false);
+            if (c.Args.Length >= 2 && ((c.Args[1] >> 16) & BattleBgColourCycle.SwitchFlag) != 0) StartColourCycle(c.Args[0]);
+        }
+
+        private void StartColourCycle(int bgId)
+        {
+            _bgCycle = BattleBgColourCycle.Load(bgId);
+            _bgCycleBg = bgId;
+            _bgCycleFrom = _bgFadeMode ? _bgSwitchPartialPass : _pass + 1;
+            _bgCycleImages.Clear();
+        }
+
+        private void StepColourCycle()
+        {
+            if (_bgCycle == null || _pass < _bgCycleFrom || !_bgCycle.Step()) return;
+            if (!_bgCycleImages.TryGetValue(_bgCycle.Colours, out BattleBgRenderer.BgImage img))
+                _bgCycleImages[_bgCycle.Colours] = img = _bgRenderer.Build(_bgCycleBg, _attackerIsOpponent ? 1 : 0, _bgCycle.Colours);
+            if (img != null) _bgRgba = img.Rgba;
+            EffectFade = 0;
+        }
+
         private void UpdateBackground()
         {
-            if (_bgRgba == null) return;
+            if (_bgRgba == null) { _bgCycle = null; EffectFade = 0; return; }
+            StepColourCycle();
             if (_bgHoldLeft > 0 && --_bgHoldLeft == 0) _bgFadingOut = true;
             _bgX += _bgSpdX; _bgY += _bgSpdY;
             if (_bgUseStop && !_bgFadingOut && ((_bgSpdY > 0 && _bgY >= _bgStopY) || (_bgSpdY < 0 && _bgY <= _bgStopY)))
@@ -2512,6 +2564,7 @@ namespace DSPRE.Avalonia
             if (_bgFadingOut) { _bgOpacity -= step; if (_bgOpacity <= 0) { _bgOpacity = 0; _bgRgba = null; } }
             else if (_bgOpacity < _bgPeak) _bgOpacity = Math.Min(_bgPeak, _bgOpacity + step);
             double prog = _bgPeak > 0 ? Math.Clamp(_bgOpacity / _bgPeak, 0, 1) : 0;
+            if (_bgFadingOut && (_bgRgba == null || _bgFadeMode && prog <= 0.5)) ReloadBasePalette();
             BgCa = _bgOpacity;
             BgCb = _bgOverlay ? 1.0 - (1.0 - 7.0 / 16.0) * prog : 1.0 - prog;
         }
@@ -2556,7 +2609,8 @@ namespace DSPRE.Avalonia
         private sealed class PaletteFade
         {
             public int Step, Wait, WaitStep, End, Shown, Next;
-            public bool Done, Drawn;
+            public bool Done, Drawn, Effect, Copy;
+            public int Rgb15;
             public int Advance(int evy) => evy < End ? Math.Min(End, evy + Step) : Math.Max(End, evy - Step);
             public void Run()
             {
@@ -2571,12 +2625,22 @@ namespace DSPRE.Avalonia
         private PaletteFade _palFade;
 
         // PaletteData_StartFade on the BG palettes. The game ignores a fade while another is still running there.
-        private void StartBgPaletteFade(int wait, int startEvy, int endEvy, int rgb15, bool drawn)
+        private const int FadeBase = 0, FadeCopy = 1, FadeEffect = 2;
+        public double EffectFade { get; private set; }
+        public byte EffectFadeR { get; private set; }
+        public byte EffectFadeG { get; private set; }
+        public byte EffectFadeB { get; private set; }
+
+        private void StartBgPaletteFade(int wait, int startEvy, int endEvy, int rgb15, int layer)
         {
             if (_palFade != null && !_palFade.Done) return;
+            bool drawn = layer == FadeBase;
+            if (layer == FadeEffect && rgb15 >= 0) { EffectFadeR = R5(rgb15); EffectFadeG = G5(rgb15); EffectFadeB = B5(rgb15); }
             // It shows the start level now and steps by 2 (2 + |wait| for a negative wait); the fade task then shows the
             // next level every wait + 1 passes and stops a pass after reaching the end.
-            PaletteFade fade = new PaletteFade { Step = wait < 0 ? 2 - wait : 2, Wait = Math.Max(0, wait), End = endEvy, Drawn = drawn };
+            PaletteFade fade = new PaletteFade { Step = wait < 0 ? 2 - wait : 2, Wait = Math.Max(0, wait), End = endEvy, Drawn = drawn,
+                                                 Effect = layer == FadeEffect, Copy = layer == FadeCopy, Rgb15 = Math.Max(0, rgb15) };
+            if (fade.Effect) EffectFade = Math.Clamp(startEvy / 16.0, 0, 1);
             fade.WaitStep = fade.Wait;
             fade.Shown = startEvy;
             fade.Next = fade.Advance(startEvy);
@@ -2594,7 +2658,7 @@ namespace DSPRE.Avalonia
             _fadeFrames = _fadeFramesLeft = advances == 0 ? 1 : 2 + (advances - 1) * (fade.Wait + 1);
         }
 
-        void IBattleAnimSystem.StartBgFade(int wait, int from, int to, int rgb15) => StartBgPaletteFade(wait, from, to, rgb15, true);
+        void IBattleAnimSystem.StartBgFade(int wait, int from, int to, int rgb15) => StartBgPaletteFade(wait, from, to, rgb15, FadeBase);
         bool IBattleAnimSystem.BgFadeActive => _palFade != null;
 
         private void UpdateFade()
@@ -2603,8 +2667,12 @@ namespace DSPRE.Avalonia
             _fadeFramesLeft--;
             if (_palFade != null)
             {
+                int shown = _palFade.Shown;
                 _palFade.Run();
                 if (_palFade.Drawn) _fadeCur = Math.Clamp(_palFade.Shown / 16.0, 0, 1);
+                // A colour cycle row loaded mid-fade wins until the next fade step.
+                if (_palFade.Effect && _palFade.Shown != shown) EffectFade = Math.Clamp(_palFade.Shown / 16.0, 0, 1);
+                if (_palFade.Copy && BgCopy != null) { BgCopy.FadeEvy = _palFade.Shown; BgCopy.FadeRgb15 = _palFade.Rgb15; }
                 if (_fadeFramesLeft == 0) _palFade = null;
                 return;
             }

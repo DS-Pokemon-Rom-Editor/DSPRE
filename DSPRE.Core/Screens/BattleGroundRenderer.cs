@@ -2,6 +2,8 @@ using DSPRE.Graphics;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using DSPRE.HgEngine;
 using DSPRE.ROMFiles;
 using static DSPRE.RomInfo;
 
@@ -29,12 +31,15 @@ namespace DSPRE.Screens
             { "Gravel", "Sand", "Lawn", "Pool", "Rock", "Cave", "Snow", "Water", "Ice", "Floor", "Marsh",
               "Unused", "Will", "Koga", "Bruno", "Karen", "Lance", "Distortion World",
               "Battle Tower", "Battle Factory", "Battle Arcade", "Battle Castle", "Battle Hall", "Giratina" };
-        public static string[] TerrainNames => GameFamily switch
-        {
-            GameFamilies.DP => DpTerrainNames,
-            GameFamilies.HGSS => HgssTerrainNames,
-            _ => PtTerrainNames,
-        };
+        public static string[] TerrainNames => HgEngineBattleBackgrounds.Current is { Terrains.Count: > 0 } hge
+            ? Enumerable.Range(0, hge.Terrains.Count).Select(t => t < HgssTerrainNames.Length ? HgssTerrainNames[t]
+                : hge.TerrainNames.TryGetValue(t, out string name) ? name : "Terrain " + t).ToArray()
+            : GameFamily switch
+            {
+                GameFamilies.DP => DpTerrainNames,
+                GameFamilies.HGSS => HgssTerrainNames,
+                _ => PtTerrainNames,
+            };
 
         // terrain id to platform graphic set per side. Id 11 draws the player's platform from set 10, and the opponent's platform and colours from set 8.
         private static readonly int[] DpGroundGfx = { 2, 7, 0, 10, 4, 9, 5, 1, 3, 6, 8 };
@@ -59,16 +64,22 @@ namespace DSPRE.Screens
         public static (int PlayerDrawing, int OpponentDrawing, int PlayerLayout, int OpponentLayout, int PaletteDay)?
             TerrainFiles(int terrainId)
         {
+            int playerLayout = BattleObjects.Find("Platform.0.Player", "As it appears");
+            int opponentLayout = BattleObjects.Find("Platform.0.Opponent", "As it appears");
+            if (HgEnginePlatforms(terrainId) is { } hge)
+                return (hge.PlayerDrawing, hge.OpponentDrawing, playerLayout, opponentLayout, hge.Palettes[0]);
             if (terrainId < 0 || terrainId >= PlayerGfx.Length) return null;
             int playerSet = PlayerGfx[terrainId], opponent = OpponentGfx[terrainId];
             int playerDraw = BattleObjects.Find($"Platform.{playerSet}.Player", "Drawing");
             int opponentDraw = BattleObjects.Find($"Platform.{opponent}.Opponent", "Drawing");
-            int playerLayout = BattleObjects.Find("Platform.0.Player", "As it appears");
-            int opponentLayout = BattleObjects.Find("Platform.0.Opponent", "As it appears");
             int palDay = BattleObjects.Find($"Platform.{opponent}.Day", "Colours");
             if (playerDraw < 0 || opponentDraw < 0 || playerLayout < 0 || opponentLayout < 0 || palDay < 0) return null;
             return (playerDraw, opponentDraw, playerLayout, opponentLayout, palDay);
         }
+
+        // hg-engine repoints the platform tables to cover every terrain.
+        private static HgEngineBattleBackgrounds.Platforms HgEnginePlatforms(int terrainId) =>
+            HgEngineBattleBackgrounds.Current is { } hge && terrainId >= 0 && terrainId < hge.Terrains.Count ? hge.Terrains[terrainId] : null;
 
         // A default only: backdrop and ground are set independently per zone, and platform numbering parallels backdrop numbering.
         public static int BackdropForTerrain(int terrainId)
@@ -93,8 +104,9 @@ namespace DSPRE.Screens
             if (files == null) return (null, null);
             int tz = Math.Clamp(timeZone, 0, 2);
             (int PlayerDrawing, int OpponentDrawing, int PlayerLayout, int OpponentLayout, int PaletteDay) f = files.Value;
-            GroundImage player = Render(f.PlayerDrawing, f.PaletteDay + tz, f.PlayerLayout, PlayerX, PlayerY);
-            GroundImage opponent = Render(f.OpponentDrawing, f.PaletteDay + tz, f.OpponentLayout, OpponentX, OpponentY);
+            int palette = HgEnginePlatforms(terrainId)?.Palettes[tz] ?? f.PaletteDay + tz;
+            GroundImage player = Render(f.PlayerDrawing, palette, f.PlayerLayout, PlayerX, PlayerY);
+            GroundImage opponent = Render(f.OpponentDrawing, palette, f.OpponentLayout, OpponentX, OpponentY);
             return (player, opponent);
         }
 

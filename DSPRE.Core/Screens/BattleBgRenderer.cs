@@ -1,4 +1,5 @@
 using System;
+using DSPRE.HgEngine;
 using DSPRE.ROMFiles;
 using static DSPRE.RomInfo;
 
@@ -19,7 +20,15 @@ namespace DSPRE.Screens
 
         // Scenery behind the platforms, not the move-effect BGs above. A wrong palette base still lands on a
         // valid palette, so a mix-up shows wrong colours instead of failing.
-        public static int BackdropCount => RomInfo.GameFamily == RomInfo.GameFamilies.DP ? 12 : 23;
+        public static int BackdropCount => HgEngineBattleBackgrounds.Current is { } hge ? hge.BackdropCount
+            : RomInfo.GameFamily == RomInfo.GameFamilies.DP ? 12 : 23;
+
+        private static HgEngineBattleBackgrounds.Backdrop Added(int bgId) =>
+            HgEngineBattleBackgrounds.Current is { } hge && bgId >= hge.VanillaBackdrops && bgId < hge.BackdropCount
+                ? hge.AddedBackdrops[bgId - hge.VanillaBackdrops] : null;
+
+        public static string BackdropName(int bgId) =>
+            HgEngineBattleBackgrounds.Current?.BackdropNames.TryGetValue(bgId, out string name) == true ? name : null;
         private const int BackdropChr0 = 3, BackdropScr = 2;
         private static int BackdropPal0 => RomInfo.GameFamily switch
         {
@@ -42,15 +51,22 @@ namespace DSPRE.Screens
 
         /// <summary>Which files in the archive make up one backdrop.</summary>
         public static (int Drawing, int Tilemap, int PaletteDay) BackdropFiles(int bgId)
-            => (BackdropChr0 + bgId, BackdropScr, BackdropPal0 + bgId * 3);
+            => Added(bgId) is { } added ? (added.Drawing, BackdropScr, added.Drawing + 1) : (BackdropChr0 + bgId, BackdropScr, BackdropPal0 + bgId * 3);
+
+        public static bool HasPlatforms(int bgId) => Added(bgId)?.HasPlatforms ?? true;
+
+        public static int PaletteCount(int bgId) => Added(bgId) is { DayNightPalettes: false } ? 1 : 3;
+
+        public static int BackdropPalette(int bgId, int timeZone) =>
+            BackdropFiles(bgId).PaletteDay + (PaletteCount(bgId) == 3 ? Math.Clamp(timeZone, 0, 2) : 0);
 
         /// <summary>Builds the backdrop for a backdrop id below <see cref="BackdropCount"/> (timeZone 0=day, 1=evening, 2=night), or null.</summary>
         public BgImage BuildBackdrop(int bgId, int timeZone = 0)
         {
             if (bgId < 0 || bgId >= BackdropCount || !_narc.Available) return null;
-            int tz = Math.Clamp(timeZone, 0, 2);
-            byte[] chr = Inflate(_narc.Get(BackdropChr0 + bgId));
-            byte[] pal = Inflate(_narc.Get(BackdropPal0 + bgId * 3 + tz));
+            if (bgId >= (HgEngineBattleBackgrounds.Current?.VanillaBackdrops ?? BackdropCount) && Added(bgId) == null) return null;
+            byte[] chr = Inflate(_narc.Get(BackdropFiles(bgId).Drawing));
+            byte[] pal = Inflate(_narc.Get(BackdropPalette(bgId, timeZone)));
             byte[] scr = Inflate(_narc.Get(BackdropScr));
             // A wrong palette index would read other bytes as colours and draw noise, so placeholder art is used.
             if (chr == null || pal == null || scr == null || NitroBgCodec.Find(pal, "TTLP", 0) < 0) return null;
@@ -79,12 +95,26 @@ namespace DSPRE.Screens
             try { return Composite(chr, pal, scr); } catch (Exception ex) { AppLogger.WarnOnce("BattleBgRenderer.Build", ex); return null; }
         }
 
+        public BgImage Build(int bgId, int screen, ushort[] colours)
+        {
+            int[] row = HasBg(bgId) ? Table[bgId] : null;
+            if (row == null || row.Length < 5 || colours == null || !_narc.Available) return null;
+            byte[] chr = Inflate(_narc.Get(row[0]));
+            byte[] scr = Inflate(_narc.Get(row[2 + Math.Clamp(screen, 0, 2)]));
+            if (chr == null || scr == null) return null;
+            (byte r, byte g, byte b)[] rgb = new (byte r, byte g, byte b)[256];
+            for (int i = 0; i < colours.Length && i < rgb.Length; i++) rgb[i] = NitroBgCodec.Colour(colours[i]);
+            try { return Banded(NitroBgCodec.Composite(chr, rgb, colours.Length, scr)); }
+            catch (Exception ex) { AppLogger.WarnOnce("BattleBgRenderer.Build", ex); return null; }
+        }
+
         // ── NITRO container parsing: delegates to the shared NitroBgCodec ────────────────────────────
         private static byte[] Inflate(byte[] b) => NitroBgCodec.Inflate(b);
 
-        private static BgImage Composite(byte[] chr, byte[] pal, byte[] scr)
+        private static BgImage Composite(byte[] chr, byte[] pal, byte[] scr) => Banded(NitroBgCodec.Composite(chr, pal, scr));
+
+        private static BgImage Banded(NitroBgCodec.BgImage c)
         {
-            NitroBgCodec.BgImage c = NitroBgCodec.Composite(chr, pal, scr);
             byte[] rgba = c.Rgba; int w = c.Width, h = c.Height;
 
             // Scrolling backgrounds stack identical bands (Surf has two), so a sweep moves one band: h/2 when the halves match.

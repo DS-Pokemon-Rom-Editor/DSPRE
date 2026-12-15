@@ -36,14 +36,29 @@ namespace DSPRE.Screens
             // Three lines a move: the player's Pokémon, a wild one, the opponent's.
             int line = move * 3 + (opponent ? 2 : 0);
             if (lines == null || line >= lines.Count) return null;
+            // Move lines only fill in the Pokémon's name.
+            return Boxed(lines[line], (a, b, c) => pokemon, windowStyle);
+        }
+
+        public static byte[] BattleLine(int message, string pokemon, string[] items, int windowStyle)
+        {
+            if (RomInfo.BattleStringsTextNumber < 0 || message < 0 || !FieldFontCharacters.Ready) return null;
+            List<string> lines;
+            try { lines = new TextArchive(RomInfo.BattleStringsTextNumber).Messages; }
+            catch (Exception ex) { AppLogger.WarnOnce("BattleMessageText.BattleLine", ex); return null; }
+            if (lines == null || message >= lines.Count) return null;
+            return Boxed(lines[message], (_, kind, index) => kind == 5 && index >= 1 && index <= items.Length ? items[index - 1] : pokemon, windowStyle);
+        }
+
+        private static byte[] Boxed(string text, Func<int, int, int, string> valueFor, int windowStyle)
+        {
             BattleScreenRenderer.Piece box = BattleScreenRenderer.BuildMessageBox(windowStyle);
             if (box.Rgba == null) return null;
             byte[] screen = new byte[256 * 192 * 4];
             for (int y = 0; y < box.Height && box.Top + y < 192; y++)
                 for (int x = 0; x < box.Width && box.Left + x < 256; x++)
                     Array.Copy(box.Rgba, (y * box.Width + x) * 4, screen, ((box.Top + y) * 256 + box.Left + x) * 4, 4);
-            // The move's line has one word to fill, the Pokémon's name.
-            Draw(screen, lines[line], (a, b, c) => pokemon);
+            Draw(screen, text, valueFor);
             return screen;
         }
     }

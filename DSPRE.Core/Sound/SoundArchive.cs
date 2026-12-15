@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using DSPRE.HgEngine;
@@ -88,15 +89,7 @@ namespace DSPRE.Sound
         /// </summary>
         private static bool CriesLiveInWaveArchives => HgEngineProject.IsActive;
 
-        /// <summary>
-        /// The cry number the game would play for a species. hg-engine's GrabCryNumSpeciesForm returns the
-        /// species itself (its mega branch cancels out, both bases being SPECIES_MAX_MON_NUM + 1), except
-        /// for the slots between the old last species and the first new one, which have no cry.
-        /// </summary>
-        private const int LimboFirst = 494, LimboLast = 543, LimboFallback = 1;
-
-        public static int CryNumberFor(int species) =>
-            species >= LimboFirst && species <= LimboLast ? LimboFallback : species;
+        public static int CryNumberFor(int species) => HgEngine.HgEngineCries.CryNumber(species);
 
         /// <summary>The wave archive holding a cry number, found by name because the archives are appended
         /// past the vanilla count and their index stops matching their number after the first 493.</summary>
@@ -108,7 +101,10 @@ namespace DSPRE.Sound
                 if (string.Equals(kv.Value, want, StringComparison.Ordinal)
                     && kv.Key >= 0 && kv.Key < sdat.WaveArcs.Count && sdat.WaveArcs[kv.Key] != null)
                     return kv.Key;
-            return -1;
+            // Sky Shaymin's archive has a non-numbered name (WAVE_ARC_PV516_SKY), so use its index.
+            return sdat.WaveArcNames.TryGetValue(cryNumber, out string atIndex) && atIndex != null && atIndex.StartsWith(CryWaveArcPrefix, StringComparison.Ordinal)
+                && !atIndex.Substring(CryWaveArcPrefix.Length).All(char.IsDigit) && cryNumber < sdat.WaveArcs.Count && sdat.WaveArcs[cryNumber] != null
+                ? cryNumber : -1;
         }
 
         /// <summary>The bank a cry is played with. hg-engine keeps one; vanilla has one per species.</summary>
@@ -427,7 +423,7 @@ namespace DSPRE.Sound
             problem = null;
 
             int cry = CryNumberFor(species);
-            if (cry != species)
+            if (!HgEngine.HgEngineCries.HasOwnCry(species))
             {
                 problem = "In hg-engine this slot has no cry and uses another one.";
                 return null;

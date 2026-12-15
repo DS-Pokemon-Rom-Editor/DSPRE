@@ -29,7 +29,11 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         public string CommandsText
         {
             get => _commandsText;
-            set { if (Set(ref _commandsText, value) && !_pushingText) ParseTextIntoRows(); }
+            set
+            {
+                if (!Set(ref _commandsText, value) || _pushingText) return;
+                if (IsSourceCards) SourceText = value; else ParseTextIntoRows();
+            }
         }
 
         public readonly struct TextError
@@ -46,7 +50,7 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             if (_rebuildingRows) return;
             _pushingText = true;
-            CommandsText = RowsToText();
+            CommandsText = IsSourceCards ? _sourceText : RowsToText();
             _pushingText = false;
         }
 

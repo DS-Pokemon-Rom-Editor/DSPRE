@@ -42,7 +42,13 @@ namespace DSPRE.Graphics
         };
 
         /// <summary>The Substitute doll and battle shadow, stored after the forms but not offered as forms.</summary>
-        public static Form[] ExtrasForCurrentGame() => RomInfo.IsHGE ? Array.Empty<Form>() : RomInfo.GameFamily switch
+        public static Form[] ExtrasForCurrentGame() => RomInfo.IsHGE ? Array.Empty<Form>() : GameExtras();
+
+        // hg-engine keeps the game's doll files.
+        public static Form SubstituteDoll() => GameExtras()[0];
+        public const int SubstituteDollBackHeight = 134, SubstituteDollFrontHeight = 135;
+
+        private static Form[] GameExtras() => RomInfo.GameFamily switch
         {
             RomInfo.GameFamilies.DP => new Form[] { new("Substitute doll", 208, 209, 210, 210), new("Shadow", 211, 211, 212, 212) },
             RomInfo.GameFamilies.Plat => new Form[] { new("Substitute doll", 248, 249, 250, 250), new("Shadow", 251, 251, 252, 252) },

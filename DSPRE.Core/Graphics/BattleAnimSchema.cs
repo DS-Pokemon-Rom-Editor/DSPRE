@@ -73,8 +73,8 @@ namespace DSPRE.Graphics
             ["JumpIfBattlerSide"] = "Branch on side",
             ["PlayPokemonCry"] = "Play cry",
             ["WaitForPokemonCries"] = "Stop cry",
-            ["StartTransform"] = "Transform on",
-            ["StartTransformRecolour"] = "Transform on (recolour)",
+            ["StartTransform"] = "Change sprite",
+            ["StartTransformRecolour"] = "Restore sprite",
             ["JumpIfWeather"] = "Branch on weather",
             ["JumpIfContest"] = "Branch (contest)",
             ["JumpIfFriendlyFire"] = "Branch (ally hit)",
@@ -87,8 +87,8 @@ namespace DSPRE.Graphics
             ["AddSprite"] = "Add sprite",
             ["FreeSpriteManager"] = "Free effect sprites",
             ["SetPokemonSpriteVisible"] = "Show or hide Pokémon copy",
-            ["CreatePokemonCopy"] = "Add particle copy",
-            ["RemovePokemonCopy"] = "Remove particle copy",
+            ["CreatePokemonCopy"] = "Draw copy",
+            ["RemovePokemonCopy"] = "Stop drawing copy",
             ["WaitForLRX"] = "Wait for button",
             ["JumpIfContestCondition"] = "Branch (contest check)",
             ["SwitchBgEx"] = "Change background if different",
@@ -98,6 +98,7 @@ namespace DSPRE.Graphics
             ["PlayMovingSoundEffectAtkDef2"] = "Sound pan sweep (keeps going)",
             ["WaitForSoundEffects"] = "Wait for sound",
             ["FlashScreen"] = "Flash screen",
+            ["ChangePermanentBattleBackground"] = "Change battle background",
         };
 
         public static string OpcodeDoc(string opName, bool script = false)
@@ -171,8 +172,8 @@ namespace DSPRE.Graphics
             ["JumpIfBattlerSide"] = "Branches on the Pokémon's side.",
             ["PlayPokemonCry"] = "Plays a cry.",
             ["WaitForPokemonCries"] = "Stops the cry after a number of frames.",
-            ["StartTransform"] = "Starts Transform.",
-            ["StartTransformRecolour"] = "Starts Transform's recolour.",
+            ["StartTransform"] = "Swaps the user's sprite until a Restore sprite command.",
+            ["StartTransformRecolour"] = "Puts the user's sprite back.",
             ["JumpIfWeather"] = "Branches on the weather.",
             ["JumpIfContest"] = "Jumps in a contest.",
             ["JumpIfContestCondition"] = "Branches on a contest condition.",
@@ -186,8 +187,8 @@ namespace DSPRE.Graphics
             ["AddSprite"] = "Adds a sprite that plays its animation.",
             ["FreeSpriteManager"] = "Frees the effect sprites.",
             ["SetPokemonSpriteVisible"] = "Shows or hides a Pokémon copy.",
-            ["CreatePokemonCopy"] = "Makes a Pokémon copy for particles to follow.",
-            ["RemovePokemonCopy"] = "Removes the Pokémon copy from the background layer.",
+            ["CreatePokemonCopy"] = "Draws a Pokémon copy in front of or behind the others in a double battle. A single battle hides it.",
+            ["RemovePokemonCopy"] = "Stops drawing a copy made by Draw copy.",
             ["WaitForLRX"] = "Waits for a button press. Left over from testing.",
             ["SwitchBgAnimated"] = "Fades in a new background at a set position.",
             ["SwitchBgEx"] = "Changes the background unless it's already showing.",
@@ -196,6 +197,7 @@ namespace DSPRE.Graphics
             ["WaitForSoundEffects"] = "Waits for the sound to finish.",
             ["JumpIfBatonPass"] = "Jumps when Baton Pass is switching the user out.",
             ["FlashScreen"] = "Flashes the screen white.",
+            ["ChangePermanentBattleBackground"] = "Swaps the backdrop and platforms for the rest of the battle.",
         };
 
         public static string OpcodeDisplay(string opName, bool script = false)
@@ -263,7 +265,7 @@ namespace DSPRE.Graphics
             ["JumpIfBattlerSide"] = new[] { "Pokémon", "If player", "If opponent" },
             ["PlayPokemonCry"] = new[] { "Pokémon", "Pan", "Volume" },
             ["WaitForPokemonCries"] = new[] { "Frames" },
-            ["StartTransform"] = new[] { "Type" },
+            ["StartTransform"] = new[] { "Sprite" },
             ["StartTransformRecolour"] = new[] { "Type" },
             ["JumpIfWeather"] = new[] { "Clear", "Sun", "Rain", "Snow", "Sandstorm" },
             ["JumpIfContest"] = new[] { "Target" },
@@ -277,12 +279,13 @@ namespace DSPRE.Graphics
             ["AddSprite"] = new[] { "Resource", "Slot ID", "ID 1", "ID 2", "ID 3", "ID 4", "ID 5", "ID 6" },
             ["FreeSpriteManager"] = new[] { "Resource" },
             ["SetPokemonSpriteVisible"] = new[] { "Copy", "Show" },
-            ["CreatePokemonCopy"] = new[] { "Type", "Mode", "Copy ID" },
-            ["RemovePokemonCopy"] = new[] { "Mode" },
+            ["CreatePokemonCopy"] = new[] { "Battler", "Slot", "Copy ID" },
+            ["RemovePokemonCopy"] = new[] { "Slot" },
             ["JumpIfContestCondition"] = new[] { "Target" },
             ["SwitchBgEx"] = new[] { "Background", "Mode", "Check" },
             ["SwitchBgAnimated"] = new[] { "Background", "Mode", "Start offset" },
             ["JumpIfBatonPass"] = new[] { "Target" },
+            ["ChangePermanentBattleBackground"] = new[] { "Backdrop", "Platforms" },
         };
 
         public static string ParamName(string opName, int index, bool script = false)
@@ -329,6 +332,8 @@ namespace DSPRE.Graphics
             { new("None", 0), new("Attacker", 1), new("Defender", 2), new("Attacker side", 3), new("Defender side", 4) };
         private static readonly EnumOption[] OpPri =
             { new("None", 0), new("In front", 1), new("Behind", 2), new("By depth", 3) };
+        private static readonly EnumOption[] OpSprite =
+            { new("Target's", 0), new("Own form", 1), new("Substitute doll", 2), new("Own form, other side's view", 3) };
         private static readonly EnumOption[] OpCamera =
             { new("None", 0), new("Spin", 1), new("Custom", 2), new("Move", 3), new("Move 145", 4), new("Contest 169", 5), new("Move 126", 6), new("Attacker", 7), new("Defender", 8) };
         private static readonly EnumOption[] OpFld =
@@ -381,7 +386,27 @@ namespace DSPRE.Graphics
         {
             if (opName == "SetExtraParams")
                 return index switch { 1 => OpPri, 2 => OpTarget, 3 => OpPos, 4 => OpAxis, 5 => OpFld, 6 => OpCamera, _ => null };
+            if (opName == "StartTransform" && index == 0) return OpSprite;
+            if (opName == "ChangePermanentBattleBackground")
+                return index switch { 0 => BackdropOptions(), 1 => TerrainOptions(), _ => null };
             return null;
+        }
+
+        // -1 keeps what the battle had before the move.
+        private static EnumOption[] BackdropOptions()
+        {
+            List<EnumOption> options = new List<EnumOption> { new("Current", -1) };
+            for (int i = 0; i < DSPRE.Screens.BattleBgRenderer.BackdropCount; i++)
+                options.Add(new(DSPRE.Screens.BattleBgRenderer.BackdropName(i) ?? $"Backdrop {i}", i));
+            return options.ToArray();
+        }
+
+        private static EnumOption[] TerrainOptions()
+        {
+            List<EnumOption> options = new List<EnumOption> { new("Current", -1) };
+            string[] names = DSPRE.Screens.BattleGroundRenderer.TerrainNames;
+            for (int i = 0; i < names.Length; i++) options.Add(new(names[i], i));
+            return options.ToArray();
         }
     }
 }

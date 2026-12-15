@@ -93,9 +93,14 @@ namespace DSPRE.HgEngine
         };
 
         /// <summary>Fills <paramref name="move"/> from the move's Moves.c entry.</summary>
-        public static bool TryLoad(int id, MoveData move, out string error) =>
-            HgEngineEntrySource.TryLoadForEditing(HgEngineDomain.Moves, id, out HgEngineSourceBlock entry, out error)
-            && HgEngineSourceFields.TryRead(entry, Fields, move, HgEngineSourceFields.NameLookup(Headers), out error);
+        /// <param name="forEditing">False for a reader that won't save the move.</param>
+        public static bool TryLoad(int id, MoveData move, out string error, bool forEditing = true)
+        {
+            HgEngineSourceBlock entry;
+            bool found = forEditing ? HgEngineEntrySource.TryLoadForEditing(HgEngineDomain.Moves, id, out entry, out error)
+                : HgEngineEntrySource.TryLoad(HgEngineDomain.Moves, id, out entry, out error);
+            return found && HgEngineSourceFields.TryRead(entry, Fields, move, HgEngineSourceFields.NameLookup(Headers), out error);
+        }
 
         public static bool TryWrite(int id, MoveData move, out string error)
         {
