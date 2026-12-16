@@ -104,7 +104,6 @@ namespace DSPRE.Avalonia.ViewModels.World
             sb.AppendLine($"Timestamp:   {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             sb.AppendLine($"Event file:  {_selectedIndex}");
             sb.AppendLine($"Matrix id:   {_matrixId}    Area data: {_areaDataId}");
-            sb.AppendLine($"Stitch mode: {(_stitchGrid ? "Grid" : "Continuous")}");
             if (_matrix != null) sb.AppendLine($"Matrix size: {_matrix.Width} x {_matrix.Height}");
             sb.AppendLine("Units: 1 matrix cell = 32 tiles; Grid stride = 8.0 raw units (0.25/tile).");
             sb.AppendLine();

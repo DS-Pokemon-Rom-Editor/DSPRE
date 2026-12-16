@@ -8,7 +8,7 @@ using static DSPRE.RomInfo;
 
 namespace DSPRE.Tracking.Kinds
 {
-    /// <summary>A map file: permission grids as rows, buildings as a list, the 3D model and terrain as files next to the JSON.</summary>
+    /// <summary>A map file: permission rows, buildings, and model and terrain files.</summary>
     public sealed class MapFileKind : FieldKind
     {
         public override string Name => "map-file";
@@ -70,9 +70,45 @@ namespace DSPRE.Tracking.Kinds
         }
     }
 
+    /// <summary>A map texture pack: its texture and palette names, and the pack.</summary>
+    public sealed class MapTexturePackKind : FieldKind
+    {
+        public override string Name => "map-texture-pack";
+        public override string Folder => "maps/textures";
+        public override string Title(string id, ChangeContext ctx) => "Map textures " + id;
+
+        public override bool Owns(TrackedFile file, out string id)
+        {
+            id = file.TryMember(out DirNames dir, out int member) && dir == DirNames.MapTextures ? Id(member) : null;
+            return id != null;
+        }
+
+        public override IReadOnlyList<TrackedFile> Files(string id, ChangeContext ctx) => new[] { TrackedFile.Member(DirNames.MapTextures, Number(id)) };
+
+        protected override string BlobExtension(string key) => ".nsbtx";
+
+        protected override JsonObject Decode(string id, Func<TrackedFile, byte[]> read, ChangeContext ctx)
+        {
+            byte[] bytes = read(Files(id, ctx)[0]);
+            if (bytes == null) return null;
+            Tex0Block block = Tex0Block.ReadBtx0(bytes, out _);
+            JsonObject json = new JsonObject();
+            if (block != null)
+            {
+                json["textures"] = new JsonArray(block.Textures.Select(t => (JsonNode)t.Name).OrderBy(n => n.GetValue<string>(), StringComparer.Ordinal).ToArray());
+                json["palettes"] = new JsonArray(block.Palettes.Select(p => (JsonNode)p.Name).OrderBy(n => n.GetValue<string>(), StringComparer.Ordinal).ToArray());
+            }
+            json["content"] = Blob(bytes);
+            return json;
+        }
+
+        protected override Dictionary<TrackedFile, byte[]> Encode(string id, JsonObject record, Func<TrackedFile, byte[]> start, ChangeContext ctx)
+            => new Dictionary<TrackedFile, byte[]> { [Files(id, ctx)[0]] = BlobBytes(record["content"]?.GetValue<string>() ?? throw new InvalidDataException("No pack content.")) };
+    }
+
     internal static class BuildingRecords
     {
-        // Record bytes the Building class keeps but doesn't name: the scales' low bytes and the tail.
+        // Record bytes Building keeps unnamed: the scales' low bytes and the tail.
         private static readonly int[] Unnamed = { 0x1C, 0x1F, 0x20, 0x23, 0x24, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F };
 
         public static JsonObject Write(Building building)
@@ -94,7 +130,7 @@ namespace DSPRE.Tracking.Kinds
         }
     }
 
-    /// <summary>A matrix: its size, name and the maps, headers and heights of each square, one row per line.</summary>
+    /// <summary>A matrix: size, name, and each square's map, header and height.</summary>
     public sealed class MatrixKind : FieldKind
     {
         public override string Name => "matrix";

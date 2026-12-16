@@ -18,6 +18,7 @@ namespace DSPRE.Tracking.Kinds
             yield return new LearnsetKind();
             yield return new MapFileKind();
             yield return new MatrixKind();
+            yield return new MapTexturePackKind();
             yield return new HeaderKind();
             yield return new CodeTableKind();
             yield return new SoundArchiveKind();

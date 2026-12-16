@@ -49,13 +49,16 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         // The single map, or the header map picked above.
         private MapFile PermissionMap =>
-            IsHeaderView ? (_selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count ? _headerCells[_selectedHeaderMap].Map : null)
+            IsHeaderView ? (_selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count && Paintable(_headerCells[_selectedHeaderMap])
+                ? _headerCells[_selectedHeaderMap].Map : null)
             : IsSingleMap ? _map : null;
 
         public byte[,] Collisions => PermissionMap?.Collisions;
         public byte[,] Types => PermissionMap?.Types;
         public bool HasPermissionGrid => PermissionMap != null;
         public bool NeedsPermissionMapPick => IsHeaderView && PermissionMap == null;
+        public string PermissionPickNote => _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count
+            ? "This map is view only." : "Pick a map above.";
 
         public string PermissionKey => (_permissionLayer switch
         {
@@ -168,6 +171,12 @@ namespace DSPRE.Avalonia.ViewModels.World
             else PaintBlocked = row.Value == 1;
         }
 
+        public bool MayEditPermissions()
+        {
+            _declinedMap = -1;
+            return !HoldForSharing(IsHeaderView ? _selectedHeaderMap : -1);
+        }
+
         public void MarkPermissionsEdited()
         {
             if (IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count) _headerCells[_selectedHeaderMap].Dirty = true;
@@ -192,11 +201,13 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void ResetPermissionsForGame()
         {
-            if (HasFootsteps && OverlayModes.Count == FootstepOverlay) OverlayModes.Add("Footsteps");
-            if (!HasFootsteps && OverlayModes.Count > FootstepOverlay)
+            bool heights = Gating.Gates.Shows("Beta.MapPainting");
+            if (OverlayModes.Contains("Footsteps") != HasFootsteps || OverlayModes.Contains("Ground height") != heights)
             {
-                if (_overlayModeIndex == FootstepOverlay) OverlayModeIndex = 0;
-                OverlayModes.RemoveAt(FootstepOverlay);
+                OverlayModeIndex = 0;
+                while (OverlayModes.Count > FootstepOverlay) OverlayModes.RemoveAt(FootstepOverlay);
+                if (HasFootsteps) OverlayModes.Add("Footsteps");
+                if (heights) OverlayModes.Add("Ground height");
             }
             if (!HasFootsteps && _permissionLayer == PermissionLayer.Footsteps) ShownLayer = PermissionLayer.Walking;
             OnPropertyChanged(nameof(HasFootsteps));
@@ -209,6 +220,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             OnPropertyChanged(nameof(HasPermissionGrid));
             OnPropertyChanged(nameof(NeedsPermissionMapPick));
+            OnPropertyChanged(nameof(PermissionPickNote));
             PermissionMapChanged?.Invoke(this, System.EventArgs.Empty);
             RefreshPermissionLegend();
         }

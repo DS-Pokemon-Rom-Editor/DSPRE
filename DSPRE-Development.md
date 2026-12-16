@@ -430,6 +430,8 @@ In `MainWindowView.axaml` the menu item sets `gating:Gate.Key="MyEditorView"`, b
 | Code text boxes (scripts, JSON) | `CodeEditor` in `Views/Controls`, not `ae:TextEditor` |
 | Completion, parameter hints and hover in a code box | `CodeEditorAssist` with an `ICodeAssistSource` |
 | Figure beside content | `NoticeFigure.Beside` |
+| Map textures drawn for a preview | `PackPictures` |
+| Field camera angle for a 3D view | `FieldCameraFraming` |
 
 An editor that only draws archive members redraws with `AppEvents.WhenSaved(redraw, dirs)`.
 
@@ -439,6 +441,8 @@ Dialogs go through `DialogHelper` with the editor as owner, and Discard asks thr
 `DialogHelper.ConfirmDiscardAsync(this)`. A choice that needs a preview is a small class with `AskAsync`, like
 `PngColourPrompt`. Popups should allow resizing. `DialogSizing.Grow` stops one shrinking below the size it opens
 at, and `DialogSizing.Body` puts a list or preview between the text and the buttons so it grows with the window.
+
+A question that comes back often is also a setting of type `Answer` (Ask, Yes, No), one per question.
 
 ```csharp
 win.Content = DialogSizing.Body(list, buttons, intro);
@@ -466,7 +470,7 @@ value to its editor, and `HelpTip` adds a one-line hint.
 
 Each editor has one `Add("XView", "Name", S(target, title, body), ...)` in `EditorTours.<Folder>.cs`. A target is
 null, `"toolbar"`, `"tabs"`, `"list"`, `"name:X"`, `"type:X"` or `"tab:Name"`, optionally prefixed with
-`"pick:List>"`.
+`"pick:List>"`. A mode with its own tour implements `ITourMode`, and its `TourKey` names a second `Add`.
 
 ```csharp
 Add("CameraEditorView", "Camera Editor",
@@ -506,7 +510,8 @@ Editors keep archive changes in `PendingArchiveWrites` until Save. Editors that 
 new map headers and new overworld entries still apply straight away, after asking.
 
 A preview that reads project files on a worker thread runs through `PreviewFileGate.RunAsync`, so it takes turns with
-`PendingArchiveWrites.Save`.
+`PendingArchiveWrites.Save`. Work already on a worker thread holds `PreviewFileGate.Reading()` instead. The gate can't be
+taken twice, so work inside it never takes it again.
 
 Text lines an editor changes besides its own data are a `PendingArchiveWrites.Text` target, staged with the rest in one
 `Import`, so they save through the Text editor's writer and undo together. A patch never writes text after it is applied.
@@ -899,6 +904,30 @@ Overworld sprites 101 to 116 are picked by a script while playing, from variable
 
 `OverworldTableRows` finds an id's row in the overworld table and changes its texture file or properties.
 `HgssOverworldDisplay` reads the effects presets, drawing setups, frame maps and animations behind the HGSS properties.
+
+## Maps
+
+The Map editor's Terrain mode paints map models. It is behind `Beta.MapPainting`.
+
+- In Core, `MapMesh` reads and writes a map model, `MapPaint` paints it a tile at a time and rebuilds only the tiles
+  it changed, and `TileBrush` holds what a tile or a stamp puts down. `FaceCut` cuts faces at tile edges,
+  `NsbmdAdd` adds materials and `BdhcBuild` builds the walking heights.
+- Paths, water, cliffs, stairs, ledges and flowers are `EdgeKit`s. `MapKits.For` names each game's kits by their
+  texture names, and `MapKits.Learned` learns how they join from the loaded maps, once per load. A kit drawn over
+  ground lists that ground in `Under`.
+- Textures a map lacks are copied by `PictureCopy` into the area's map textures through an `ITextureStore`. The Map
+  editor's store holds them until Save. `DiskTextureStore` writes at once, for windows with no Save.
+- A map that several headers show asks through `HoldForSharing` or `MayChangeAsync` before it changes: change it
+  everywhere or copy it for this header. Header 0's filler maps around a header can't be painted.
+- A moved building takes its blocked tiles, door warps, signs, mailboxes and attached buildings
+  (`BuildingFootprints`). One across a map seam takes nothing, and the status line gives the reason.
+- An undo step (`MapStep`) holds every shown map's permissions, buildings, model, walking heights and sound, the
+  staged files and the event moves. Saving a map copied for one header starts undo again.
+- `KeptPlatesFile` keeps stair and slope plates beside the project, since BDHC has no room to mark them.
+- Each stroke checks the model against `MapFile.ModelRoom` (0xF000), the walking heights against
+  `MapFile.TerrainRoom` (0x9000, 16 less on DP), and textures against `MapFile.FieldTextureBytes` and
+  `FieldPaletteBytes` (256 and 64 KB, shared with buildings and people). Model and heights refuse the stroke, and texture
+  memory only warns.
 
 ## Known traps
 

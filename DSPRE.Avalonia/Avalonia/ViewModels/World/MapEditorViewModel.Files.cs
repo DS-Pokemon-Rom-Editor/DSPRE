@@ -24,53 +24,34 @@ namespace DSPRE.Avalonia.ViewModels.World
     {
         public void Save()
         {
-            if (IsHeaderView)
-            {
-                int saved = 0;
-                bool refused = false;
-                foreach (HeaderMapCell cell in _headerCells)
+            List<(int index, MapFile map)> maps = IsHeaderView
+                ? _headerCells.Where(c => c.Dirty).Select(c => (c.MapIndex, c.Map)).ToList()
+                : _map == null || _selectedMapIndex < 0 ? new List<(int index, MapFile map)>() : new List<(int index, MapFile map)> { (_selectedMapIndex, _map) };
+            if (!IsHeaderView && maps.Count == 0) return;
+            // A map over the size limits blacks out the maps around it, so nothing is written.
+            foreach ((int index, MapFile map) in maps)
+                if (MapFile.TooBigForTheGame(map.MapModelData?.Length ?? 0, map.Bdhc?.Length ?? 0) is string tooBig)
                 {
-                    if (!cell.Dirty) continue;
-                    if (MapFile.TooBigForTheGame(cell.Map.MapModelData?.Length ?? 0, cell.Map.Bdhc?.Length ?? 0) is string cellTooBig)
-                    {
-                        refused = true;
-                        StatusText = $"Map {cell.MapIndex} not saved. " + cellTooBig;
-                        _ = DialogHelper.ShowErrorAsync($"Map {cell.MapIndex}: {cellTooBig}\n\nIt wasn't saved.", "Map too big");
-                        continue;
-                    }
-                    cell.Map.SaveToFileDefaultDir(cell.MapIndex, showSuccessMessage: false);
-                    KeptPlatesFile.Save(cell.MapIndex, cell.Map.KeptPlates);
-                    cell.Dirty = false;
-                    saved++;
-                    AppEvents.RaiseMapSaved(this, cell.MapIndex);
+                    StatusText = $"Map {index} is too big, so nothing was saved.";
+                    _ = DialogHelper.ShowErrorAsync($"Map {index}: {tooBig}\n\nNothing was saved.", "Map too big");
+                    return;
                 }
-                // Warps moved with a refused map's buildings wait for it, so events and maps stay in step.
-                if (refused) return;
-                SaveStagedMaps();
-                SavePendingEvents();
-                bool areaSaved = _areaDirty;
-                SaveArea();
-                SetClean();
-                StatusText = saved > 0 || areaSaved ? $"Saved {Plural.Of(saved, "map")}{(areaSaved ? " and the area" : "")} for header {_headerId}." : "Nothing to save.";
-                return;
-            }
-            if (_map == null || _selectedMapIndex < 0) return;
-            // A map too big for the game's buffers blacks out the maps around it.
-            if (MapFile.TooBigForTheGame(_map.MapModelData?.Length ?? 0, _map.Bdhc?.Length ?? 0) is string tooBig)
-            {
-                StatusText = "Not saved. " + tooBig;
-                _ = DialogHelper.ShowErrorAsync(tooBig + "\n\nThe map wasn't saved.", "Map too big");
-                return;
-            }
-            _archive.Put(_selectedMapIndex, _map.ToByteArray());
-            SaveStagedMaps();
-            KeptPlatesFile.Save(_selectedMapIndex, _map.KeptPlates);
-            AppEvents.RaiseMapSaved(this, _selectedMapIndex);
-            SaveArea();
-            SavePendingEvents();
+            foreach ((int index, MapFile map) in maps) _archive.Put(index, map.ToByteArray());
+            bool copied = _copies.Count > 0;
+            StageCopies();
+            StagePendingEvents();
+            bool areaSaved = _areaDirty;
+            SaveStaged();
+            SaveHeaders();
+            foreach ((int index, MapFile map) in maps) KeptPlatesFile.Save(index, map.KeptPlates);
+            foreach (HeaderMapCell cell in _headerCells) cell.Dirty = false;
             SetClean();
+            if (copied) ResetUndo();
             SaveNotice.Saved(UnsavedChangesDescription);
-            StatusText = $"Saved map {_selectedMapIndex}.";
+            StatusText = !IsHeaderView ? $"Saved map {_selectedMapIndex}."
+                : maps.Count > 0 || areaSaved ? $"Saved {Plural.Of(maps.Count, "map")}{(areaSaved ? " and the area" : "")} for header {_headerId}." : "Nothing to save.";
+            if (copied) StatusText = $"Saved header {_headerId}'s map copies and cleared undo.";
+            if (TexturesTooBig) StatusText = "Saved, but the textures are more than the field holds.";
         }
 
         /// <summary>Brings in a map file or a model file. True when something came in.</summary>
@@ -117,7 +98,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             OnPropertyChanged(nameof(Collisions));
             OnPropertyChanged(nameof(Types));
             MapLoaded?.Invoke(this, EventArgs.Empty);
-            string missing = MapImportCheck.Note(_map, MapTilesetIndex);
+            string missing = MapImportCheck.Note(_map, MapTilesetIndex, MapPack(MapTilesetIndex));
             StatusText = string.Join(" ", new[] { done, missing }.Where(t => t != null));
             return true;
         }
@@ -139,6 +120,28 @@ namespace DSPRE.Avalonia.ViewModels.World
             }
         }
 
+        // Settled before adding: a Discard afterwards would drop the new file with the edits.
+        public async Task<GroundPickerViewModel> StartNewMapAsync()
+        {
+            if (!await MayAddMapAsync()) return null;
+            if (!Gating.Gates.Shows("Beta.MapPainting")) { AddMapFile(); return null; }
+            DialogHelper.MsgResult start = await DialogHelper.AskThreeWayAsync("Start the new map blank, or as a copy of map 0?", "Add map",
+                                                                                "Blank map…", "Copy of map 0", owner: _owner as global::Avalonia.Controls.Window);
+            if (start == DialogHelper.MsgResult.No) AddMapFile();
+            if (start != DialogHelper.MsgResult.Yes) return null;
+            GroundPickerViewModel picker = await GroundChoicesAsync();
+            if (picker == null) StatusText = $"Map textures {_mapTilesetIndex} can't be read.";
+            return picker;
+        }
+
+        private async Task<bool> MayAddMapAsync()
+        {
+            if (!_dirty) return true;
+            if (!await RecordSwitchGuard.ConfirmLeaveAsync(this, _owner, "map")) return false;
+            SetClean();
+            return true;
+        }
+
         public void AddMapFile()
         {
             try
@@ -153,6 +156,66 @@ namespace DSPRE.Avalonia.ViewModels.World
             catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.AddMapFile", ex)) { _ = DialogHelper.ShowErrorAsync($"Couldn't add map file:\n{ex.Message}", "Map editor"); }
         }
 
+        public async Task<GroundPickerViewModel> GroundChoicesAsync()
+        {
+            byte[] pack = MapPack(_mapTilesetIndex);
+            Tex0Block block = pack == null ? null : Tex0Block.ReadBtx0(pack, out _);
+            if (block == null) return null;
+            NsbmdFile shown = _map?.MapModelData == null ? null : NsbmdFile.Read(_map.MapModelData, out _);
+            MapPaint paint = _map == null ? null : PainterFor(_map);
+            string usual = paint == null ? null : paint.PicturesByTile().Cast<HashSet<string>>().SelectMany(p => p)
+                .Where(p => !MapPaint.IsTreePicture(p) && !MapPaint.IsTreeFloor(p)).GroupBy(p => p).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            // Its own copy: the shared one fills caches on the UI thread while this decodes in the background.
+            PackPictures pictures = new PackPictures(pack);
+            List<string> palettes = block.Palettes.Select(p => p.Name).ToList();
+            List<(GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h)> found = new List<(GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h)>();
+            await BusyOverlay.RunAsync("Reading the map textures…", null, () => found = GroundsIn(block, shown, palettes, pictures),
+                                       _owner as global::Avalonia.Controls.Window);
+            foreach ((GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h) in found)
+                ground.Picture = rgba == null ? null : ImageConverter.FromRgba(rgba, w, h);
+            return new GroundPickerViewModel($"Ground for a blank map · map textures {_mapTilesetIndex}", found.Select(f => f.ground), usual);
+        }
+
+        private static List<(GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h)> GroundsIn(Tex0Block block, NsbmdFile shown,
+            List<string> palettes, PackPictures pictures)
+        {
+            List<(GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h)> grounds = new List<(GroundPickerViewModel.Ground ground, byte[] rgba, int w, int h)>();
+            foreach (Tex0Block.Texture t in block.Textures.OrderBy(t => t.Name, StringComparer.Ordinal))
+            {
+                int material = shown == null ? -1 : Enumerable.Range(0, shown.MaterialCount).FirstOrDefault(m => shown.Pictures.Any(n => n.Name == t.Name && n.Materials.Contains(m)), -1);
+                string palette = t.Format == (int)DsTexture.Kind.StraightColour ? null
+                    : material >= 0 && shown.Colours.FirstOrDefault(c => c.Materials.Contains(material)) is NsbmdFile.Named drawn ? drawn.Name
+                    : MapPictureNames.PaletteGuesses(t.Name, GameFamily).FirstOrDefault(palettes.Contains) ?? palettes.FirstOrDefault();
+                pictures.Get(t.Name, palette ?? "", out byte[] rgba, out int w, out int h);
+                grounds.Add((new GroundPickerViewModel.Ground
+                {
+                    Name = t.Name, Palette = palette, Size = $"{t.Name}  ·  {t.Width} × {t.Height}",
+                    Look = material >= 0 ? MaterialLook.FromRecord(shown.MaterialRecord(material)) : null,
+                }, rgba, w, h));
+            }
+            return grounds;
+        }
+
+        // Built on map 0 so the file layout matches the game family.
+        public void AddBlankMap(GroundPickerViewModel.Ground ground)
+        {
+            if (ground == null) return;
+            try
+            {
+                MapFile map = new MapFile(new MemoryStream(_archive.Read(0)), GameFamily, discardMoveperms: true);
+                if (BlankMap.Lay(map, ground.Name, ground.Palette, ground.Look) is string whynot) { StatusText = "Couldn't add a blank map: " + whynot; return; }
+                int area = _area != null ? _areaId : (int)_previewArea;
+                int newId = _archive.Add(map.ToByteArray());
+                _platesToClear.Add(newId);
+                _previewAreas[newId] = area;
+                MapNames.Add("Map " + newId);
+                SelectedMapIndex = newId;
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+                StatusText = $"Added blank map {newId} with {ground.Name} ground.";
+            }
+            catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.AddBlankMap", ex)) { _ = DialogHelper.ShowErrorAsync($"Couldn't add a blank map:\n{ex.Message}", "Map editor"); }
+        }
+
         public async Task RemoveLastMapFileAsync()
         {
             if (MapNames.Count == 0) return;
@@ -165,6 +228,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 _archive.RemoveLast();
                 _platesToClear.Add(last);
                 MapNames.RemoveAt(last);
+                DropUndoPast();
                 OnPropertyChanged(nameof(HasUnsavedChanges));
                 StatusText = $"Removed map file {last}.";
             }
@@ -174,7 +238,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private byte[] MapTextureData()
         {
             if (_mapTilesetIndex < 0) return null;
-            return ArchiveMembers.ReadOrNull(DirNames.MapTextures, _mapTilesetIndex);
+            return MapPack(_mapTilesetIndex);
         }
         private string ModelName() => $"map_{_selectedMapIndex:D4}";
 
@@ -191,7 +255,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public async Task ExportTexturedNsbmdAsync()
         {
             if (_map?.MapModelData == null) return;
-            byte[] pack = ArchiveMembers.ReadOrNull(DirNames.MapTextures, MapTilesetIndex);
+            byte[] pack = MapPack(MapTilesetIndex);
             if (pack == null) { await DialogHelper.ShowErrorAsync($"Map textures {MapTilesetIndex} couldn't be found.", "Map editor"); return; }
             FilePickerFileType filter = new FilePickerFileType("Model (.nsbmd)") { Patterns = new[] { "*.nsbmd" } };
             string path = await DialogHelper.SaveFileAsync(_owner, "Export textured map model", new[] { filter }, ModelName() + "_textured.nsbmd");
@@ -218,6 +282,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         /// <summary>Clears the layer shown. HGSS walking and footsteps clear only their part.</summary>
         public void ClearPermissionLayer()
         {
+            if (!MayEditPermissions()) return;
             byte[,] layer = PermissionShowsType ? Types : Collisions;
             if (layer == null) return;
             if (!PermissionShowsType && HasFootsteps)
@@ -246,16 +311,16 @@ namespace DSPRE.Avalonia.ViewModels.World
         public async Task ImportTerrainAsync()
         {
             if (_map == null) return;
-            string path = await DialogHelper.OpenFileAsync(_owner, "Import terrain", new[] { new FilePickerFileType("Terrain (.bdhc)") { Patterns = new[] { "*.bdhc", "*.bin", "*.*" } } });
+            string path = await DialogHelper.OpenFileAsync(_owner, "Import walking heights", new[] { new FilePickerFileType("Walking heights (.bdhc)") { Patterns = new[] { "*.bdhc", "*.bin", "*.*" } } });
             if (path == null) return;
             // Kept plates belong to the terrain being replaced.
-            try { _map.ImportTerrain(DSUtils.ReadFromFile(path)); _map.KeptPlates.Clear(); MarkDirty(); SaveNotice.Imported($"the terrain of map {_selectedMapIndex}", path); }
+            try { _map.ImportTerrain(DSUtils.ReadFromFile(path)); _map.KeptPlates.Clear(); MarkDirty(); SaveNotice.Imported($"the walking heights of map {_selectedMapIndex}", path); }
             catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.ImportTerrainAsync", ex)) { await DialogHelper.ShowErrorAsync($"Couldn't import:\n{ex.Message}", "Map editor"); }
         }
         public async Task ExportTerrainAsync()
         {
             if (_map == null) return;
-            string path = await DialogHelper.SaveFileAsync(_owner, "Export terrain", new[] { new FilePickerFileType("Terrain (.bdhc)") { Patterns = new[] { "*.bdhc" } } }, ModelName() + ".bdhc");
+            string path = await DialogHelper.SaveFileAsync(_owner, "Export walking heights", new[] { new FilePickerFileType("Walking heights (.bdhc)") { Patterns = new[] { "*.bdhc" } } }, ModelName() + ".bdhc");
             if (path == null) return;
             try { PlainFiles.WriteBytes(path, _map.Bdhc); SaveNotice.Exported(path); }
             catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.ExportTerrainAsync", ex)) { await DialogHelper.ShowErrorAsync($"Couldn't export:\n{ex.Message}", "Map editor"); }

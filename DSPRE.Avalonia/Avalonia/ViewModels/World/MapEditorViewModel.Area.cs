@@ -25,7 +25,9 @@ namespace DSPRE.Avalonia.ViewModels.World
         // Held with the map's edits and written by the same Save.
         private AreaData _area;
         private byte _areaId;
-        private bool _areaDirty;
+        private bool _areaDirty => _area != null && _staged.Pending(DirNames.AreaData).Any(p => p.Id == _areaId);
+
+        private void StageArea() => _staged.Change(step => step.Put(DirNames.AreaData, _areaId, _area.ToByteArray()));
 
         public bool HasArea => _area != null;
 
@@ -51,6 +53,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             AreaData area;
             try { area = new AreaData((byte)_previewArea); }
             catch (Exception ex) when (ex is IOException || ex is ArgumentException) { return; }
+            if (_area == null) _areaId = (byte)_previewArea;
             bool was = _suppress;
             _suppress = true;
             try
@@ -63,15 +66,16 @@ namespace DSPRE.Avalonia.ViewModels.World
             finally { _suppress = was; }
         }
         public bool IsHgssGame => GameFamily == GameFamilies.HGSS;
-        public string AreaLabel
+        private string _areaLabel = "";
+        public string AreaLabel => _areaLabel;
+        public string AreaTip => HasArea ? $"Saved to {_areaLabel}, with the map" : "This map has no header";
+
+        private string CountAreaUsers()
         {
-            get
-            {
-                if (!HasArea) return "";
-                int users = 0;
-                try { for (int h = 0; h < GetHeaderCount(); h++) if (MapHeader.GetMapHeader((ushort)h)?.AreaDataID == _areaId) users++; } catch (Exception caught) when (AppLogger.Noted("MapEditorViewModel.AreaLabel", caught)) { }   // a header that can't be read isn't counted
-                return users > 1 ? $"Area {_areaId} · used by {users} headers" : $"Area {_areaId}";
-            }
+            if (!HasArea) return "";
+            int users = 0;
+            try { for (int h = 0; h < GetHeaderCount(); h++) if (MapHeader.GetMapHeader((ushort)h)?.AreaDataID == _areaId) users++; } catch (Exception caught) when (AppLogger.Noted("MapEditorViewModel.AreaLabel", caught)) { }   // a header that can't be read isn't counted
+            return users > 1 ? $"Area {_areaId} · used by {users} headers" : $"Area {_areaId}";
         }
         public decimal AreaGroundAnimation { get => _area?.GroundAnimation ?? 0; set => EditArea(a => a.GroundAnimation = (ushort)value); }
         public decimal AreaLightType { get => _area?.LightType ?? 0; set { EditArea(a => a.LightType = (ushort)value); OnPropertyChanged(nameof(AreaLightNote)); } }
@@ -83,31 +87,27 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             if (_area == null || _suppress) return;
             change(_area);
-            _areaDirty = true;
+            StageArea();
             MarkDirty();
             RaiseArea();
         }
 
         private void LoadArea(byte id)
         {
-            try { _area = new AreaData(id); _areaId = id; }
+            try { _area = AreaInStore(id); _areaId = id; }
             catch (Exception ex) { _area = null; AppLogger.Error("Area data load failed: " + ex.Message); }
-            _areaDirty = false;
+            _countedArea = -1;
             RaiseArea();
         }
 
+        private int _countedArea = -1;
+
         private void RaiseArea()
         {
-            foreach (string n in new[] { nameof(HasArea), nameof(AreaLabel), nameof(AreaGroundAnimation), nameof(AreaLightType), nameof(AreaIndoor), nameof(AreaLightNames), nameof(AreaLightNote) })
+            int area = HasArea ? _areaId : -2;
+            if (area != _countedArea) (_areaLabel, _countedArea) = (CountAreaUsers(), area);
+            foreach (string n in new[] { nameof(HasArea), nameof(AreaLabel), nameof(AreaTip), nameof(AreaGroundAnimation), nameof(AreaLightType), nameof(AreaIndoor), nameof(AreaLightNames), nameof(AreaLightNote) })
                 OnPropertyChanged(n);
-        }
-
-        private void SaveArea()
-        {
-            if (!_areaDirty || _area == null) return;
-            _area.SaveToFileDefaultDir(_areaId, showSuccessMessage: false);
-            _areaDirty = false;
-            AppEvents.RaiseAreaDataSaved(this, _areaId);
         }
 
         // Another editor saved this area. Asks first only if area fields were edited here.
@@ -126,9 +126,11 @@ namespace DSPRE.Avalonia.ViewModels.World
                 return;
             }
             if (id != _areaId) return;
+            _staged.Forget(DirNames.AreaData, id);
             LoadArea(id);
             SyncTilesetsToArea();
             RebuildPreview();
+            SettleAfterForget();
             StatusText = "";
         }
         public ObservableCollection<PainterOption> TypePainters { get; } = new ObservableCollection<PainterOption>();
@@ -213,6 +215,11 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         private string _statusText = "Not loaded";
-        public string StatusText { get => _statusText; set => Set(ref _statusText, value); }
+        // Terrain mode has its own status line, so a status message is copied there.
+        public string StatusText
+        {
+            get => _statusText;
+            set { if (Set(ref _statusText, value) && _terrainMode && !string.IsNullOrEmpty(value)) GroundNote = value; }
+        }
     }
 }

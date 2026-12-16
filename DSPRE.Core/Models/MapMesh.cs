@@ -51,6 +51,13 @@ namespace DSPRE.Models
         public IReadOnlyList<NsbmdFile.Named> Colours => _file.Colours;
 
         public int PictureFor(int material) => Which(_file.Pictures, material);
+        public int MaterialCount => _file.MaterialCount;
+        public int ShapeDrawnWith(int material) => _file.ShapeDrawnWith(material);
+        public string MaterialName(int material) => _file.MaterialName(material);
+
+        public string PictureName(int material) => PictureFor(material) is int named && named >= 0 ? NameOfPicture(named) : $"material{material}";
+
+        public string ColoursName(int material) => ColoursFor(material) is int named && named >= 0 ? NameOfColours(named) : "";
         public int ColoursFor(int material) => Which(_file.Colours, material);
 
         private readonly Dictionary<int, MaterialLook> _looks = new Dictionary<int, MaterialLook>();
@@ -101,25 +108,7 @@ namespace DSPRE.Models
 
             MapMesh mesh = new MapMesh { _file = file, ModelScale = file.ModelScale };
 
-            int[] material = new int[file.Shapes.Count];
-            int[] stack = new int[file.Shapes.Count];
-            for (int i = 0; i < material.Length; i++) { material[i] = -1; stack[i] = 0; }
-            try
-            {
-                using MemoryStream stream = new MemoryStream(model);
-                NSBMD known = NSBMDLoader.LoadNSBMD(stream);
-                List<NSBMDPolygon> polygons = known?.Models?.FirstOrDefault()?.Polygons;
-                if (polygons != null)
-                {
-                    List<NSBMDPolygon> withData = polygons.Where(p => p.PolyData != null).ToList();
-                    for (int i = 0; i < material.Length && i < withData.Count; i++)
-                    {
-                        material[i] = withData[i].MatId;
-                        stack[i] = withData[i].StackID;
-                    }
-                }
-            }
-            catch (Exception ex) { AppLogger.Warn("Map mesh stack ids: " + ex.Message); }
+            int[] stack = file.ShapeDrawing.Select(d => d.Stack).ToArray();
 
             Dictionary<(int stack, int x, int y, int z), int> joined = new Dictionary<(int stack, int x, int y, int z), int>();
 
@@ -157,7 +146,7 @@ namespace DSPRE.Models
                         {
                             Shape = shape,
                             Run = r,
-                            Material = material[shape],
+                            Material = file.ShapeDrawing[shape].Material,
                             Corners = face.Select(i => here[i]).ToArray(),
                             OnPicture = face.Select(i => (run.Corners[i].S, run.Corners[i].T)).ToArray(),
                             Colour = face.Select(i => run.Corners[i].Colour).ToArray(),
@@ -200,6 +189,21 @@ namespace DSPRE.Models
             _rebuilt.Add(Faces[face].Shape);
             Faces.RemoveAt(face);
             return true;
+        }
+
+        /// <summary>Puts parts made from a face (FaceCut) in its place; no parts deletes it.</summary>
+        public void Replace(Face face, IReadOnlyList<Face> parts)
+        {
+            int at = Faces.IndexOf(face);
+            if (at < 0) return;
+            _rebuilt.Add(face.Shape);
+            Faces.RemoveAt(at);
+            Faces.InsertRange(at, parts);
+        }
+
+        public void Add(IReadOnlyList<Face> parts)
+        {
+            foreach (Face part in parts) { Faces.Add(part); _rebuilt.Add(part.Shape); }
         }
 
         public int AddFace(int[] corners, int like, int pictureWide = 0, int pictureTall = 0)

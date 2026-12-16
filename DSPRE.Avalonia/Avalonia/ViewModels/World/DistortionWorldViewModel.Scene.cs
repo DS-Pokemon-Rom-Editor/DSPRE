@@ -116,8 +116,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     c.originZ - (c.gridY - leastY) * NsbmdGeometry.MapStride))
                 .ToList();
 
-            Model3D = MatrixSceneBuilder.BuildFromPlaced(GameFamily, placed,
-                NsbmdGeometry.MatrixStitchMode.Grid, standing);
+            Model3D = MatrixSceneBuilder.BuildFromPlaced(GameFamily, placed, standing);
         }
 
         private const int GridBand = 8;

@@ -72,11 +72,14 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void MoveEvent(int file, EventFile events, string kind, int index, Event e, short x, short y)
         {
+            _kept.Clear();
+            _walks = null;
             if (!_eventMoves.TryGetValue(file, out List<EventMove> moves)) _eventMoves[file] = moves = new List<EventMove>();
             moves.Add(new EventMove(kind, index, e.XMapPosition, e.YMapPosition, x, y));
             e.XMapPosition = x;
             e.YMapPosition = y;
             _eventsToSave[file] = events;
+            _staged.Change(step => step.Put(DirNames.EventFiles, file, events.ToByteArray()));
         }
 
         private void ClearPendingEvents()
@@ -85,13 +88,10 @@ namespace DSPRE.Avalonia.ViewModels.World
             _eventMoves.Clear();
         }
 
-        private void SavePendingEvents()
+        private void StagePendingEvents()
         {
             foreach ((int file, EventFile events) in _eventsToSave.ToList())
-            {
-                events.SaveToFileDefaultDir(file, showSuccessMessage: false);
-                AppEvents.RaiseEventFileSaved(this, file);
-            }
+                _staged.Change(step => step.Put(DirNames.EventFiles, file, events.ToByteArray()));
             ClearPendingEvents();
         }
 
@@ -109,7 +109,14 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void OnEventFileSavedElsewhere(object sender, int file)
         {
-            if (ReferenceEquals(sender, this) || !_eventsToSave.ContainsKey(file)) return;
+            if (ReferenceEquals(sender, this) || !_eventMoves.ContainsKey(file)) return;
+            // Moves already saved are in the other editor's copy; only unsaved ones are carried over.
+            if (!_staged.Pending(DirNames.EventFiles).Any(p => p.Id == file))
+            {
+                _eventMoves.Remove(file);
+                _eventsToSave.Remove(file);
+                return;
+            }
             EventFile fresh;
             try { fresh = new EventFile(file); }
             catch (Exception ex) { AppLogger.Error("Reloading event file after another save failed: " + ex.Message); return; }
@@ -123,6 +130,9 @@ namespace DSPRE.Avalonia.ViewModels.World
                     e.YMapPosition = m.ToY;
                 }
             _eventsToSave[file] = fresh;
+            _staged.Forget(DirNames.EventFiles, file);
+            _staged.Change(step => step.Put(DirNames.EventFiles, file, fresh.ToByteArray()));
+            DropUndoPast();
             StatusText = dropped == 0
                 ? $"Event file {file} was saved elsewhere. The events moved here still move on Save."
                 : $"Event file {file} was saved elsewhere. {Plural.Of(dropped, "event move")} made here no longer match and were dropped.";
@@ -131,7 +141,12 @@ namespace DSPRE.Avalonia.ViewModels.World
         private HashSet<byte> WaterTypes()
             => new HashSet<byte>(TilePermissions.BehavioursFor(GameFamily).Where(t => t.Surf).Select(t => t.Value));
 
-        private EventFile EventsOf(int file) => _eventsToSave.TryGetValue(file, out EventFile had) ? had : new EventFile(file);
+        private EventFile EventsOf(int file)
+        {
+            if (_eventsToSave.TryGetValue(file, out EventFile had)) return had;
+            byte[] bytes = _staged.ReadMember(DirNames.EventFiles, file) ?? throw new FileNotFoundException("No event file " + file);
+            return new EventFile(new MemoryStream(bytes));
+        }
 
         private static IEnumerable<(string kind, int index, Event e)> AllEvents(EventFile events)
         {
@@ -142,13 +157,13 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         // Moves warps under or in front of a building along with it. Written with the map on Save.
-        private int MoveWarpsWith(int mapIndex, (double x0, double z0, double x1, double z1) was, int dx, int dz)
+        private (int warps, int fixtures) MoveWarpsWith(int mapIndex, (double x0, double z0, double x1, double z1) was, int dx, int dz)
         {
-            int moved = 0, n = MapFile.MapSize;
+            int moved = 0, fixtures = 0, n = MapFile.MapSize;
             HashSet<(int file, int x, int y)> seen = new HashSet<(int file, int x, int y)>();
             try
             {
-                foreach ((ushort h, int mx, int my) in HeadersUsingMap(mapIndex))
+                foreach ((ushort h, int mx, int my) in PlacesOf(mapIndex))
                 {
                     MapHeader header;
                     try { header = MapHeader.GetMapHeader(h); } catch (Exception ex) { AppLogger.WarnOnce("MapEditorViewModel.MoveWarpsWith", ex); continue; }
@@ -166,10 +181,47 @@ namespace DSPRE.Avalonia.ViewModels.World
                                   (short)Math.Clamp(w.YMapPosition + dz, 0, n - 1));
                         moved++;
                     }
+                    foreach ((string kind, int i, Event e) in AllEvents(events))
+                    {
+                        bool fixture = e is Overworld ow ? Overworld3DObjects.IsModel(ow.OverlayTableEntry)
+                            : e is Spawnable s && s.Type != Spawnable.TypeHiddenitem;
+                        if (!fixture || e.XMatrixPosition != mx || e.YMatrixPosition != my) continue;
+                        double cx = e.XMapPosition + 0.5, cz = e.YMapPosition + 0.5;
+                        if (cx < was.x0 - 1 || cx > was.x1 + 1 || cz < was.z0 - 1 || cz > was.z1 + 1) continue;
+                        MoveEvent(header.EventFileID, events, kind, i, e,
+                                  (short)Math.Clamp(e.XMapPosition + dx, 0, n - 1),
+                                  (short)Math.Clamp(e.YMapPosition + dz, 0, n - 1));
+                        fixtures++;
+                    }
                 }
             }
             catch (Exception ex) { AppLogger.Error("Moving warps with a building failed: " + ex.Message); }
-            return moved;
+            return (moved, fixtures);
+        }
+
+        // A copy made for a header has no matrix entry until Save, so its place comes from the copy list.
+        private List<(ushort header, int x, int y)> PlacesOf(int mapIndex)
+        {
+            List<(ushort header, int x, int y)> copied = _copies.Where(c => c.map == mapIndex)
+                .Select(c => ((ushort)c.header, c.cellX, c.cellY)).ToList();
+            return copied.Count > 0 ? copied : HeadersUsingMap(mapIndex);
+        }
+
+        private HashSet<(int x, int z)> WarpTilesOf(int mapIndex)
+        {
+            HashSet<(int x, int z)> found = new HashSet<(int x, int z)>();
+            if (mapIndex < 0) return found;
+            foreach ((ushort h, int mx, int my) in PlacesOf(mapIndex))
+            {
+                try
+                {
+                    if (MapHeader.GetMapHeader(h) is not MapHeader header) continue;
+                    foreach (Warp w in EventsOf(header.EventFileID).Warps)
+                        if (w.XMatrixPosition == mx && w.YMatrixPosition == my) found.Add((w.XMapPosition, w.YMapPosition));
+                }
+                catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.WarpTilesOf", ex)) { }   // a header whose events can't be read keeps nothing
+            }
+            return found;
         }
 
         // What an import broke: events newly on blocked or water squares, warps, arrivals, edges.

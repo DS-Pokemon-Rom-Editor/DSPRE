@@ -66,12 +66,13 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (_warp == null) return;
             try
             {
-                MapHeader h = MapHeader.GetMapHeader(_warp.Header);
-                if (h == null) { StatusText = $"Destination header {_warp.Header} not found."; return; }
+                ushort header = _warp.Header;
+                MapHeader h = MapHeader.GetMapHeader(header);
+                if (h == null) { StatusText = $"Destination header {header} not found."; return; }
                 int dest = h.EventFileID;
-                if (dest < 0 || dest >= EventNames.Count) { StatusText = $"Header {_warp.Header} at event file {dest} is out of range."; return; }
+                if (dest < 0 || dest >= EventNames.Count) { StatusText = $"Header {header} at event file {dest} is out of range."; return; }
                 SelectedEventIndex = dest;
-                StatusText = $"Warp leads to header {_warp.Header} at event file {dest}.";
+                StatusText = $"Warp leads to header {header} at event file {dest}.";
             }
             catch (Exception ex) when (AppLogger.Noted("EventEditorViewModel.TestWarp", ex)) { StatusText = "Test warp failed: " + ex.Message; }
         }

@@ -7,7 +7,7 @@ namespace DSPRE.Models
     /// <summary>A texture in a DS texture format.</summary>
     public sealed class DsTexture
     {
-        public enum Kind { SixteenColours = 3, TwoHundredFiftySix = 4, StraightColour = 7 }
+        public enum Kind { FourColours = 2, SixteenColours = 3, TwoHundredFiftySix = 4, StraightColour = 7 }
 
         public string Name = "texture";
 
@@ -49,7 +49,7 @@ namespace DSPRE.Models
             t.ColoursSeen = distinct.Count;
             t.FirstColourIsClear = anyClear;
             if (full.Count > distinct.Count)
-                t.Notes.Add($"{t.Name}: {full.Count} colours reduced to {distinct.Count}.");
+                t.Notes.Add($"{t.Name}: {Plural.Of(full.Count, "colour")} reduced to {distinct.Count}.");
 
             int room = anyClear ? 1 : 0;
             if (distinct.Count + room <= 16) return t.AsPalette(Kind.SixteenColours, colour, clear, distinct);
@@ -63,7 +63,7 @@ namespace DSPRE.Models
                 t.Pixels[i * 2] = (byte)v;
                 t.Pixels[i * 2 + 1] = (byte)(v >> 8);
             }
-            t.Notes.Add($"{t.Name}: {distinct.Count} colours, stored as direct colour.");
+            t.Notes.Add($"{t.Name}: {Plural.Of(distinct.Count, "colour")}, stored as direct colour.");
             return t;
         }
 
@@ -141,9 +141,12 @@ namespace DSPRE.Models
             return this;
         }
 
-        public uint ImageParam(int vramOffset) =>
-            (uint)((vramOffset >> 3) & 0xFFFF)
-            | (1u << 16) | (1u << 17)
+        // Retail files set repeat and flip in the material, so a copy keeps its source's settings.
+        public (ushort high, uint second)? Copied { get; set; }
+
+        public uint ImageParam(int vramOffset) => Copied is (ushort high, uint _)
+            ? (uint)((vramOffset >> 3) & 0xFFFF) | (uint)high << 16
+            : (uint)((vramOffset >> 3) & 0xFFFF)
             | ((uint)SizeCode(Width) << 20)
             | ((uint)SizeCode(Height) << 23)
             | ((uint)Format << 26)

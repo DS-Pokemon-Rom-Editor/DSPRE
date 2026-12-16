@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
+             x:Class="DSPRE.Avalonia.Views.World.SmartDrawingsView"
+             x:DataType="vm:MapTilesViewModel">
+  <UserControl.Styles>
+    <Style Selector="ListBox.strip ListBoxItem">
+      <Setter Property="Padding" Value="1"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+    </Style>
+    <Style Selector="Button.small">
+      <Setter Property="Padding" Value="6,2"/>
+      <Setter Property="MinWidth" Value="26"/>
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="4">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+        <Button Classes="small" controls:Icon.Key="addIcon" Click="AddSmart_Click" IsEnabled="{Binding Ready}" ToolTip.Tip="{Binding AddSmartTip}" ToolTip.ShowOnDisabled="True"/>
+        <Button Classes="small" controls:Icon.Key="deleteIcon" Click="RemoveSmart_Click" IsEnabled="{Binding HasSmartDrawing}" ToolTip.Tip="{Binding RemoveSmartTip}" ToolTip.ShowOnDisabled="True"/>
+      </StackPanel>
+      <TextBlock Text="Smart drawings" VerticalAlignment="Center" FontWeight="SemiBold"/>
+    </DockPanel>
+    <ListBox Classes="strip" ItemsSource="{Binding SmartDrawings}" SelectedIndex="{Binding SmartIndex}"
+             MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:MapTilesViewModel+SmartRow">
+          <Image Source="{Binding Picture}" Width="100" Height="60" RenderOptions.BitmapInterpolationMode="None"/>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ItemsControl ItemsSource="{Binding Slots}" IsVisible="{Binding HasSmartDrawing}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Columns="5" Rows="3" Width="250" HorizontalAlignment="Left"/></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:MapTilesViewModel+SlotRow">
+          <Border Width="48" Height="48" Margin="1" Background="{DynamicResource Editor.PictureBg}" BorderThickness="1"
+                  BorderBrush="{DynamicResource Editor.Separator}" ToolTip.Tip="{Binding Tip}"
+                  Tag="{Binding Slot}" PointerPressed="Slot_PointerPressed">
+            <Image Source="{Binding Picture}" Width="44" Height="44" RenderOptions.BitmapInterpolationMode="None"/>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+  
+</UserControl>

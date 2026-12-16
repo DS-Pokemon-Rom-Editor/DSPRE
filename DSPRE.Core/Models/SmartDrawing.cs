@@ -97,11 +97,10 @@ namespace DSPRE.Models
             return belongs[nx, nz];
         }
 
-        private static Unit UnitAt(bool[,] belongs, int x, int z, bool offEdge) => new Unit(
-            Neighbour(belongs, x, z, 0, -1, offEdge), Neighbour(belongs, x, z, 0, 1, offEdge),
-            Neighbour(belongs, x, z, -1, 0, offEdge), Neighbour(belongs, x, z, 1, 0, offEdge),
-            Neighbour(belongs, x, z, -1, -1, offEdge), Neighbour(belongs, x, z, 1, -1, offEdge),
-            Neighbour(belongs, x, z, -1, 1, offEdge), Neighbour(belongs, x, z, 1, 1, offEdge));
+        private static Unit UnitAt(bool[,] belongs, int x, int z, bool offEdge)
+            => UnitAt((dx, up) => Neighbour(belongs, x, z, dx, up, offEdge));
+
+        private static Unit UnitAt(Func<int, int, bool> at) => new Unit(at(0, -1), at(0, 1), at(-1, 0), at(1, 0), at(-1, -1), at(1, -1), at(-1, 1), at(1, 1));
 
         private int PieceFor(Unit unit, bool insideOut)
         {
@@ -112,6 +111,9 @@ namespace DSPRE.Models
             if (found < 0) found = Middle;
             return _slot[found];
         }
+
+        public int PieceAt(Func<int, int, bool> belongs, int x, int z, bool insideOut = false)
+            => PieceFor(UnitAt((dx, up) => belongs(x + dx, z - up)), insideOut);
 
         private int[,] Resolve(bool[,] neighbours, bool[,] write, bool insideOut, bool offEdge)
         {

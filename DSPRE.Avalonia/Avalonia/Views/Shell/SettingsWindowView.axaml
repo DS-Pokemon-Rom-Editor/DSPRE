@@ -1,6 +1,7 @@
 <Window MinWidth="560" MinHeight="380" xmlns="https://github.com/avaloniaui"
 		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 		xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+		xmlns:gating="clr-namespace:DSPRE.Avalonia.Gating"
 		xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.Shell"
 		x:Class="DSPRE.Avalonia.Views.Shell.SettingsWindowView"
 		x:DataType="vm:SettingsWindowViewModel"
@@ -202,6 +203,43 @@
 			</WrapPanel>
 			<TextBlock Text="Left-drag pans, right-drag rotates, the wheel zooms."
 					   FontSize="12" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" TextWrapping="Wrap"/>
+		  </StackPanel>
+		</ScrollViewer>
+	  </TabItem>
+
+	  <TabItem Header="Map editor">
+		<ScrollViewer>
+		  <StackPanel Margin="4,8" Spacing="10">
+			<TextBlock Text="Keep these permissions when tiles change" FontWeight="SemiBold"/>
+			<CheckBox Content="Doors" IsChecked="{Binding KeepDoorTiles}"/>
+			<CheckBox Content="Warp mats, panels and edges" IsChecked="{Binding KeepWarpTiles}"/>
+			<CheckBox Content="Tiles under a warp event" IsChecked="{Binding KeepWarpEvents}"/>
+			<CheckBox Content="Stairs, escalators and ladders" IsChecked="{Binding KeepFloorChanges}"/>
+			<CheckBox Content="Blocked tiles under buildings" IsChecked="{Binding KeepBuildingWalls}"/>
+			<StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0" gating:Gate.Key="Beta.MapPainting">
+			  <TextBlock Text="Neighbouring headers" FontWeight="SemiBold" VerticalAlignment="Center"/>
+			  <controls:HelpTip Text="In the map editor's This header view."/>
+			</StackPanel>
+			<CheckBox Content="Show neighbouring headers" gating:Gate.Key="Beta.MapPainting" IsChecked="{Binding ShowNeighbourHeaders}" ToolTip.Tip="Faded maps around the header"/>
+			<CheckBox Content="Paint into neighbouring headers" gating:Gate.Key="Beta.MapPainting" IsChecked="{Binding PaintNeighbourHeaders}" IsEnabled="{Binding ShowNeighbourHeaders}"
+					  Margin="20,0,0,0" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding PaintNeighbourTip}"/>
+			<TextBlock Text="Questions" FontWeight="SemiBold" Margin="0,8,0,0"/>
+			<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+			  <TextBlock Text="A map other headers use" ToolTip.Tip="The Single map view still asks" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Column="1" Width="230" ItemsSource="{Binding SharedMapChoices}" SelectedIndex="{Binding SharedMapChoice}"/>
+			  <TextBlock Grid.Row="1" Text="Textures missing from shared map textures" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="1" Grid.Column="1" Width="230" ItemsSource="{Binding CopyTexturesChoices}" SelectedIndex="{Binding SharedPackTexturesChoice}"/>
+			  <TextBlock Grid.Row="2" Text="Textures missing from unshared map textures" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="2" Grid.Column="1" Width="230" ItemsSource="{Binding OwnPackTexturesChoices}" SelectedIndex="{Binding OwnPackTexturesChoice}"/>
+			  <TextBlock Grid.Row="3" Text="Where new textures go" ToolTip.Tip="When only this area uses them" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="3" Grid.Column="1" Width="230" ItemsSource="{Binding OwnPackPlaceChoices}" SelectedIndex="{Binding OwnPackPlaceChoice}"/>
+			  <TextBlock Grid.Row="4" Text="Textures from a tileset" gating:Gate.Key="Beta.MapPainting" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="4" Grid.Column="1" gating:Gate.Key="Beta.MapPainting" Width="230" ItemsSource="{Binding OwnPackTexturesChoices}" SelectedIndex="{Binding TilesetTexturesChoice}"/>
+			  <TextBlock Grid.Row="5" Text="Edited walking-height plates" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="5" Grid.Column="1" Width="230" ItemsSource="{Binding KeptPlatesChoices}" SelectedIndex="{Binding KeptPlatesChoice}"/>
+			  <TextBlock Grid.Row="6" Text="Buildings in a PDSMS map" VerticalAlignment="Center"/>
+			  <ComboBox Grid.Row="6" Grid.Column="1" Width="230" ItemsSource="{Binding PdsmsBuildingsChoices}" SelectedIndex="{Binding PdsmsBuildingsChoice}"/>
+			</Grid>
 		  </StackPanel>
 		</ScrollViewer>
 	  </TabItem>

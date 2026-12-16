@@ -40,6 +40,21 @@ namespace DSPRE
         private readonly ScriptNarc.Staging _staging;
         private bool _saving;
         private readonly HashSet<(DirNames, int)> _savedElsewhere = new();
+
+        // Versions of a member this store held before letting it go; restoring an old snapshot skips them.
+        private readonly Dictionary<(DirNames, int), HashSet<string>> _held = new();
+        private readonly Dictionary<(DirNames, int), HashSet<string>> _stale = new();
+
+        private static string Version(byte[] bytes)
+            => ReferenceEquals(bytes, Removed) ? "-" : Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(bytes));
+
+        private void Hold((DirNames, int) key, byte[] bytes)
+        {
+            string version = Version(bytes);
+            if (!_held.TryGetValue(key, out HashSet<string> held)) _held[key] = held = new HashSet<string>();
+            held.Add(version);
+            if (_stale.TryGetValue(key, out HashSet<string> stale)) stale.Remove(version);
+        }
         private bool _halfSaved;
         private object _lastGroup;
 
@@ -89,7 +104,20 @@ namespace DSPRE
         {
             if (_saving || !_first.ContainsKey(key)) return;
             if (!Same(MemberIn(_state, key), MemberIn(_saved, key))) { _savedElsewhere.Add(key); return; }
+            Forget(key);
+        }
+
+        public void Forget(DirNames dir, int id) => Forget((dir, id));
+
+        private void Forget((DirNames, int) key)
+        {
             _first.TryRemove(key, out _);
+            _savedElsewhere.Remove(key);
+            if (_held.Remove(key, out HashSet<string> held))
+            {
+                if (!_stale.TryGetValue(key, out HashSet<string> stale)) _stale[key] = stale = new HashSet<string>();
+                stale.UnionWith(held);
+            }
             LetGo(s => s.Members.Remove(key));
         }
 
@@ -185,7 +213,7 @@ namespace DSPRE
             return _first.TryGetValue((dir, id), out byte[] first) ? first : null;
         }
 
-        /// <summary>A member as the editor sees it: its pending bytes, else the project's, or null when it is removed or missing.</summary>
+        /// <summary>A member's pending bytes, else the file on disk, or null when removed or missing.</summary>
         public byte[] ReadMember(DirNames dir, int id)
         {
             if (_state.Members.TryGetValue((dir, id), out byte[] now)) return ReferenceEquals(now, Removed) ? null : (byte[])now.Clone();
@@ -233,7 +261,9 @@ namespace DSPRE
                 for (int n = r.ReadInt32(); n > 0; n--)
                 {
                     (DirNames, int) key = ((DirNames)r.ReadInt32(), r.ReadInt32());
-                    members[key] = r.ReadBoolean() ? Removed : r.ReadBytes(r.ReadInt32());
+                    byte[] bytes = r.ReadBoolean() ? Removed : r.ReadBytes(r.ReadInt32());
+                    if (_stale.TryGetValue(key, out HashSet<string> stale) && stale.Contains(Version(bytes))) continue;
+                    members[key] = bytes;
                     if (!_first.ContainsKey(key))
                     {
                         string path = ArchiveMembers.PathOf(key.Item1, key.Item2);
@@ -243,6 +273,7 @@ namespace DSPRE
             });
             _state = new State(members, new(_state.Others));
             Changed?.Invoke();
+            LetStaleGo();
         }
 
         /// <summary>Whether a member has a pending put or removal.</summary>
@@ -272,6 +303,7 @@ namespace DSPRE
                     _first[kv.Key] = File.Exists(path) ? File.ReadAllBytes(path) : null;
                 }
                 next.Members[kv.Key] = kv.Value;
+                Hold(kv.Key, kv.Value);
             }
             _state = next;
             _history.Capture(next, group != null && ReferenceEquals(group, _lastGroup) && _history.CanUndo);
@@ -346,9 +378,7 @@ namespace DSPRE
             foreach ((DirNames, int) key in _savedElsewhere.ToList())
             {
                 if (!Same(MemberIn(_state, key), MemberIn(_saved, key))) continue;
-                _savedElsewhere.Remove(key);
-                _first.TryRemove(key, out _);
-                LetGo(s => s.Members.Remove(key));
+                Forget(key);
             }
             foreach (int bank in _firstOthers.Values.Select(v => v.Target.TextBank).Where(b => b >= 0).Distinct().ToList())
                 TextWrittenElsewhere(bank);

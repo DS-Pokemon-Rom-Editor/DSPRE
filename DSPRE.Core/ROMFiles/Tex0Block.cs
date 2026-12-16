@@ -5,8 +5,8 @@ using System.Text;
 namespace DSPRE.ROMFiles
 {
     /// <summary>
-    /// A TEX0 block, the textures and palettes of a texture file (BTX0) or of a model (BMD0). It reads where everything is
-    /// and leaves the pixels where they are; offsets are absolute in the bytes it was read from.
+    /// A TEX0 block: the textures and palettes of a texture file (BTX0) or a model (BMD0).
+    /// Offsets are absolute in the bytes it was read from; the pixels stay where they are.
     /// </summary>
     public sealed class Tex0Block
     {
@@ -20,10 +20,10 @@ namespace DSPRE.ROMFiles
             public int Format, Width, Height;
             /// <summary>Colour 0 is see-through.</summary>
             public bool Color0;
-            /// <summary>The offset the dictionary stores, in bytes from the start of its data region.</summary>
+            /// <summary>The dictionary's offset, in bytes from the start of its data.</summary>
             public int RelativeOffset;
             public int DataAt, DataSize;
-            /// <summary>For a 4x4-compressed texture, where its palette index words start; -1 otherwise.</summary>
+            /// <summary>Where a 4x4 texture's palette indexes start; -1 otherwise.</summary>
             public int IndexAt = -1, IndexSize;
         }
 
@@ -34,8 +34,12 @@ namespace DSPRE.ROMFiles
             public ushort Flags;
             public int RelativeOffset;
             public int DataAt;
-            /// <summary>Up to the next palette's start, or the end of the palette data for the last.</summary>
+            /// <summary>Up to the next palette's start, or the end of the palette data.</summary>
             public int DataSize;
+            // Retail packs overlap palettes: a texture reads on past the next palette's start.
+            public int Reach;
+
+            public const int MostBytes = 512;
         }
 
         public int BlockAt { get; private set; }
@@ -43,6 +47,12 @@ namespace DSPRE.ROMFiles
         public int TextureDictionaryAt { get; private set; }
         public int TextureDataAt { get; private set; }
         public int TextureDataSize { get; private set; }
+        public const int NoTexture = 0, CompressedFormat = 5;
+
+        private static readonly int[] PaletteBytes = { 0, 64, 8, 32, 512, 0, 16, 0 };
+
+        public static int PaletteBytesFor(int format) => format >= 0 && format < PaletteBytes.Length ? PaletteBytes[format] : 0;
+
         public int CompressedDataAt { get; private set; }
         public int CompressedDataSize { get; private set; }
         public int CompressedIndexAt { get; private set; }
@@ -62,7 +72,7 @@ namespace DSPRE.ROMFiles
             return Read(d, (int)U32(d, 0x10), out error);
         }
 
-        /// <summary>The TEX0 block at <paramref name="at"/>, or null with a reason when it isn't one or doesn't fit.</summary>
+        /// <summary>The TEX0 block at <paramref name="at"/>, or null with a reason.</summary>
         public static Tex0Block Read(byte[] d, int at, out string error)
         {
             error = null;
@@ -131,6 +141,7 @@ namespace DSPRE.ROMFiles
                         if (q.RelativeOffset > p.RelativeOffset && q.RelativeOffset < next) next = q.RelativeOffset;
                     p.DataAt = b.PaletteDataAt + p.RelativeOffset;
                     p.DataSize = Math.Max(0, next - p.RelativeOffset);
+                    p.Reach = Math.Max(0, b.PaletteDataSize - p.RelativeOffset);
                 }
                 return b;
             }
@@ -141,8 +152,8 @@ namespace DSPRE.ROMFiles
             }
         }
 
-        // A dictionary: a dummy byte, the count, its size, a 12-byte tree header, a 4-byte tree node per entry, then the entries
-        // (each entrySize bytes) and a 16-byte name per entry.
+        // A dictionary: dummy byte, count, size, 12-byte tree header, a 4-byte node per entry,
+        // then the entries (entrySize bytes each) and a 16-byte name per entry.
         private static int Count(byte[] d, int at, int entrySize, int blockAt, int blockEnd, string what)
         {
             Within(at, 4, blockAt, blockEnd, what);

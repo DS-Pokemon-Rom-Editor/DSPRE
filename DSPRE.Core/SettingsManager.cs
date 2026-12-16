@@ -12,6 +12,9 @@ using File = System.IO.File;
 namespace DSPRE
 {
 
+    /// <summary>A yes-or-no question the user answers each time or once in Settings.</summary>
+    public enum Answer { Ask = 0, Yes = 1, No = 2 }
+
     public class DspreSettings
     {
         public byte MenuLayout { get; set; } = 2;
@@ -73,6 +76,22 @@ namespace DSPRE
         public bool CamInvertOrbitX { get; set; } = false;
         public bool CamInvertOrbitY { get; set; } = false;
         public bool CamInvertZoom { get; set; } = false;
+
+        public bool KeepDoorTiles { get; set; } = true;
+        public bool KeepWarpTiles { get; set; } = true;
+        public bool KeepWarpEvents { get; set; } = true;
+        public bool KeepFloorChanges { get; set; } = true;
+        public bool KeepBuildingWalls { get; set; } = true;
+        public bool ShowNeighbourHeaders { get; set; } = true;
+        public bool PaintNeighbourHeaders { get; set; } = true;
+
+        public Answer SharedMapChoice { get; set; } = Answer.Ask;
+        public Answer SharedPackTexturesChoice { get; set; } = Answer.Ask;
+        public Answer OwnPackTexturesChoice { get; set; } = Answer.Ask;
+        public Answer OwnPackPlaceChoice { get; set; } = Answer.Ask;
+        public Answer TilesetTexturesChoice { get; set; } = Answer.Ask;
+        public Answer KeptPlatesChoice { get; set; } = Answer.Ask;
+        public Answer PdsmsBuildingsChoice { get; set; } = Answer.Ask;
 
         /// <summary>Show the Welcome &amp; Tutorial window when the Avalonia shell starts.</summary>
         public bool ShowWelcomeOnStartup { get; set; } = true;

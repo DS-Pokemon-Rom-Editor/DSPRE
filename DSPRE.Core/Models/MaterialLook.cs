@@ -18,6 +18,14 @@ namespace DSPRE.Models
         public int SpecularEmission => BitConverter.ToInt32(Record, 8);
         public int PolygonAttr => BitConverter.ToInt32(Record, 12);
         public int ImageParam => BitConverter.ToInt32(Record, 20);
+        public int PictureWidth => BitConverter.ToUInt16(Record, 32);
+        public int PictureHeight => BitConverter.ToUInt16(Record, 34);
+        public bool RepeatsAcross => (ImageParam & (1 << 16)) != 0;
+        public bool RepeatsDown => (ImageParam & (1 << 17)) != 0;
+
+        // A flipped repeat mirrors every other copy, so the pattern repeats at twice the picture size.
+        public int PeriodAcross => PictureWidth * ((ImageParam & (1 << 18)) != 0 ? 2 : 1);
+        public int PeriodDown => PictureHeight * ((ImageParam & (1 << 19)) != 0 ? 2 : 1);
 
         public int Lights => PolygonAttr & 0xf;
 
@@ -45,6 +53,13 @@ namespace DSPRE.Models
             if (fog is bool f) poly = f ? poly | 0x8000 : poly & ~0x8000;
             if (lights is int l) poly = (poly & ~0xf) | (l & 0xf);
             Put32(r, 12, poly);
+            return new MaterialLook(r);
+        }
+
+        public MaterialLook Repeating()
+        {
+            byte[] r = (byte[])Record.Clone();
+            Put32(r, 20, (BitConverter.ToInt32(r, 20) & ~(0xF << 16)) | (1 << 16) | (1 << 17));
             return new MaterialLook(r);
         }
 

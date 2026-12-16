@@ -85,8 +85,6 @@
               <CheckBox Content="Gizmos" IsChecked="False" FontSize="12" gating:Gate.Key="Beta.TileBoundaries"
                         IsCheckedChanged="Gizmos_Toggled"
                         ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
-              <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" FontSize="12"
-                        ToolTip.Tip="Off lays maps out by geometry"/>
               <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
               <ToggleButton Content="Move" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}" FontSize="12" Padding="6,2"
                             ToolTip.Tip="Click a tile to place (M)"/>

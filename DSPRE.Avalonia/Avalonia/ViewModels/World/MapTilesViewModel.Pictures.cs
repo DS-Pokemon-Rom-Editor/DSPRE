@@ -45,11 +45,16 @@ namespace DSPRE.Avalonia.ViewModels.World
                 get
                 {
                     List<string> same = Pictures.Where(p => p.Said == Same).Select(p => p.Name).ToList();
-                    return same.Count == 0 ? null : $"Already in the pack, nothing to add: {string.Join(", ", same.Take(12))}{(same.Count > 12 ? $" and {same.Count - 12} more" : "")}.";
+                    return same.Count == 0 ? null : $"Already in these map textures, nothing to add: {string.Join(", ", same.Take(12))}{(same.Count > 12 ? $" and {same.Count - 12} more" : "")}.";
                 }
             }
             public bool HasAlreadyThere => AlreadyThere != null;
             public string Where { get; set; }
+
+            public int OwnPack { get; set; } = -1;
+            public bool AskOwnPack { get; set; }
+            public bool IntoOwnPack { get; set; }
+            public string OwnPackText => $"Add them to map textures {OwnPack}";
             public string Memory { get; set; }
             public bool TooBig { get; set; }
             public int Adding => Pictures.Count(p => p.Said != Same);
@@ -59,19 +64,20 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private const string Same = "Already there";
 
-        // The field's 3D texture budget, shared by the map, buildings and people (VRAM banks A+B and E).
-        private const int FieldTextureBytes = 256 * 1024, FieldPaletteBytes = 64 * 1024;
-
         // Tiles drawn with the tileset's pictures, not the area's.
         private readonly HashSet<int> _ownTiles = new HashSet<int>();
 
-        public TexturePlan PlanPictures()
+        public TexturePlan PlanPictures() => PlanPictures(PicturesInUse());
+
+        public TexturePlan PlanPicturesInUseAnd(IEnumerable<string> alsoNeeded) => PlanPictures(PicturesInUse().Concat(alsoNeeded ?? Enumerable.Empty<string>()));
+
+        public TexturePlan PlanPictures(IEnumerable<string> needed)
         {
             if (_set == null || _set.PictureFiles.Count == 0) { Warning = "This tileset has no texture files."; return null; }
-            HashSet<string> used = new HashSet<string>(PicturesInUse(), StringComparer.OrdinalIgnoreCase);
+            HashSet<string> used = new HashSet<string>(needed, StringComparer.OrdinalIgnoreCase);
             List<KeyValuePair<string, string>> wanted = _set.PictureFiles.Where(kv => used.Contains(kv.Key)).ToList();
             if (wanted.Count == 0) { Warning = "No painted tile uses the tileset's textures."; return null; }
-            if (wanted.Count > NsbtxWriter.MostPictures) { Warning = $"{wanted.Count} textures are needed, but a texture pack holds at most {NsbtxWriter.MostPictures}."; return null; }
+            if (wanted.Count > NsbtxWriter.MostPictures) { Warning = $"{wanted.Count} textures are needed, but map textures hold at most {NsbtxWriter.MostPictures}."; return null; }
 
             TexturePlan plan = new TexturePlan();
             Dictionary<string, (byte[] rgba, int w, int h)> ours = ReadWantedPictures(wanted, plan);
@@ -79,13 +85,14 @@ namespace DSPRE.Avalonia.ViewModels.World
 
             // Every area whose headers show this map; areas sharing a pack share the new one.
             List<byte> areas = AreasOfMap?.Invoke() ?? new List<byte>();
+            if (AreasOfMap != null && areas.Count == 0) { Warning = "This map has no header, so no area takes its textures."; return null; }
             if (!areas.Contains(_areaId)) areas.Insert(0, _areaId);
-            foreach (IGrouping<int, byte> g in areas.GroupBy(a => (int)new AreaData(a).MapTileset)) plan.Packs.Add((g.Key, g.ToList()));
+            foreach (IGrouping<int, byte> g in areas.GroupBy(a => Textures.PackOf(a))) plan.Packs.Add((g.Key, g.ToList()));
 
             Dictionary<int, (NsbtxWriter.Contents contents, Dictionary<string, (byte[] rgba, int w, int h)> pictures)> incoming = new Dictionary<int, (NsbtxWriter.Contents contents, Dictionary<string, (byte[] rgba, int w, int h)> pictures)>();
             foreach ((int pack, List<byte> _) in plan.Packs)
             {
-                byte[] bytes = ArchiveMembers.ReadOrNull(DirNames.MapTextures, pack);
+                byte[] bytes = PackBytes(pack);
                 incoming[pack] = (bytes == null ? null : NsbtxWriter.Read(bytes),
                                 bytes == null ? new Dictionary<string, (byte[] rgba, int w, int h)>() : PicturesInPack(bytes, PalettesOf));
             }
@@ -93,9 +100,17 @@ namespace DSPRE.Avalonia.ViewModels.World
             CompareWithPacks(plan, incoming, ours);
             MeasureMemory(plan, incoming);
             if (plan.Adding == 0) { Warning = null; Note = "Every texture these tiles use is already there."; return null; }
-            plan.Where = plan.Packs.Count == 1
-                ? $"Area {string.Join(", ", plan.Packs[0].areas)} gets a new pack: its own textures plus these."
-                : $"This map shows under areas {string.Join(", ", plan.Packs.SelectMany(p => p.areas))}; each gets a new pack with its textures plus these.";
+            if (plan.Packs.Count == 1 && plan.Packs[0].areas.Count == 1 && PackBytes(plan.Packs[0].pack) != null
+                && Textures.UsedOnlyBy(plan.Packs[0].pack, plan.Packs[0].areas[0]))
+            {
+                Answer place = SettingsManager.Settings.OwnPackPlaceChoice;
+                (plan.OwnPack, plan.AskOwnPack, plan.IntoOwnPack) = (plan.Packs[0].pack, place == Answer.Ask, place != Answer.No);
+            }
+            plan.Where = plan.OwnPack >= 0 && !plan.AskOwnPack && plan.IntoOwnPack
+                ? $"Map textures {plan.OwnPack} gets these, and only area {plan.Packs[0].areas[0]} uses it."
+                : plan.Packs.Count == 1
+                ? $"Area {string.Join(", ", plan.Packs[0].areas)} gets new map textures with these added."
+                : $"This map shows under areas {string.Join(", ", plan.Packs.SelectMany(p => p.areas))}. Each gets new map textures with these added.";
             return plan;
         }
 
@@ -143,7 +158,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         // Video memory the field needs afterwards, worst of the map's areas: map pack plus buildings.
-        private static void MeasureMemory(TexturePlan plan,
+        private void MeasureMemory(TexturePlan plan,
             Dictionary<int, (NsbtxWriter.Contents contents, Dictionary<string, (byte[] rgba, int w, int h)> pictures)> incoming)
         {
             int worstTex = 0, worstPal = 0;
@@ -159,7 +174,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 int buildings = 0, buildingPalettes = 0;
                 try
                 {
-                    byte[] bld = ArchiveMembers.ReadOrNull(DirNames.BuildingTextures, new AreaData(packAreas[0]).BuildingsTileset);
+                    byte[] bld = BuildingModelTextureSets.UploadedFor(Textures.Area(packAreas[0]));
                     NsbtxWriter.Contents b = bld != null ? NsbtxWriter.Read(bld) : null;
                     buildings = b?.TextureBytes ?? 0; buildingPalettes = b?.PaletteBytes ?? 0;
                 }
@@ -167,9 +182,9 @@ namespace DSPRE.Avalonia.ViewModels.World
                 worstTex = Math.Max(worstTex, tex + buildings);
                 worstPal = Math.Max(worstPal, pal + buildingPalettes);
             }
-            plan.TooBig = worstTex > FieldTextureBytes || worstPal > FieldPaletteBytes;
-            plan.Memory = $"Map and building textures would take {worstTex / 1024} of the field's {FieldTextureBytes / 1024} KB, "
-                        + $"palettes {Math.Max(1, worstPal / 1024)} of {FieldPaletteBytes / 1024} KB. People and objects on screen use the rest.";
+            plan.TooBig = worstTex > MapFile.FieldTextureBytes || worstPal > MapFile.FieldPaletteBytes;
+            plan.Memory = $"Map and building textures would take {worstTex / 1024} of the field's {MapFile.FieldTextureBytes / 1024} KB, "
+                        + $"palettes {Math.Max(1, worstPal / 1024)} of {MapFile.FieldPaletteBytes / 1024} KB. People and objects on screen use the rest.";
         }
 
         // Two pictures match when nearly every texel has the same 15-bit colour and transparency.
@@ -198,7 +213,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public string PutPicturesIntoTheRom(TexturePlan plan)
         {
             if (plan == null || _set == null) return "Nothing to add.";
-            Dictionary<int, byte[]> packBytes = plan.Packs.ToDictionary(p => p.pack, p => ArchiveMembers.ReadOrNull(DirNames.MapTextures, p.pack));
+            Dictionary<int, byte[]> packBytes = plan.Packs.ToDictionary(p => p.pack, p => PackBytes(p.pack));
             Dictionary<int, NsbtxWriter.Contents> contents = packBytes.ToDictionary(kv => kv.Key, kv => kv.Value == null ? null : NsbtxWriter.Read(kv.Value));
             HashSet<string> taken = new HashSet<string>(contents.Values.Where(c => c != null).SelectMany(c => c.Textures.Concat(c.Palettes.Keys)), StringComparer.OrdinalIgnoreCase);
             taken.UnionWith(_set.Tiles.SelectMany(t => t.Faces).SelectMany(f => new[] { f.Picture, f.Palette }).Where(n => !string.IsNullOrEmpty(n)));
@@ -231,7 +246,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             }
 
             Dirty = true;
-            string said = $"Added {adding.Count} textures: {string.Join("; ", wrote)}."
+            string said = $"Added {Plural.Of(adding.Count, "texture")}: {string.Join(", ", wrote)}."
                         + (renamed.Count > 0 ? $" Renamed {string.Join(", ", renamed)}." : "")
                         + (replace.Count > 0 ? $" Replaced the area's {string.Join(", ", replace)}." : "");
             if (plan.Unreadable.Count > 0) said += $" Unreadable: {string.Join(", ", plan.Unreadable.Take(5))}.";
@@ -299,22 +314,25 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private string WritePacks(TexturePlan plan, Dictionary<int, byte[]> packBytes, List<DsTexture> adding, HashSet<string> replace, List<string> wrote)
         {
+            List<(int pack, byte[] bytes, List<byte> areas)> built = new List<(int pack, byte[] bytes, List<byte> areas)>();
             foreach ((int pack, List<byte> packAreas) in plan.Packs)
             {
                 byte[] bytes = packBytes[pack];
-                NsbtxWriter.Result made = bytes != null ? NsbtxWriter.Extend(bytes, adding, replace) : null;
-                if (made == null || made.Whynot != null) made = NsbtxWriter.Build(adding);
+                NsbtxWriter.Result made = bytes != null ? NsbtxWriter.Extend(bytes, adding, replace) : NsbtxWriter.Build(adding);
                 if (made.Whynot != null) return made.Whynot;
-                int newPack = NarcAPI.Narc.MemberCount(GameDirs[DirNames.MapTextures].unpackedDir);
-                ArchiveMembers.Write(ArchiveMembers.PathOf(DirNames.MapTextures, newPack), made.Bytes);
-                foreach (byte a in packAreas)
+                built.Add((pack, made.Bytes, packAreas));
+            }
+            foreach ((int pack, byte[] bytes, List<byte> packAreas) in built)
+            {
+                if (pack == plan.OwnPack && plan.IntoOwnPack)
                 {
-                    AreaData area = new AreaData(a);
-                    area.MapTileset = (ushort)newPack;
-                    area.SaveToFileDefaultDir(a, showSuccessMessage: false);
-                    AppEvents.RaiseAreaDataSaved(this, a);
+                    Textures.PutPack(pack, bytes);
+                    wrote.Add($"map textures {pack} for area {packAreas[0]}");
+                    continue;
                 }
-                wrote.Add($"pack {newPack} for area{(packAreas.Count > 1 ? "s" : "")} {string.Join(", ", packAreas)}");
+                int newPack = Textures.AddPack(bytes);
+                foreach (byte a in packAreas) Textures.PointArea(a, newPack);
+                wrote.Add($"map textures {newPack} for area{(packAreas.Count > 1 ? "s" : "")} {string.Join(", ", packAreas)}");
             }
             return null;
         }
@@ -390,8 +408,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             HashSet<string> palettes = new HashSet<string>(StringComparer.Ordinal);
             try
             {
-                AreaData area = new AreaData(_areaId);
-                byte[] pack = ArchiveMembers.ReadOrNull(DirNames.MapTextures, area.MapTileset);
+                byte[] pack = PackBytes(Textures.PackOf(_areaId));
                 if (pack == null) return (pictures, palettes);
 
                 NSBTXLoader.LoadNsbtx(new MemoryStream(pack), out List<NSBMDTexture> textures, out List<NSBMDPalette> colours);
@@ -409,17 +426,14 @@ namespace DSPRE.Avalonia.ViewModels.World
             Dictionary<string, (byte[], int, int)> known = new Dictionary<string, (byte[], int, int)>(StringComparer.Ordinal);
             try
             {
-                AreaData area = new AreaData(_areaId);
-                byte[] pack = ArchiveMembers.ReadOrNull(DirNames.MapTextures, area.MapTileset);
+                byte[] pack = PackBytes(Textures.PackOf(_areaId));
                 if (pack == null) return known;
 
                 NSBMD container = new global::LibNDSFormats.NSBMD.NSBMD();
                 container.Materials = NSBTXLoader.LoadNsbtx(new MemoryStream(pack),
                                                             out container.Textures, out container.Palettes);
                 if (container.Materials == null) return known;
-                _areaTextures = container.Textures ?? new List<global::LibNDSFormats.NSBMD.NSBMDTexture>();
-                _areaPalettes = container.Palettes ?? new List<global::LibNDSFormats.NSBMD.NSBMDPalette>();
-                _paired.Clear();
+                _areaPack = new PackPictures(pack, lendable: false);
 
                 // The map's own materials say which palette each texture is drawn with.
                 Dictionary<string, string> drawnWith = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -455,43 +469,26 @@ namespace DSPRE.Avalonia.ViewModels.World
             return known;
         }
 
-        private bool Picture(string name, string colours, out byte[] rgba, out int width, out int height)
+        internal bool Picture(string name, string colours, out byte[] rgba, out int width, out int height)
         {
-            if (name != null && !string.IsNullOrEmpty(colours))
-            {
-                string key = name + "|" + colours;
-                if (!_paired.TryGetValue(key, out (byte[] rgba, int w, int h) pair))
-                    _paired[key] = pair = Decode(name, colours);
-                if (pair.rgba != null) { rgba = pair.rgba; width = pair.w; height = pair.h; return true; }
-            }
+            if (name != null && !string.IsNullOrEmpty(colours) && _areaPack.Get(name, colours, out rgba, out width, out height)) return true;
             if (name != null && _pictures.TryGetValue(name, out (byte[] rgba, int w, int h) found))
             { rgba = found.rgba; width = found.w; height = found.h; return true; }
-            rgba = null; width = height = 0; return false;
+            if (!LendsPictures) { rgba = null; width = height = 0; return false; }
+            _lender ??= new PackPictures(null);
+            return _lender.Get(name, colours ?? "", out rgba, out width, out height);
         }
 
-        private readonly Dictionary<string, (byte[] rgba, int w, int h)> _paired = new Dictionary<string, (byte[] rgba, int w, int h)>();
-        private List<global::LibNDSFormats.NSBMD.NSBMDTexture> _areaTextures = new List<global::LibNDSFormats.NSBMD.NSBMDTexture>();
-        private List<global::LibNDSFormats.NSBMD.NSBMDPalette> _areaPalettes = new List<global::LibNDSFormats.NSBMD.NSBMDPalette>();
+        private PackPictures _areaPack = new PackPictures(null, lendable: false);
+        private PackPictures _lender;
 
-        private (byte[] rgba, int w, int h) Decode(string picture, string colours)
-        {
-            try
-            {
-                NSBMDTexture tex = _areaTextures.FirstOrDefault(t => t.Texname == picture);
-                NSBMDPalette pal = _areaPalettes.FirstOrDefault(p => p.Palname == colours);
-                if (tex == null || pal == null) return (null, 0, 0);
-                NSBMDMaterial stand_in = new global::LibNDSFormats.NSBMD.NSBMDMaterial
-                {
-                    Texdata = tex.Texdata, Spdata = tex.Spdata, Texname = tex.Texname,
-                    Texoffset = tex.Texoffset, Texsize = tex.Texsize,
-                    Width = tex.Width, Height = tex.Height, Format = tex.Format, Color0 = tex.Color0,
-                    Paldata = pal.Paldata, Palname = pal.Palname, Paloffset = pal.Paloffset, Palsize = pal.Palsize,
-                };
-                NsbmdTextureData data = NsbmdTextureDecoder.Decode(stand_in);
-                return data?.Rgba == null ? (null, 0, 0) : (data.Rgba, data.Width, data.Height);
-            }
-            catch (Exception ex) { AppLogger.Error("MapTiles.Decode: " + ex.Message); return (null, 0, 0); }
-        }
+        public ITextureStore Textures { get; set; } = DiskTextureStore.Instance;
+
+        private byte[] PackBytes(int pack) => Textures.Pack(pack);
+
+        public bool AppendsHere { get; init; } = true;
+
+        public bool LendsPictures { get; init; } = true;
 
         private AvBitmap BigThumbnail(int tile)
         {

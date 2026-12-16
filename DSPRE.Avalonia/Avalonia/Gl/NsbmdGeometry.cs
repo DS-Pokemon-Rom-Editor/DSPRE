@@ -76,19 +76,26 @@ namespace DSPRE.Avalonia.Gl
         // can be matched to the parts it should move.
         public Dictionary<int, string> MaterialNameByKey = new Dictionary<int, string>();
 
-        /// <summary>Which material keys came from which building, so its animation moves only its parts.</summary>
+        /// <summary>Which material keys came from which building, so its animation moves only its nodes.</summary>
         public sealed class BuildingMaterials
         {
-            public int ModelId; public int FirstKey, Count;
+            public int ModelId; public int FirstKey, Count, CellX, CellY;
             /// <summary>Where it stands, in tiles across the whole matrix.</summary>
             public int TileX, TileZ;
-            // Kept so a joint animation can rebuild this building with its parts moved.
+            // Kept so a joint animation can rebuild this building with its nodes moved.
             public NSBMDModel Model;
             public float[] Transform;
             public float OffsetX, OffsetY, OffsetZ;
             public DSPRE.ROMFiles.Building Source;
         }
         public List<BuildingMaterials> Buildings = new List<BuildingMaterials>();
+
+        /// <summary>Corners of each drawn polygon in model space (a quad counts once)</summary>
+        public List<float[]> Polygons = new List<float[]>();
+        public List<int> PolygonMaterialKeys = new List<int>();
+
+        public Dictionary<(int cellX, int cellY), int> MapKeys = new Dictionary<(int cellX, int cellY), int>();
+        public Dictionary<(int cellX, int cellY), int> MapKeyCounts = new Dictionary<(int cellX, int cellY), int>();
 
         /// <summary>Extra textures a material can be switched to by a texture-swapping animation, by
         /// the name the animation uses. Only filled for materials some animation actually swaps.</summary>
@@ -288,7 +295,7 @@ namespace DSPRE.Avalonia.Gl
             return result;
         }
 
-        /// <summary>Builds one model. A joint animation can replace its parts' matrices for a frame, so doors swing and windmills
+        /// <summary>Builds one model. A joint animation can replace its nodes' matrices for a frame, so doors swing and windmills
         /// turn.</summary>
         /// <param name="showMissingTextures">Draws a magenta check for a texture missing from the tileset.</param>
         public static NsbmdRenderModel BuildModel(NSBMDModel model,
@@ -308,13 +315,13 @@ namespace DSPRE.Avalonia.Gl
         /// </summary>
         public static NsbmdRenderModel BuildScene(NSBMDModel map, IReadOnlyList<PlacedBuilding> buildings,
             Dictionary<int, (Dictionary<string, NsbmdTextureData> Frames, List<(string Swap, int Frames)> Sequence)> mapAnimations = null,
-            DSPRE.ROMFiles.TextureSrtAnimation groundScroll = null)
+            DSPRE.ROMFiles.TextureSrtAnimation groundScroll = null, bool polygons = false)
         {
             // Built as a 1 by 1 matrix cell, so the permission overlay gets the same 32-tile grid and heights.
             NsbmdRenderModel scene = BuildMatrixScene(new[]
             {
                 new MatrixCellGeometry { Map = map, Buildings = buildings, MapAnimations = mapAnimations, GroundScroll = groundScroll, CellX = 0, CellY = 0 }
-            }, MatrixStitchMode.Grid);
+            }, polygons);
             scene.IsMatrix = false;   // single-map view, nothing reads this, but keep it honest
             return scene;
         }
@@ -353,19 +360,36 @@ namespace DSPRE.Avalonia.Gl
             public BdhcFile Bdhc;
             public float AltitudeY;
             public float ShiftX, ShiftZ;
+            public int PolyFrom, PolyTo;
         }
 
-        /// <summary>How matrix cells are laid out in the stitched scene.</summary>
-        public enum MatrixStitchMode
-        {
-            Continuous,
-            Grid,
-        }
-
-        public static NsbmdRenderModel BuildMatrixScene(IReadOnlyList<MatrixCellGeometry> cells,
-            MatrixStitchMode mode = MatrixStitchMode.Continuous)
+        /// <param name="polygons">Keeps corners for the wireframe and polygon count.</param>
+        public static NsbmdRenderModel BuildMatrixScene(IReadOnlyList<MatrixCellGeometry> cells, bool polygons = false)
         {
             NsbmdRenderModel result = new NsbmdRenderModel { IsMatrix = true };
+            List<CellBuild> stored = GatherCells(cells, result, polygons, out (int minCx, int minCy, int maxCx, int maxCy) span);
+            Dictionary<int, List<float>> byMat = PlaceCells(stored, result, span.minCx, span.minCy, span.maxCx, span.maxCy);
+
+            if (ComputeRawBounds(byMat, out float wmnx, out float wmxx, out float wmny, out float wmxy, out float wmnz, out float wmxz))
+            {
+                result.MapMinX = wmnx; result.MapMaxX = wmxx; result.MapMinY = wmny;
+                result.MapMaxY = wmxy; result.MapMinZ = wmnz; result.MapMaxZ = wmxz;
+                result.HasMapBounds = true;
+            }
+            result.CellBaseX = 0f; result.CellBaseZ = 0f;
+            result.CellStrideX = MapStride; result.CellStrideZ = MapStride;
+
+            BuildHeightGrid(result, stored, span.minCx, span.minCy, span.maxCx, span.maxCy);
+
+            Finalize(result, byMat);
+            NormalizePositions(result);
+            BuildGizmos(result, stored);
+            return result;
+        }
+
+        private static List<CellBuild> GatherCells(IReadOnlyList<MatrixCellGeometry> cells, NsbmdRenderModel result, bool polygons,
+                                                   out (int minCx, int minCy, int maxCx, int maxCy) span)
+        {
             int offset = 0;
             Dictionary<int, Dictionary<string, NsbmdTextureData>> cellSwaps = new Dictionary<int, Dictionary<string, NsbmdTextureData>>();
 
@@ -376,6 +400,7 @@ namespace DSPRE.Avalonia.Gl
             {
                 Dictionary<int, List<float>> mapMats = new Dictionary<int, List<float>>();
                 float cMinX = 0, cMinZ = 0, cFpX = 0, cFpZ = 0; bool cHas = false;
+                int polyFrom = result.Polygons.Count;
                 if (cell.Map != null)
                 {
                     if (cell.MapAnimations != null)
@@ -390,7 +415,9 @@ namespace DSPRE.Avalonia.Gl
                             int index = cell.GroundScroll.IndexOf(cell.Map.Materials[k].MaterialName);
                             if (index >= 0 && !cell.GroundScroll.IsStatic(index)) result.GroundScrolls.Add((offset + k, cell.GroundScroll, index));
                         }
-                    Accumulate(cell.Map, MapVertexScale(cell.Map), offset, result, mapMats);
+                    result.MapKeys[(cell.CellX, cell.CellY)] = offset;
+                    result.MapKeyCounts[(cell.CellX, cell.CellY)] = Math.Max(1, cell.Map.Materials.Count);
+                    Accumulate(cell.Map, MapVertexScale(cell.Map), offset, result, mapMats, countPolygons: polygons);
                     offset += Math.Max(1, cell.Map.Materials.Count);
                     if (ComputeRawBounds(mapMats, out float mnx, out float mxx, out float _, out float _, out float mnz, out float mxz))
                     {
@@ -405,10 +432,10 @@ namespace DSPRE.Avalonia.Gl
                     foreach (PlacedBuilding b in cell.Buildings)
                     {
                         if (b.Model == null) continue;
-                        Accumulate(b.Model, b.Transform, offset, result, bldMats);
+                        Accumulate(b.Model, b.Transform, offset, result, bldMats, countPolygons: polygons);
                         result.Buildings.Add(new NsbmdRenderModel.BuildingMaterials
                         {
-                            ModelId = b.ModelId, FirstKey = offset, Count = b.Model.Materials.Count,
+                            ModelId = b.ModelId, FirstKey = offset, Count = b.Model.Materials.Count, CellX = cell.CellX, CellY = cell.CellY,
                             Model = b.Model, Transform = b.Transform,
                             TileX = b.TileX, TileZ = b.TileZ, Source = b.Source,
                         });
@@ -417,10 +444,18 @@ namespace DSPRE.Avalonia.Gl
                                 result.SwappableTextures[offset + k] = swaps;
                         offset += Math.Max(1, b.Model.Materials.Count);
                     }
-                stored.Add(new CellBuild { CellX = cell.CellX, CellY = cell.CellY, MapMats = mapMats, BldMats = bldMats, MinX = cMinX, MinZ = cMinZ, FpX = cFpX, FpZ = cFpZ, HasBounds = cHas, Bdhc = cell.Bdhc, AltitudeY = cell.AltitudeY, ShiftX = cell.ShiftX, ShiftZ = cell.ShiftZ });
+                stored.Add(new CellBuild { CellX = cell.CellX, CellY = cell.CellY, MapMats = mapMats, BldMats = bldMats, MinX = cMinX, MinZ = cMinZ, FpX = cFpX, FpZ = cFpZ, HasBounds = cHas, Bdhc = cell.Bdhc, AltitudeY = cell.AltitudeY, ShiftX = cell.ShiftX, ShiftZ = cell.ShiftZ,
+                    PolyFrom = polyFrom, PolyTo = result.Polygons.Count });
                 minCx = Math.Min(minCx, cell.CellX); maxCx = Math.Max(maxCx, cell.CellX);
                 minCy = Math.Min(minCy, cell.CellY); maxCy = Math.Max(maxCy, cell.CellY);
             }
+            span = (minCx, minCy, maxCx, maxCy);
+            return stored;
+        }
+
+        private static Dictionary<int, List<float>> PlaceCells(List<CellBuild> stored, NsbmdRenderModel result,
+                                                               int minCx, int minCy, int maxCx, int maxCy)
+        {
             Dictionary<int, float> colX = new Dictionary<int, float>();
             for (int cx = minCx; cx <= maxCx; cx++) colX[cx] = (cx - minCx) * MapStride;
             Dictionary<int, float> rowZ = new Dictionary<int, float>();
@@ -438,6 +473,12 @@ namespace DSPRE.Avalonia.Gl
                 cb.OffX = ox + MapStride / 2f; cb.OffY = cb.AltitudeY; cb.OffZ = oz + MapStride / 2f;
                 MergeOffset(cb.MapMats, byMat, cb.OffX, cb.OffY, cb.OffZ);
                 MergeOffset(cb.BldMats, byMat, cb.OffX, cb.OffY, cb.OffZ);
+                for (int k = cb.PolyFrom; k < cb.PolyTo; k++)
+                    for (int i = 0; i + 2 < result.Polygons[k].Length; i += 3)
+                    {
+                        float[] corner = result.Polygons[k];
+                        (corner[i], corner[i + 1], corner[i + 2]) = (corner[i] + cb.OffX, corner[i + 1] + cb.OffY, corner[i + 2] + cb.OffZ);
+                    }
                 foreach (NsbmdRenderModel.BuildingMaterials bm in result.Buildings)
                     if (cb.BldMats.ContainsKey(bm.FirstKey))
                     { bm.OffsetX = cb.OffX; bm.OffsetY = cb.OffY; bm.OffsetZ = cb.OffZ; }
@@ -459,22 +500,7 @@ namespace DSPRE.Avalonia.Gl
             result.CellBdhc = cellBdhc;
             result.CellAltitudeY = cellAltitude;
             result.MapSurface = mapSurf.ToArray();
-
-            if (ComputeRawBounds(byMat, out float wmnx, out float wmxx, out float wmny, out float wmxy, out float wmnz, out float wmxz))
-            {
-                result.MapMinX = wmnx; result.MapMaxX = wmxx; result.MapMinY = wmny;
-                result.MapMaxY = wmxy; result.MapMinZ = wmnz; result.MapMaxZ = wmxz;
-                result.HasMapBounds = true;
-            }
-            result.CellBaseX = 0f; result.CellBaseZ = 0f;
-            result.CellStrideX = MapStride; result.CellStrideZ = MapStride;
-
-            BuildHeightGrid(result, stored, minCx, minCy, maxCx, maxCy);
-
-            Finalize(result, byMat);
-            NormalizePositions(result);
-            BuildGizmos(result, stored);
-            return result;
+            return byMat;
         }
 
         /// <summary>Per-tile modal Y of the map geometry, snapped to one tile.</summary>
@@ -666,7 +692,7 @@ namespace DSPRE.Avalonia.Gl
         }
 
         /// <summary>
-        /// Rebuilds one building's triangles with its parts moved to where a joint animation puts them on
+        /// Rebuilds one building's triangles with its nodes moved to where a joint animation puts them on
         /// this frame, in the same space the rest of the scene already sits in.
         /// </summary>
         public static Dictionary<int, float[]> RebuildBuilding(NsbmdRenderModel scene,
@@ -741,7 +767,8 @@ namespace DSPRE.Avalonia.Gl
         private static void Accumulate(NSBMDModel model, float[] sceneTransform, int matOffset,
             NsbmdRenderModel target, Dictionary<int, List<float>> byMat,
             Func<int, NSBMDObject, float[]> jointMatrix = null,
-            Dictionary<(int Material, int Node), List<float>> byNodeAndMat = null, bool showMissingTextures = false, DsLighting lighting = null)
+            Dictionary<(int Material, int Node), List<float>> byNodeAndMat = null, bool showMissingTextures = false, DsLighting lighting = null,
+            bool countPolygons = false)
         {
             if (model == null || model.Polygons.Count == 0) return;
 
@@ -810,7 +837,10 @@ namespace DSPRE.Avalonia.Gl
                     list = new List<float>();
                     byMat[key] = list;
                 }
-                bool coloured = InterpretPolyData(poly.PolyData, poly.StackID, stack, model.ModelScale, mat, sceneTransform, list, r, g, b, lighting);
+                int polygonsBefore = target.Polygons.Count;
+                bool coloured = InterpretPolyData(poly.PolyData, poly.StackID, stack, model.ModelScale, mat, sceneTransform, list, r, g, b, lighting,
+                                                  countPolygons ? target.Polygons : null);
+                target.PolygonMaterialKeys.AddRange(Enumerable.Repeat(key, target.Polygons.Count - polygonsBefore));
 
                 if (mat != null)
                 {
@@ -922,7 +952,8 @@ namespace DSPRE.Avalonia.Gl
 
         /// <returns>Whether the list set its own vertex colour.</returns>
         private static bool InterpretPolyData(byte[] poly, int polyStackId, MTX44[] stack, float modelScale,
-            NSBMDMaterial mat, float[] sceneTransform, List<float> outVerts, float cr, float cg, float cb, DsLighting lighting = null)
+            NSBMDMaterial mat, float[] sceneTransform, List<float> outVerts, float cr, float cg, float cb, DsLighting lighting = null,
+            List<float[]> polygons = null)
         {
             if (poly == null || poly.Length == 0) return false;
             bool coloured = false;
@@ -1050,7 +1081,7 @@ namespace DSPRE.Avalonia.Gl
                                 Emit(cur, stackId, v, u, w, vr, vg, vb, sceneTransform, prim); break;
                             }
                         case 0x40: primType = S32(poly, ref idx); prim.Clear(); break;
-                        case 0x41: Tessellate(prim, primType, outVerts); prim.Clear(); break;
+                        case 0x41: Tessellate(prim, primType, outVerts, polygons); prim.Clear(); break;
 
                         case 0x10: case 0x12: case 0x13: idx += 4; break;
                         case 0x29: case 0x2a: case 0x2b: idx += 4; break;
@@ -1131,10 +1162,18 @@ namespace DSPRE.Avalonia.Gl
             }
         }
 
-        private static void Tessellate(List<float[]> p, int type, List<float> outv)
+        private static void Tessellate(List<float[]> p, int type, List<float> outv, List<float[]> polygons)
         {
             void Vtx(float[] a) { for (int i = 0; i < 8; i++) outv.Add(a[i]); }
             void Tri(float[] a, float[] bb, float[] c) { Vtx(a); Vtx(bb); Vtx(c); }
+            int corners = type == 1 || type == 3 ? 4 : 3, step = type == 0 ? 3 : type == 1 ? 4 : type == 2 ? 1 : 2;
+            for (int i = 0; polygons != null && i + corners - 1 < p.Count; i += step)
+            {
+                float[] corner = new float[corners * 3];
+                for (int c = 0; c < corners; c++)
+                    Array.Copy(p[type == 2 && i % 2 == 1 ? (c == 0 ? i + 1 : c == 1 ? i : i + 2) : i + c], 0, corner, c * 3, 3);
+                polygons.Add(corner);
+            }
 
             switch (type)
             {

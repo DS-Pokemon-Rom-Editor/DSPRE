@@ -27,7 +27,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             string name = _lookPicture;
             try
             {
-                byte[] pack = ArchiveMembers.Read(DirNames.MapTextures, new AreaData(_areaId).MapTileset);
+                byte[] pack = PackBytes(Textures.PackOf(_areaId));
                 NSBTXLoader.LoadNsbtx(new MemoryStream(pack), out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes);
                 NSBMDTexture target = textures?.FirstOrDefault(t => t.Texname == name);
                 if (target == null) return Fail($"{name} isn't in this area's textures. Add textures to ROM first.");
@@ -66,7 +66,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
                 int inPack = textures.Count(t => list.For(t.Texname) != null);
                 Warning = inPack > 16 ? $"{inPack} of this area's textures are animated; the game animates the first 16." : null;
-                Note = $"{name}: {frames.Count} frames";
+                Note = $"{name}: {Plural.Of(frames.Count, "frame")}";
             }
             catch (Exception ex) when (AppLogger.Noted("MapTilesViewModel.AnimateChosen", ex)) { return Fail(ex.Message); }
 
@@ -182,6 +182,19 @@ namespace DSPRE.Avalonia.ViewModels.World
             Brush = now;
         }
 
+        /// <summary>Adds another map's tiles; textures copy in when first placed.</summary>
+        public void AddTilesFromMap(MapFile map, string label)
+        {
+            if (_set == null || map?.MapModelData == null) return;
+            if (TilesOf(map, label, new List<MapMesh.Face>()) is not (_, MapTileset other, _, _, _)) return;
+            int first = _set.Append(other);
+            SetChanged(redraw: false);
+            FillSmart();
+            Brush = first;
+            Note = $"Added {Plural.Of(other.Tiles.Count, "tile")} from {label}.";
+            Warning = null;
+        }
+
         public void AddTilesFrom(string path)
         {
             if (_set == null) return;
@@ -201,7 +214,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             SetChanged(redraw: false);
             FillSmart();
             Brush = first;
-            Note = $"Appended {other.Tiles.Count} tiles.";
+            Note = $"Appended {Plural.Of(other.Tiles.Count, "tile")}.";
             Warning = MissingPictures(_set);
             Raise(nameof(HasOwnPictures));
             Raise(nameof(SetHasMovement));

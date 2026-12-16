@@ -31,6 +31,9 @@ namespace DSPRE
             }
         }
 
+        /// <summary>Made for this load, so Value won't wait.</summary>
+        public bool Ready => System.Threading.Volatile.Read(ref _madeFor) == ProjectSession.LoadId;
+
         public void Forget()
         {
             lock (_gate) _madeFor = null;

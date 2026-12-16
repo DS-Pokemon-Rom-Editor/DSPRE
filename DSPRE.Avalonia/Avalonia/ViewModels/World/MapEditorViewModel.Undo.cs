@@ -27,6 +27,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             public MapFile Map;
             public byte[] Permissions, Buildings, Model, Terrain, Sound;
+            public BdhcBuild.Piece[] Plates;
             public NSBMD Parsed;
             public bool CellDirty;
         }
@@ -34,36 +35,40 @@ namespace DSPRE.Avalonia.ViewModels.World
         private sealed class MapStep
         {
             public MapPart[] Maps;
-            public byte[] Area;
-            public bool AreaDirty;
+            public byte[] Packs;
+            public (int header, int cellX, int cellY, int map)[] Copies;
+            public int[] CellMaps;
             public (int File, EventMove[] Moves)[] Moves;
 
-            public bool SameAs(MapStep o) =>
+            public bool SameAs(MapStep o) => SameMapsAs(o) && Packs.AsSpan().SequenceEqual(o.Packs);
+
+            public bool SameMapsAs(MapStep o) =>
                 Maps.Length == o.Maps.Length
                 && Maps.Zip(o.Maps).All(p => ReferenceEquals(p.First.Map, p.Second.Map)
                     && p.First.Permissions.AsSpan().SequenceEqual(p.Second.Permissions)
                     && p.First.Buildings.AsSpan().SequenceEqual(p.Second.Buildings)
                     && ReferenceEquals(p.First.Model, p.Second.Model) && ReferenceEquals(p.First.Terrain, p.Second.Terrain)
-                    && ReferenceEquals(p.First.Sound, p.Second.Sound))
-                && (Area ?? Array.Empty<byte>()).AsSpan().SequenceEqual(o.Area ?? Array.Empty<byte>())
+                    && ReferenceEquals(p.First.Sound, p.Second.Sound) && p.First.Plates.SequenceEqual(p.Second.Plates))
+                && Copies.SequenceEqual(o.Copies)
                 && Moves.Sum(m => m.Moves.Length) == o.Moves.Sum(m => m.Moves.Length);
         }
 
         private readonly UndoHistory<MapStep> _history = new UndoHistory<MapStep>(100);
-        private MapStep _lastStep;
+        private MapStep _lastStep, _strokeStart;
         private DateTime _lastStepAt = DateTime.MinValue;
+        private bool _inStroke, _strokeCaptured;
         private bool _applyingStep;
 
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
-        public void Undo() { if (!CanUndo) return; ApplyStep(_history.Undo()); }
-        public void Redo() { if (!CanRedo) return; ApplyStep(_history.Redo()); }
+        public void Undo() { if (!CanUndo) return; ForgetWalkWarning(); ApplyStep(_history.Undo()); }
+        public void Redo() { if (!CanRedo) return; ForgetWalkWarning(); ApplyStep(_history.Redo()); }
         private void RaiseUndo() { OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); }
 
         private MapStep TakeStep()
         {
             List<(MapFile Map, bool Dirty)> parts = IsHeaderView
-                ? _headerCells.Select(c => (c.Map, c.Dirty)).ToList()
+                ? _headerCells.Where(c => c.Map != null).GroupBy(c => c.Map).Select(g => (g.Key, g.Any(c => c.Dirty))).ToList()
                 : new List<(MapFile Map, bool Dirty)> { (_map, false) };
             return new MapStep
             {
@@ -71,9 +76,11 @@ namespace DSPRE.Avalonia.ViewModels.World
                 {
                     Map = p.Map, Permissions = p.Map.CollisionsToByteArray(), Buildings = p.Map.BuildingsToByteArray(),
                     Model = p.Map.MapModelData, Parsed = p.Map.MapModel, Terrain = p.Map.Bdhc, Sound = p.Map.Bgs, CellDirty = p.Dirty,
+                    Plates = (p.Map.KeptPlates ?? new List<BdhcBuild.Piece>()).ToArray(),
                 }).ToArray(),
-                Area = _area?.ToByteArray(),
-                AreaDirty = _areaDirty,
+                Packs = _staged.Take(),
+                Copies = _copies.ToArray(),
+                CellMaps = _headerCells.Select(c => c.MapIndex).ToArray(),
                 Moves = _eventMoves.Select(kv => (kv.Key, kv.Value.ToArray())).ToArray(),
             };
         }
@@ -82,6 +89,24 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             _lastStep = TakeStep();
             _history.Reset(_lastStep);
+            _lastStepAt = DateTime.MinValue;
+            RaiseUndo();
+        }
+
+        // A file dropped from the store may leave only map edits that match the last save.
+        private void SettleAfterForget()
+        {
+            RecordUndo();
+            if (_staged.IsDirty || _history.Saved is not MapStep saved || !saved.SameMapsAs(_lastStep)) return;
+            SetClean();
+        }
+
+        private void DropUndoPast(bool unsavedAnyway = false)
+        {
+            bool unsaved = _history.IsDirty || unsavedAnyway;
+            _lastStep = TakeStep();
+            if (unsaved) { _history.Capture(_lastStep); _history.ForgetPast(); }
+            else _history.Reset(_lastStep);
             _lastStepAt = DateTime.MinValue;
             RaiseUndo();
         }
@@ -97,11 +122,61 @@ namespace DSPRE.Avalonia.ViewModels.World
                 ResetUndo();
                 return;
             }
-            bool burst = (DateTime.UtcNow - _lastStepAt).TotalMilliseconds < 500;
+            bool burst = (_inStroke && _strokeCaptured) || (DateTime.UtcNow - _lastStepAt).TotalMilliseconds < 500;
             _history.Capture(now, burst);
+            _strokeCaptured |= _inStroke;
             _lastStep = now;
             _lastStepAt = DateTime.UtcNow;
             RaiseUndo();
+        }
+
+        private void RestoreCopies(MapStep step)
+        {
+            _copies.Clear();
+            _copies.AddRange(step.Copies);
+            if (step.CellMaps.Length != _headerCells.Count) return;
+            for (int i = 0; i < _headerCells.Count; i++)
+            {
+                _headerCells[i].MapIndex = step.CellMaps[i];
+                if (i < HeaderMapNames.Count) HeaderMapNames[i] = CellName(_headerCells[i]);
+            }
+            _kept.Clear();
+        }
+
+        // A model the walking heights don't match lets the player walk on ground no longer drawn.
+        private void TakeBackStroke()
+        {
+            if (_strokeStart == null) { RecordUndo(); return; }
+            _lastStep = TakeStep();
+            ApplyStep(_strokeStart);
+            if (_strokeCaptured) { _history.Undo(); _history.Capture(_strokeStart, coalesce: true); }
+            if (_dirty != _history.IsDirty) { _dirty = _history.IsDirty; OnPropertyChanged(nameof(HasUnsavedChanges)); }
+            RaiseUndo();
+        }
+
+        private Action OutsideNow()
+        {
+            byte[] packs = _staged.Take();
+            (int File, EventMove[] Moves)[] moves = _eventMoves.Select(kv => (kv.Key, kv.Value.ToArray())).ToArray();
+            return () => { PutBackPacks(packs); PutBackMoves(moves); };
+        }
+
+        private void PutBackPacks(byte[] packs)
+        {
+            if (packs.AsSpan().SequenceEqual(_staged.Take())) return;
+            _staged.Restore(packs);
+            ForgetCopiedTextures();
+            if (_area != null) { _area = AreaInStore(_areaId); SyncTilesetsToArea(); RaiseArea(); }
+            SyncMapNames();
+        }
+
+        private void PutBackMoves((int File, EventMove[] Moves)[] moves)
+        {
+            _eventsToSave.Clear();
+            _eventMoves.Clear();
+            foreach ((int file, EventMove[] kept) in moves) _eventMoves[file] = kept.ToList();
+            _kept.Clear();
+            _walks = null;
         }
 
         private void ApplyStep(MapStep step)
@@ -119,34 +194,18 @@ namespace DSPRE.Avalonia.ViewModels.World
                     if (known == null || ReferenceEquals(map.MapModelData, known.Model)) { map.MapModelData = part.Model; map.MapModel = part.Parsed; }
                     if (known == null || ReferenceEquals(map.Bdhc, known.Terrain)) map.Bdhc = part.Terrain;
                     if (known == null || ReferenceEquals(map.Bgs, known.Sound)) map.Bgs = part.Sound;
-                    HeaderMapCell cell = _headerCells.FirstOrDefault(c => ReferenceEquals(c.Map, map));
+                    map.KeptPlates = part.Plates.ToList();
+
                     // A map this step changes must be written again, even when undo goes back past a save.
                     bool changed = known == null
                         || !known.Permissions.AsSpan().SequenceEqual(part.Permissions) || !known.Buildings.AsSpan().SequenceEqual(part.Buildings)
-                        || !ReferenceEquals(known.Model, part.Model) || !ReferenceEquals(known.Terrain, part.Terrain) || !ReferenceEquals(known.Sound, part.Sound);
-                    if (cell != null) cell.Dirty = part.CellDirty || changed;
+                        || !ReferenceEquals(known.Model, part.Model) || !ReferenceEquals(known.Terrain, part.Terrain) || !ReferenceEquals(known.Sound, part.Sound)
+                        || !known.Plates.SequenceEqual(part.Plates);
+                    foreach (HeaderMapCell cell in _headerCells.Where(c => ReferenceEquals(c.Map, map))) cell.Dirty = part.CellDirty || changed;
                 }
-                if (_area != null && step.Area != null)
-                {
-                    using MemoryStream ms = new MemoryStream(step.Area);
-                    _area = new AreaData(ms);
-                    SyncTilesetsToArea();
-                }
-                _areaDirty = step.AreaDirty
-                    || (_lastStep?.Area != null && step.Area != null && !_lastStep.Area.AsSpan().SequenceEqual(step.Area));
-
-                foreach ((int file, List<EventMove> moves) in _eventMoves)
-                    if (_eventsToSave.TryGetValue(file, out EventFile events))
-                        for (int i = moves.Count - 1; i >= 0; i--)
-                            if (EventAt(events, moves[i].Kind, moves[i].Index) is Event e) { e.XMapPosition = moves[i].FromX; e.YMapPosition = moves[i].FromY; }
-                _eventMoves.Clear();
-                foreach ((int file, EventMove[] moves) in step.Moves)
-                {
-                    if (!_eventsToSave.TryGetValue(file, out EventFile events)) continue;
-                    _eventMoves[file] = moves.ToList();
-                    foreach (EventMove m in moves)
-                        if (EventAt(events, m.Kind, m.Index) is Event e) { e.XMapPosition = m.ToX; e.YMapPosition = m.ToY; }
-                }
+                PutBackPacks(step.Packs);
+                if (!step.Copies.SequenceEqual(_copies)) RestoreCopies(step);
+                PutBackMoves(step.Moves);
 
                 _lastStep = step;
                 _lastStepAt = DateTime.MinValue;

@@ -25,6 +25,7 @@ namespace DSPRE.Avalonia.Gl
         public bool ShowsFootsteps { get; set; }
         public byte[,] Behaviours { get; set; }
         public event EventHandler Changed;
+        public Func<bool> MayPaint { get; set; }
 
         public int UsedRows { get; set; } = Size;
         public int UsedColumns { get; set; } = Size;
@@ -69,6 +70,11 @@ namespace DSPRE.Avalonia.Gl
             if (kind == PointerUpdateKind.RightButtonPressed)
             {
                 if (_data != null && At(e.GetPosition(this)) is (int pc, int pr)) Picked?.Invoke(this, _data[pr, pc]);
+                e.Handled = true;
+                return;
+            }
+            if (MayPaint?.Invoke() == false)
+            {
                 e.Handled = true;
                 return;
             }

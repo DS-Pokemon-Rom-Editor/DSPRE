@@ -243,18 +243,17 @@ namespace DSPRE.Csv
             List<CsvFix> fixes = new List<CsvFix> { new CsvFix(nameColumn, names[index], $"Use {names[index]} ({names.What} {index})") };
             if (named && byName != index)
                 fixes.Add(new CsvFix(numberColumn, byName.ToString(CultureInfo.InvariantCulture), $"Use {names[byName]} ({names.What} {byName})"));
-            Warn(nameColumn, $"{Capital(names.What)} {index} is {names[index]} in this ROM, not {nameText}. Choose Keep to use number {index}.", fixes.ToArray());
+            Warn(nameColumn, $"{Plural.Capital(names.What)} {index} is {names[index]} in this ROM, not {nameText}. Choose Keep to use number {index}.", fixes.ToArray());
             return true;
         }
 
-        private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
     }
 
     /// <summary>What one kind of CSV holds and how its rows become edits.</summary>
     public abstract class CsvImporter
     {
         public abstract string Title { get; }
-        /// <summary>Column names, as the matching export writes them.</summary>
+        /// <summary>Column names the matching export writes.</summary>
         public abstract IReadOnlyList<string> Columns { get; }
         /// <summary>Columns a file may leave out; their cells are then empty.</summary>
         public virtual bool IsOptional(int column) => false;

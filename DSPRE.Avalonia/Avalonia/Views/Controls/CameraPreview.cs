@@ -139,33 +139,6 @@ namespace DSPRE.Avalonia.Views.Controls
             return (scene, null, SceneBuildingAnimator.ForArea(scene, header.AreaDataID, "field view"));
         }
 
-        // The focus tile's ground in the scene's own space, placed the way the event editor places a marker.
-        private static (float x, float y, float z) Target(NsbmdRenderModel scene, (int x, int z)? focus)
-        {
-            if (focus is not (int gx, int gz) || scene.CellStrideX == 0)
-            {
-                float ground = scene.HasMapBounds ? scene.MapMinY : scene.RawMinY;
-                return (0f, (ground - scene.Cy) * scene.Scale, 0f);
-            }
-
-            int cellX = gx / MapFile.MapSize, cellZ = gz / MapFile.MapSize;
-            float inX = gx % MapFile.MapSize + 0.5f, inZ = gz % MapFile.MapSize + 0.5f;
-            float rawX, rawZ;
-            if (scene.TryCellPlacement(cellX, cellZ, out NsbmdRenderModel.CellPlacement p))
-            {
-                rawX = p.OriginX + inX / MapFile.MapSize * p.Width;
-                rawZ = p.OriginZ + inZ / MapFile.MapSize * p.Height;
-            }
-            else
-            {
-                rawX = scene.CellBaseX + (cellX + inX / MapFile.MapSize) * scene.CellStrideX;
-                rawZ = scene.CellBaseZ + (cellZ + inZ / MapFile.MapSize) * scene.CellStrideZ;
-            }
-            float rawY = scene.SurfaceY(rawX, rawZ);
-            return ((rawX - scene.Cx) * scene.Scale, (rawY - scene.Cy) * scene.Scale, (rawZ - scene.Cz) * scene.Scale);
-        }
-
-
         // The light model draws its front face only and without fog.
         private static readonly PerLoad<NsbmdGlControl.LightSpot> Spot = new(ReadSpotShape);
 
@@ -263,23 +236,10 @@ namespace DSPRE.Avalonia.Views.Controls
             FieldCameraEntry cam = _camera;
             if (scene == null || cam == null) return;
 
-            // One tile in the scene's own units, the same conversion the animated preview uses.
-            float tile = scene.CellStrideX / MapFile.MapSize;
-            float unit = tile * scene.Scale;
-            (float x, float y, float z) = Target(scene, _focus);
-
-            _gl.LookAt(x + cam.ShiftXInTiles * unit, y + cam.ShiftYInTiles * unit, z + cam.ShiftZInTiles * unit);
+            float unit = scene.CellStrideX / MapFile.MapSize * scene.Scale;
+            (float x, float y, float z) = FieldCameraFraming.Apply(_gl, scene, cam, _focus, _fog);
             if (_actors != null && _focus != null) ShowActorSprites((x, y, z), unit);
             else ShowPlayer(_focus != null ? (x, y, z) : null, unit);
-            _gl.Distance = cam.DistanceForScene(tile) * scene.Scale;
-            _gl.Orthographic = cam.Orthographic;
-            _gl.VerticalFieldOfViewDegrees = cam.FieldOfViewDegrees;
-            _gl.Roll = cam.RollDegrees;
-            // The game turns the camera's offset by +yaw; the orbit view turns the world, so the sign flips.
-            _gl.SetOrientation(-cam.YawDegrees, cam.PitchDegrees);
-
-            // Fog works in the game's own depth, so the view's distances go back into game units.
-            _gl.SetFog(unit > 0 ? _fog : null, cam.NearClip, cam.FarClip, unit > 0 ? FieldCameraEntry.GameUnitsPerTile / unit : 0);
             ShowSpot(scene, _focus != null ? (x, y, z) : null);
         }
     }

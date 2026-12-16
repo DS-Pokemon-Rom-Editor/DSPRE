@@ -37,8 +37,7 @@ namespace DSPRE.Avalonia.Gl
         public static NsbmdRenderModel Build(GameMatrix matrix, byte fallbackAreaId,
             GameFamilies gameFamily, Func<int, byte?> areaForMap = null,
             ISet<(int x, int y)> includeCells = null,
-            NsbmdGeometry.MatrixStitchMode mode = NsbmdGeometry.MatrixStitchMode.Continuous,
-            Func<int, int, MapFile, float, IEnumerable<PlacedBuilding>> extrasForCell = null)
+            Func<int, int, MapFile, float, IEnumerable<PlacedBuilding>> extrasForCell = null, bool polygons = false)
         {
             if (matrix == null) return null;
             List<NsbmdGeometry.MatrixCellGeometry> cells = new List<NsbmdGeometry.MatrixCellGeometry>();
@@ -73,7 +72,7 @@ namespace DSPRE.Avalonia.Gl
                     catch (Exception ex) { AppLogger.Error($"Matrix cell ({x},{y}) map {mapIndex} failed: {ex.Message}"); }
                 }
 
-            return cells.Count > 0 ? NsbmdGeometry.BuildMatrixScene(cells, mode) : null;
+            return cells.Count > 0 ? NsbmdGeometry.BuildMatrixScene(cells, polygons) : null;
         }
 
         /// <summary>
@@ -82,16 +81,16 @@ namespace DSPRE.Avalonia.Gl
         public static NsbmdRenderModel BuildFromLoaded(
             GameFamilies gameFamily,
             IEnumerable<(int cellX, int cellY, MapFile map, byte areaId, float altitudeY)> loadedCells,
-            NsbmdGeometry.MatrixStitchMode mode = NsbmdGeometry.MatrixStitchMode.Grid,
-            IEnumerable<(int cellX, int cellY, PlacedBuilding placed)> extras = null)
+            IEnumerable<(int cellX, int cellY, PlacedBuilding placed)> extras = null,
+            Func<byte, AreaData> areaOf = null, Func<int, byte[]> mapPack = null, bool polygons = false)
             => BuildFromPlaced(gameFamily,
-                loadedCells.Select(c => (c.cellX, c.cellY, c.map, c.areaId, c.altitudeY, 0f, 0f)), mode, extras);
+                loadedCells.Select(c => (c.cellX, c.cellY, c.map, c.areaId, c.altitudeY, 0f, 0f)), extras, areaOf, mapPack, polygons);
 
         public static NsbmdRenderModel BuildFromPlaced(
             GameFamilies gameFamily,
             IEnumerable<(int cellX, int cellY, MapFile map, byte areaId, float altitudeY, float shiftX, float shiftZ)> loadedCells,
-            NsbmdGeometry.MatrixStitchMode mode = NsbmdGeometry.MatrixStitchMode.Grid,
-            IEnumerable<(int cellX, int cellY, PlacedBuilding placed)> extras = null)
+            IEnumerable<(int cellX, int cellY, PlacedBuilding placed)> extras = null,
+            Func<byte, AreaData> areaOf = null, Func<int, byte[]> mapPack = null, bool polygons = false)
         {
             List<NsbmdGeometry.MatrixCellGeometry> cells = new List<NsbmdGeometry.MatrixCellGeometry>();
             string mapTexDir = GameDirs[DirNames.MapTextures].unpackedDir;
@@ -104,8 +103,9 @@ namespace DSPRE.Avalonia.Gl
             {
                 try
                 {
+                    if (areaOf?.Invoke(areaId) is AreaData drafted) areaCache[areaId] = drafted;
                     NsbmdGeometry.MatrixCellGeometry geo = BuildCellGeometry(map, areaId, gameFamily, cellX, cellY, altitudeY,
-                        mapTexDir, extBldDir, intBldDir, bldTexDir, areaCache);
+                        mapTexDir, extBldDir, intBldDir, bldTexDir, areaCache, mapPack);
                     if (geo != null) { geo.ShiftX = shiftX; geo.ShiftZ = shiftZ; cells.Add(geo); }
                 }
                 catch (Exception ex) { AppLogger.Error($"Loaded cell ({cellX},{cellY}) failed: {ex.Message}"); }
@@ -123,7 +123,7 @@ namespace DSPRE.Avalonia.Gl
                     cell.Buildings = all;
                 }
 
-            return cells.Count > 0 ? NsbmdGeometry.BuildMatrixScene(cells, mode) : null;
+            return cells.Count > 0 ? NsbmdGeometry.BuildMatrixScene(cells, polygons) : null;
         }
 
         /// <summary>Binds one loaded map's textures and buildings in place and packs it as a cell, so a map kept for editing
@@ -131,7 +131,7 @@ namespace DSPRE.Avalonia.Gl
         private static NsbmdGeometry.MatrixCellGeometry BuildCellGeometry(MapFile map, byte areaId,
             GameFamilies gameFamily, int cellX, int cellY, float altitudeY,
             string mapTexDir, string extBldDir, string intBldDir, string bldTexDir,
-            Dictionary<byte, AreaData> areaCache)
+            Dictionary<byte, AreaData> areaCache, Func<int, byte[]> mapPack = null)
         {
             if (!areaCache.TryGetValue(areaId, out AreaData area)) { area = new AreaData(areaId); areaCache[areaId] = area; }
 
@@ -141,7 +141,7 @@ namespace DSPRE.Avalonia.Gl
             BdhcFile.TryParse(map.Bdhc, out BdhcFile bdhc);
 
             if (map.MapModel?.Models != null && map.MapModel.Models.Length > 0)
-                BindNsbtx(map.MapModel, Path.Combine(mapTexDir, area.MapTileset.ToString("D4")));
+                BindNsbtx(map.MapModel, mapPack != null ? mapPack(area.MapTileset) : ArchiveMembers.ReadOrNull(Path.Combine(mapTexDir, area.MapTileset.ToString("D4"))));
             Dictionary<int, (Dictionary<string, NsbmdTextureData> Frames, List<(string Swap, int Frames)> Sequence)> mapAnimations = FieldAnimationFrames(map.MapModel);
 
             List<PlacedBuilding> buildings = new List<PlacedBuilding>();
@@ -260,6 +260,7 @@ namespace DSPRE.Avalonia.Gl
                 try
                 {
                     ushort headerId = matrix.Headers[y, x];
+                    if (headerId == MapHeader.Everywhere) headerId = NearestPlace(matrix, x, y) ?? headerId;
                     MapHeader h = MapHeader.GetMapHeader(headerId);
                     if (h != null) return h.AreaDataID;
                 }
@@ -273,12 +274,28 @@ namespace DSPRE.Avalonia.Gl
             return fallbackAreaId;
         }
 
-        private static void BindNsbtx(NSBMD container, string path)
+        // In game a filler map takes the area of the player's header, so use the nearest header.
+        private static ushort? NearestPlace(GameMatrix matrix, int x, int y)
+        {
+            ushort? best = null;
+            int bestDistance = int.MaxValue;
+            for (int cy = 0; cy < matrix.Height; cy++)
+                for (int cx = 0; cx < matrix.Width; cx++)
+                {
+                    ushort header = matrix.Headers[cy, cx];
+                    if (header == MapHeader.Everywhere || matrix.Maps[cy, cx] == GameMatrix.EMPTY) continue;
+                    int distance = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+                    if (distance < bestDistance) { bestDistance = distance; best = header; }
+                }
+            return best;
+        }
+
+        private static void BindNsbtx(NSBMD container, byte[] pack)
         {
             try
             {
-                if (!System.IO.File.Exists(path)) return;
-                container.Materials = NSBTXLoader.LoadNsbtx(new MemoryStream(System.IO.File.ReadAllBytes(path)), out container.Textures, out container.Palettes);
+                if (pack == null) return;
+                container.Materials = NSBTXLoader.LoadNsbtx(new MemoryStream(pack), out container.Textures, out container.Palettes);
                 container.MatchTextures();
             }
             catch (Exception ex) { AppLogger.Error("Matrix tileset bind failed: " + ex.Message); }

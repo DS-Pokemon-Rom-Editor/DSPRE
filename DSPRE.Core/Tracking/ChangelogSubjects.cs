@@ -47,7 +47,8 @@ namespace DSPRE.Tracking
             if (status != ChangelogStatus.Modified && changes is JsonObject whole && (whole[ObjectDiff.Now] ?? whole[ObjectDiff.Was]) is JsonNode body)
                 changes = Spread(body, status == ChangelogStatus.Removed);
 
-            switch (kind.Name)
+            if (!MapRecord(kind, id, number, title, key, changes, status))
+                switch (kind.Name)
             {
                 case "personal": Personal(number, key, changes); break;
                 case "evolution": Evolution(number, key, changes, current); break;
@@ -66,10 +67,6 @@ namespace DSPRE.Tracking
                 case "trade": Trade(number, key, changes, current, status); break;
                 case "trainer": Trainer(number, key, changes, current, status); break;
                 case "text": Text(number, key, changes); break;
-                case "header":
-                    string map = Plain(title, "Header") ?? title;
-                    Fields(ChangelogSection.Maps, "map:" + map, map, map, key, NamedHeader(changes), "Header editor", _ => "Map settings", HeaderLabels, status);
-                    break;
                 case "headbutt":
                     string trees = HeaderName(number) ?? Readable(title);
                     Fields(ChangelogSection.Wild, "wild-map:" + trees, trees, trees, key, changes, "Wild Pokémon editor", _ => "Headbutt trees", null, status);
@@ -107,12 +104,6 @@ namespace DSPRE.Tracking
                 case "sound-archive": Counted(ChangelogSection.Sound, "Sounds", key, "Audio editor", "sound", Count(changes), null); break;
                 case "script": Counted(ChangelogSection.Technical, "Scripts", key, "Script editor", "script file", 1, Places("script", number)); break;
                 case "code": Counted(ChangelogSection.Technical, "Game code", key, "ROM patch toolbox", "code file", 1, null); break;
-                case "map-file": Counted(ChangelogSection.Technical, "Map data", key, "Map editor", "map file", 1, null); break;
-                case "matrix": Counted(ChangelogSection.Technical, "Map data", key, "Matrix editor", "matrix", 1, null); break;
-                case "area-data": Counted(ChangelogSection.Technical, "Map data", key, "Area data editor", "area data file", 1, null); break;
-                case string building when building.StartsWith("building", StringComparison.Ordinal) || building.StartsWith("distortion", StringComparison.Ordinal):
-                    Counted(ChangelogSection.Technical, "Map data", key, kind.Name.StartsWith("distortion", StringComparison.Ordinal) ? "Distortion World" : "Building editor", MapNouns.TryGetValue(kind.Name, out string noun) ? noun : "map file", 1, null);
-                    break;
                 case string battle when kind is Kinds.BattleScriptKind || battle.StartsWith("move-", StringComparison.Ordinal) || battle.EndsWith("sequence", StringComparison.Ordinal):
                     Counted(ChangelogSection.Technical, "Battle scripts", key, "Move animations & battle scripts", "battle script", 1, null);
                     break;
@@ -122,6 +113,96 @@ namespace DSPRE.Tracking
             if (status == ChangelogStatus.Modified) return;
             foreach (ChangelogSubject subject in _subjects.Values.Where(s => s.Records.Contains(key))) subject.Status = status;
         }
+
+        private bool MapRecord(ChangeKind kind, string id, int number, string title, string key, JsonNode changes, ChangelogStatus status)
+        {
+            switch (kind.Name)
+            {
+                case "header":
+                    string map = Plain(title, "Header") ?? title;
+                    Fields(ChangelogSection.Maps, "map:" + map, map, map, key, NamedHeader(changes), "Header editor", _ => "Map settings", HeaderLabels, status);
+                    break;
+                case "map-file": MapFile(id, number, key, changes, status); break;
+                case "matrix" when status == ChangelogStatus.Modified:
+                    Fields(ChangelogSection.Maps, "matrix:" + id, "Matrix " + id, "~matrix " + Pad(number), key, changes, "Matrix editor", _ => "Matrix", null, status);
+                    break;
+                case "matrix":
+                    Area(ChangelogSection.Maps, "matrix:" + id, "Matrix " + id, "~matrix " + Pad(number), "Matrix", "Matrix editor", key, 0)
+                        .Lines.Add(new ChangelogLine { Text = status == ChangelogStatus.New ? "New matrix" : "Matrix removed" });
+                    break;
+                case "area-data":
+                    Fields(ChangelogSection.Maps, "area:" + id, "Area " + id, "~area " + Pad(number), key, changes, "Area data editor", _ => "Area data", AreaLabels, status);
+                    break;
+                case "map-texture-pack": TexturePack(id, number, key, changes, status); break;
+                case string building when building.StartsWith("building", StringComparison.Ordinal) || building.StartsWith("distortion", StringComparison.Ordinal):
+                    Counted(ChangelogSection.Technical, "Map data", key, kind.Name.StartsWith("distortion", StringComparison.Ordinal) ? "Distortion World" : "Building editor", MapNouns.TryGetValue(kind.Name, out string noun) ? noun : "map file", 1, null);
+                    break;
+                default: return false;
+            }
+            return true;
+        }
+
+        // Tiles changed, buildings added, removed or changed, and which of the model files changed.
+        private void MapFile(string id, int number, string key, JsonNode changes, ChangelogStatus status)
+        {
+            ChangelogArea a = Area(ChangelogSection.Maps, "map-file:" + id, "Map file " + id, "~map file " + Pad(number), "Map file", "Map editor", key, 0);
+            if (status != ChangelogStatus.Modified)
+            {
+                a.Lines.Add(new ChangelogLine { Text = status == ChangelogStatus.New ? "New map file" : "Map file removed" });
+                return;
+            }
+            int walls = 0, types = 0, buildingsAdded = 0, buildingsRemoved = 0;
+            HashSet<string> buildingsChanged = new HashSet<string>(), files = new HashSet<string>();
+            foreach ((List<string> path, JsonObject leaf, JsonObject hunk) in Walk(changes))
+            {
+                string top = path.Count > 0 ? path[0] : "";
+                if (top is "collision" or "types" && leaf != null)
+                {
+                    string was = Value(leaf[ObjectDiff.Was]), now = Value(leaf[ObjectDiff.Now]);
+                    int cells = Enumerable.Range(0, Math.Min(was.Length, now.Length) / 2).Count(i => was.Substring(i * 2, 2) != now.Substring(i * 2, 2));
+                    if (top == "collision") walls += cells; else types += cells;
+                }
+                else if (top == "buildings" && hunk != null)
+                {
+                    buildingsAdded += Entries(hunk[ObjectDiff.Add]).Count();
+                    buildingsRemoved += Entries(hunk[ObjectDiff.Remove]).Count();
+                }
+                else if (top == "buildings" && path.Count > 1) buildingsChanged.Add(path[1]);
+                else if (top is "model" or "terrain" or "sounds") files.Add(top);
+            }
+            if (walls > 0) a.Lines.Add(new ChangelogLine { Text = "Walking: " + Plural.Of(walls, "tile") + " changed" });
+            if (types > 0) a.Lines.Add(new ChangelogLine { Text = "Tile types: " + Plural.Of(types, "tile") + " changed" });
+            if (buildingsAdded > 0) a.Lines.Add(new ChangelogLine { Text = Plural.Of(buildingsAdded, "building") + " added" });
+            if (buildingsRemoved > 0) a.Lines.Add(new ChangelogLine { Text = Plural.Of(buildingsRemoved, "building") + " removed" });
+            if (buildingsChanged.Count > 0) a.Lines.Add(new ChangelogLine { Text = Plural.Of(buildingsChanged.Count, "building") + " moved or changed" });
+            if (files.Contains("model")) a.Lines.Add(new ChangelogLine { Text = "3D model changed" });
+            if (files.Contains("terrain")) a.Lines.Add(new ChangelogLine { Text = "Walking heights changed" });
+            if (files.Contains("sounds")) a.Lines.Add(new ChangelogLine { Text = "Background sounds changed" });
+        }
+
+        // A new pack is counted; an edited one lists the textures added and removed, not its bytes.
+        private void TexturePack(string id, int number, string key, JsonNode changes, ChangelogStatus status)
+        {
+            string subject = "Map textures " + id, sort = "~map textures " + Pad(number);
+            if (status == ChangelogStatus.New)
+            {
+                int textures = Walk(changes).Where(w => w.Path.Count > 0 && w.Path[0] == "textures")
+                    .Sum(w => w.Leaf?[ObjectDiff.Now] is JsonArray list ? list.Count : w.Hunk != null ? Entries(w.Hunk[ObjectDiff.Add]).Count() : 1);
+                ChangelogArea added = Area(ChangelogSection.Maps, "map-textures:" + id, subject, sort, "Textures", "Map editor", key, 0);
+                added.Lines.Add(new ChangelogLine { Text = "New pack with " + Plural.Of(textures, "texture") });
+                return;
+            }
+            JsonNode named = changes?.DeepClone();
+            (named as JsonObject)?.Remove("content");
+            Fields(ChangelogSection.Maps, "map-textures:" + id, subject, sort, key, named, "Map editor",
+                path => path.Count > 0 && path[0] == "palettes" ? "Palettes" : "Textures", null, status);
+        }
+
+        private static readonly Dictionary<string, string> AreaLabels = new Dictionary<string, string>
+        {
+            ["maptileset"] = "Map textures", ["buildingstileset"] = "Building textures", ["groundanimation"] = "Ground animation",
+            ["movingmodelset"] = "Moving models", ["areatype"] = "Indoor or outdoor", ["lighttype"] = "Lighting",
+        };
 
         private static readonly Dictionary<string, string> MapNouns = new Dictionary<string, string>
         {
@@ -573,7 +654,7 @@ namespace DSPRE.Tracking
 
         private static readonly Dictionary<string, string> HeaderLabels = new Dictionary<string, string>
         {
-            ["musicday"] = "Music (day)", ["musicnight"] = "Music (night)", ["musicdayid"] = "Music (day)", ["musicnightid"] = "Music (night)", ["weatherid"] = "Weather", ["weather"] = "Weather", ["cameraangleid"] = "Camera angle",
+            ["musicday"] = "Music (day)", ["musicnight"] = "Music (night)", ["musicdayid"] = "Music (day)", ["musicnightid"] = "Music (night)", ["weatherid"] = "Weather", ["weather"] = "Weather", ["cameraangleid"] = "Camera angle", ["matrixid"] = "Matrix", ["areadataid"] = "Area data",
             ["battlebackground"] = "Battle background", ["internalname"] = "Internal name", ["locationname"] = "Place name", ["areaicon"] = "Area icon",
             ["maptype"] = "Map type",
         };

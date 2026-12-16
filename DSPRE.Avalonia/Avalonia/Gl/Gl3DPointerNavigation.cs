@@ -17,11 +17,18 @@ namespace DSPRE.Avalonia.Gl
         private bool _orbiting;
         private bool _panning;
         private bool _painting;
+        private MouseButton _paintButton;
         private int _dragAxis = -1;   // gizmo axis being dragged (0=X,1=Y,2=Z), -1 = none
 
-        /// <summary>True while a tile-paint tool is active: the camera is fully locked (any button) and left-drag paints instead.</summary>
+        /// <summary>Painting: left paints, middle fills, right picks, drags move the camera</summary>
         public Func<bool> IsPaintModeActive;
         public Action<Point> PaintAt;
+        public Action<Point> PickAt;
+        public Action PaintEnded;
+        public Action<bool, bool, bool> StrokeStarting;
+        public Func<bool> RightDragPaints;
+        public bool CtrlHeld { get; private set; }
+        public Action<Point?> HoverAt;
 
         /// <summary>True while 3D move-gizmo editing is active: left-press hit-tests the gizmo handle before falling back to picking.</summary>
         public Func<bool> IsEditModeActive;
@@ -34,6 +41,7 @@ namespace DSPRE.Avalonia.Gl
         /// <summary>A click in edit mode that missed every handle.</summary>
         public Action<Point> PlaceAt;
         private Point? _clickStart, _placeStart;
+        private (Point at, bool middle, bool shift)? _waiting;
 
         public Gl3DPointerNavigation(Border host, NsbmdGlControl view)
         {
@@ -44,18 +52,31 @@ namespace DSPRE.Avalonia.Gl
             _host.PointerPressed += OnPressed;
             _host.PointerMoved += OnMoved;
             _host.PointerReleased += OnReleased;
+            _host.PointerCaptureLost += (s, e) => Drop();
+            _host.PointerExited += (s, e) => HoverAt?.Invoke(null);
             _host.PointerWheelChanged += (s, e) => _view.ZoomByWheel((float)e.Delta.Y);
         }
 
         private void OnPressed(object sender, PointerPressedEventArgs e)
         {
+            // A second button during a stroke would start another before this one ends.
+            if (_painting) return;
             PointerPoint pt = e.GetCurrentPoint(_host);
-            _dragAxis = -1; _painting = false; _orbiting = false; _panning = false; _clickStart = null; _placeStart = null;
+            _dragAxis = -1; _painting = false; _orbiting = false; _panning = false; _clickStart = null; _placeStart = null; _waiting = null;
 
             if (IsPaintModeActive?.Invoke() == true)
             {
-                if (pt.Properties.IsLeftButtonPressed) { _painting = true; PaintAt?.Invoke(pt.Position); }
-                // any other button stays locked (no camera movement) while the paint tool is active
+                bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0, right = pt.Properties.IsRightButtonPressed;
+                CtrlHeld = (e.KeyModifiers & KeyModifiers.Control) != 0;
+                bool middle = pt.Properties.IsMiddleButtonPressed && StrokeStarting != null;
+                if (pt.Properties.IsLeftButtonPressed || (right && RightDragPaints?.Invoke() == true))
+                {
+                    StrokeStarting?.Invoke(shift, false, right);
+                    _painting = true;
+                    _paintButton = right ? MouseButton.Right : MouseButton.Left;
+                    PaintAt?.Invoke(pt.Position);
+                }
+                else if (middle || right) _waiting = (pt.Position, middle, shift);
             }
             else if (pt.Properties.IsRightButtonPressed)
             {
@@ -87,13 +108,23 @@ namespace DSPRE.Avalonia.Gl
 
         private void OnMoved(object sender, PointerEventArgs e)
         {
-            if (_lastPointer is not Point last) return;
             Point p = e.GetPosition(_host);
+            if (IsPaintModeActive?.Invoke() == true) HoverAt?.Invoke(p);
+            if (_lastPointer is not Point last) return;
             if (_clickStart is Point c && !Still(c, p)) _clickStart = null;
             if (_placeStart is Point s && !Still(s, p)) _placeStart = null;
 
+            // A question opened mid-drag can take the release; a move with no button ends the stroke.
+            PointerPointProperties held = e.GetCurrentPoint(_host).Properties;
+            bool any = held.IsLeftButtonPressed || held.IsRightButtonPressed || held.IsMiddleButtonPressed;
+            if (_painting && !any) { Drop(); return; }
             if (_painting) { PaintAt?.Invoke(p); _lastPointer = p; return; }
-            if (IsPaintModeActive?.Invoke() == true) { _lastPointer = p; return; }   // camera locked while the paint tool is active
+            if (_waiting is (Point at, bool middle, bool _) && !Still(at, p))
+            {
+                _waiting = null;
+                if (middle || _view.Orthographic) _panning = true;
+                else _orbiting = true;
+            }
 
             if (_dragAxis >= 0)
             {
@@ -110,12 +141,26 @@ namespace DSPRE.Avalonia.Gl
 
         private void OnReleased(object sender, PointerReleasedEventArgs e)
         {
+            if (_painting && e.InitialPressMouseButton != _paintButton) return;
             Point end = e.GetPosition(_host);
             if (_clickStart is Point start && Still(start, end)) Click?.Invoke(end);
             if (_placeStart is Point place && Still(place, end)) PlaceAt?.Invoke(end);
             _clickStart = null; _placeStart = null;
-            _lastPointer = null; _orbiting = false; _panning = false; _painting = false; _dragAxis = -1;
+            if (_waiting is (Point _, bool middle, bool shift))
+            {
+                _waiting = null;
+                if (middle) { StrokeStarting?.Invoke(shift, true, false); PaintAt?.Invoke(end); PaintEnded?.Invoke(); }
+                else PickAt?.Invoke(end);
+            }
+            Drop();
             e.Pointer.Capture(null);
+        }
+
+        private void Drop()
+        {
+            if (_painting) PaintEnded?.Invoke();
+            _lastPointer = null; _orbiting = false; _panning = false; _painting = false; _dragAxis = -1;
+            _clickStart = null; _placeStart = null; _waiting = null;
         }
     }
 }

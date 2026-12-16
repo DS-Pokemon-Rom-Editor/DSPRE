@@ -13,6 +13,7 @@ namespace DSPRE.Avalonia.Gating
             ("Beta.WalkTheMap", "Walking the map", "Event editor"),
             ("Beta.AnimatedPreview", "Animated preview", "Event editor and Map editor"),
             ("Beta.TileBoundaries", "Tile boundary overlay", "Event editor and Map editor"),
+            ("Beta.MapPainting", "Map painting", "Map editor"),
             ("Beta.PokeathlonStats", "Pokéathlon stats", "Pokémon editor"),
             ("Beta.Swarms", "Swarms", "Special encounters editor"),
             ("Beta.Roamers", "Roamers", "Special encounters editor"));

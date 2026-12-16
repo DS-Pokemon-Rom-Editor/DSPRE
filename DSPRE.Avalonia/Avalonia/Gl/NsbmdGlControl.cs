@@ -43,6 +43,10 @@ namespace DSPRE.Avalonia.Gl
         private int _overlayVbo, _overlayCount;
         private bool _overlayDirty;
 
+        private float[] _cursorMesh;
+        private int _cursorVbo, _cursorCount;
+        private bool _cursorDirty;
+
         // Optional marker layer (e.g. event markers), 8 floats/vertex. Drawn on top of
         // everything with the depth test disabled so markers stay visible through geometry.
         private float[] _markerMesh;
@@ -169,6 +173,33 @@ namespace DSPRE.Avalonia.Gl
             RequestNextFrameRendering();
         }
 
+        private Dictionary<int, float> _layerFades;
+
+        public void SetLayerFades(Dictionary<int, float> byMaterialKey)
+        {
+            _layerFades = byMaterialKey;
+            RequestNextFrameRendering();
+        }
+
+        private void BindPartVertices(GpuPart part, int stride) => BindVertices(part.Vbo, stride);
+
+        private void BindVertices(int vbo, int stride)
+        {
+            _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, vbo);
+            _f.EnableVertexAttribArray(0);
+            _f.VertexAttribPointer(0, 3, GlFunctions.GL_FLOAT, false, stride, IntPtr.Zero);
+            _f.EnableVertexAttribArray(1);
+            _f.VertexAttribPointer(1, 2, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(3 * sizeof(float)));
+            _f.EnableVertexAttribArray(2);
+            _f.VertexAttribPointer(2, 3, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(5 * sizeof(float)));
+        }
+
+        private float PartAlpha(GpuPart part)
+        {
+            float alpha = _fadedMaterials != null && _fadedMaterials.TryGetValue(part.MaterialKey, out float faded) ? faded : part.Alpha;
+            return _layerFades != null && _layerFades.TryGetValue(part.MaterialKey, out float layer) ? alpha * layer : alpha;
+        }
+
         public void SetMaterialFades(Dictionary<int, float> byMaterialKey)
         {
             _fadedMaterials = byMaterialKey;
@@ -213,7 +244,6 @@ namespace DSPRE.Avalonia.Gl
         private bool _gizmoTargetVisible;
         private float _gtx, _gty, _gtz;            // gizmo target in normalized render space
         private int _editVbo; private bool _haveEditVbo;
-        private float[] _lastMvp;                    // cached each frame for picking
         private float _lastLogW = 1f, _lastLogH = 1f;
 
         public void SetGizmoTarget(float x, float y, float z)
@@ -225,19 +255,66 @@ namespace DSPRE.Avalonia.Gl
         public static (float x, float y, float z) AxisDir(int axis)
             => axis == 0 ? (1f, 0f, 0f) : axis == 1 ? (0f, 1f, 0f) : (0f, 0f, 1f);
 
+        public int PolygonsInView(float aspect, float fovDegrees)
+        {
+            float shown = VerticalFieldOfViewDegrees;
+            if (fovDegrees > 0) VerticalFieldOfViewDegrees = fovDegrees;
+            try { return PolygonsInView(aspect); }
+            finally { VerticalFieldOfViewDegrees = shown; }
+        }
+
+        /// <summary>Polygons the DS draws in view, without culled faces</summary>
+        public int PolygonsInView(float aspect)
+        {
+            if (_model?.Polygons == null) return 0;
+            float[] m = CameraMvp(aspect);
+            int seen = 0;
+            for (int k = 0; k < _model.Polygons.Count; k++)
+            {
+                float[] p = _model.Polygons[k];
+                int cull = k < _model.PolygonMaterialKeys.Count
+                    && _model.MaterialCullByKey.TryGetValue(_model.PolygonMaterialKeys[k], out int c) ? c : NsbmdCull.None;
+                if (cull == NsbmdCull.Nothing) continue;
+                int n = p.Length / 3, left = 0, right = 0, below = 0, above = 0, front = 0, back = 0;
+                float[] sx = new float[3], sy = new float[3];
+                bool ahead = true;
+                for (int i = 0; i < p.Length; i += 3)
+                {
+                    (float x, float y, float z) = _model.ToNormalized(p[i], p[i + 1], p[i + 2]);
+                    float cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+                    float cz = m[2] * x + m[6] * y + m[10] * z + m[14], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+                    left += cx < -cw ? 1 : 0; right += cx > cw ? 1 : 0; below += cy < -cw ? 1 : 0;
+                    above += cy > cw ? 1 : 0; front += cz < -cw ? 1 : 0; back += cz > cw ? 1 : 0;
+                    ahead &= cw > 1e-5f;
+                    if (i < 9 && cw > 1e-5f) (sx[i / 3], sy[i / 3]) = (cx / cw, cy / cw);
+                }
+                if (left == n || right == n || below == n || above == n || front == n || back == n) continue;
+                float turn = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0]);
+                if (ahead && (cull == NsbmdCull.Back && turn < 0 || cull == NsbmdCull.Front && turn > 0)) continue;
+                seen++;
+            }
+            return seen;
+        }
+
         /// <summary>Projects a normalized-space point to logical control pixels. False if behind camera.</summary>
         public bool WorldToScreen(float x, float y, float z, out float sx, out float sy)
         {
-            sx = sy = 0f;
-            if (_lastMvp == null) return false;
-            float[] m = _lastMvp;
-            float cx = m[0] * x + m[4] * y + m[8] * z + m[12];
-            float cy = m[1] * x + m[5] * y + m[9] * z + m[13];
-            float cw = m[3] * x + m[7] * y + m[11] * z + m[15];
-            if (cw <= 1e-5f) return false;
-            sx = (cx / cw * 0.5f + 0.5f) * _lastLogW;
-            sy = (1f - (cy / cw * 0.5f + 0.5f)) * _lastLogH;
-            return true;
+            (bool ok, sx, sy) = Projector()(x, y, z);
+            return ok;
+        }
+
+        public Func<float, float, float, (bool ok, float sx, float sy)> Projector()
+        {
+            float[] m = PickMvp();
+            float w = _lastLogW, h = _lastLogH;
+            return (x, y, z) =>
+            {
+                float cx = m[0] * x + m[4] * y + m[8] * z + m[12];
+                float cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+                float cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+                if (cw <= 1e-5f) return (false, 0f, 0f);
+                return (true, (cx / cw * 0.5f + 0.5f) * w, (1f - (cy / cw * 0.5f + 0.5f)) * h);
+            };
         }
 
         public bool ScreenToRay(float px, float py,
@@ -245,9 +322,7 @@ namespace DSPRE.Avalonia.Gl
                                 out float dx, out float dy, out float dz)
         {
             ox = oy = oz = dx = dy = dz = 0f;
-            if (_lastMvp == null || _lastLogW <= 0 || _lastLogH <= 0) return false;
-
-            float[] inv = Mat4.Invert(_lastMvp);
+            float[] inv = Mat4.Invert(PickMvp());
             if (inv == null) return false;
 
             float nx = px / _lastLogW * 2f - 1f;
@@ -360,6 +435,7 @@ namespace DSPRE.Avalonia.Gl
         /// <summary>Pans the camera pivot across the ground plane by a screen-space delta.</summary>
         public void PanByScreen(float dx, float dy)
         {
+            UserMoved?.Invoke(this, EventArgs.Empty);
             float yaw = _yaw * (float)Math.PI / 180f;
             float rx = (float)Math.Cos(yaw), rz = (float)Math.Sin(yaw);   // screen-right on ground
             float fx = -(float)Math.Sin(yaw), fz = (float)Math.Cos(yaw);  // screen-up on ground
@@ -600,6 +676,7 @@ namespace DSPRE.Avalonia.Gl
         public void OrbitByDrag(float screenDx, float screenDy)
         {
             if (_orthographic) return;
+            UserMoved?.Invoke(this, EventArgs.Empty);
             DspreSettings c = Cam;
             float spd = (c?.CamOrbitSpeed ?? 1f) * 0.5f;
             Yaw   += screenDx * spd * ((c?.CamInvertOrbitX ?? false) ? -1f : 1f);
@@ -617,8 +694,11 @@ namespace DSPRE.Avalonia.Gl
         }
 
         /// <summary>Zoom from a mouse-wheel notch (raw wheel delta-Y).</summary>
+        public event EventHandler UserMoved;
+
         public void ZoomByWheel(float wheelDeltaY)
         {
+            UserMoved?.Invoke(this, EventArgs.Empty);
             DspreSettings c = Cam;
             Distance -= wheelDeltaY * 0.4f * (c?.CamZoomSpeed ?? 1f) * ((c?.CamInvertZoom ?? false) ? -1f : 1f);
         }
@@ -663,6 +743,15 @@ namespace DSPRE.Avalonia.Gl
             _overlayMesh = mesh;
             _overlayCount = vertexCount;
             _overlayDirty = true;
+            RequestNextFrameRendering();
+        }
+
+        /// <summary>Sets the brush outline (8 floats/vertex: pos,uv,col), or null to clear.</summary>
+        public void SetCursor(float[] mesh, int vertexCount)
+        {
+            _cursorMesh = mesh;
+            _cursorCount = vertexCount;
+            _cursorDirty = true;
             RequestNextFrameRendering();
         }
 
@@ -756,9 +845,12 @@ namespace DSPRE.Avalonia.Gl
             public float RollDegrees;
             /// <summary>Keeps the bottom centre at (Cx, Cy - HalfH, Cz).</summary>
             public bool StandsOnFoot;
+            /// <summary>Lies flat: HalfW along X, HalfH along Z.</summary>
+            public bool LiesFlat;
+            public float Alpha = 1f;
         }
 
-        private struct GpuSprite { public int Tex; public float Cx, Cy, Cz, HalfW, HalfH, Roll; public bool Foot; }
+        private struct GpuSprite { public int Tex; public float Cx, Cy, Cz, HalfW, HalfH, Roll, Alpha; public bool Foot, Flat; }
 
         /// <summary>Sets the textured billboard sprites (or null to clear).</summary>
         private bool _spritesSeeThrough = true;
@@ -953,6 +1045,7 @@ namespace DSPRE.Avalonia.Gl
                 FreeGpuSprites();
                 if (_collTex != 0) { _f?.DeleteTextures(1, new[] { _collTex }); _collTex = 0; _collDirty = true; }
                 if (_overlayVbo != 0) _f?.DeleteBuffers(1, new[] { _overlayVbo });
+                if (_cursorVbo != 0) { _f?.DeleteBuffers(1, new[] { _cursorVbo }); _cursorVbo = 0; _cursorDirty = true; }
                 if (_markerVbo != 0) _f?.DeleteBuffers(1, new[] { _markerVbo });
                 if (_markerTex != 0) { _f?.DeleteTextures(1, new[] { _markerTex }); _markerTex = 0; _markerTexDirty = true; }
                 FreeHighlight();
@@ -1016,8 +1109,14 @@ namespace DSPRE.Avalonia.Gl
                         _f.TexParameteri(GlFunctions.GL_TEXTURE_2D, GlFunctions.GL_TEXTURE_WRAP_T, GlFunctions.GL_CLAMP_TO_EDGE);
                         _spriteTexCache[s.Rgba] = id;
                     }
-                    _gpuSprites.Add(new GpuSprite { Tex = id, Cx = s.Cx, Cy = s.Cy, Cz = s.Cz, HalfW = s.HalfW, HalfH = s.HalfH, Roll = s.RollDegrees, Foot = s.StandsOnFoot });
+                    _gpuSprites.Add(new GpuSprite { Tex = id, Cx = s.Cx, Cy = s.Cy, Cz = s.Cz, HalfW = s.HalfW, HalfH = s.HalfH, Roll = s.RollDegrees, Foot = s.StandsOnFoot, Flat = s.LiesFlat, Alpha = s.Alpha });
                 }
+            HashSet<byte[]> shown = new HashSet<byte[]>(_sprites?.Select(s => s.Rgba).Where(r => r != null) ?? Enumerable.Empty<byte[]>());
+            foreach (byte[] gone in _spriteTexCache.Keys.Where(k => !shown.Contains(k)).ToList())
+            {
+                _f.DeleteTextures(1, new[] { _spriteTexCache[gone] });
+                _spriteTexCache.Remove(gone);
+            }
             _spritesDirty = false;
         }
 
@@ -1181,6 +1280,28 @@ namespace DSPRE.Avalonia.Gl
             }
         }
 
+        private float[] CameraView() =>
+            Mat4.Multiply(Mat4.Multiply(Mat4.RotateZ(_roll * (float)Math.PI / 180f), Mat4.OrbitView(_distance, _yaw, _pitch)),
+                          Mat4.Translate(-_targetX, -_targetY, -_targetZ));
+
+        private float[] CameraMvp(float aspect)
+        {
+            // Flat and perspective views frame the same width at the target, so switching keeps the zoom.
+            float halfFov = _fovDegrees * 0.5f * (float)Math.PI / 180f;
+            float[] proj = _orthographic
+                ? Mat4.Ortho(_distance * (float)Math.Tan(halfFov), aspect, -1000f, 1000f)
+                : Mat4.Perspective(_fovDegrees * (float)Math.PI / 180f, aspect, 0.05f, 1000f);
+            return Mat4.Multiply(proj, CameraView());
+        }
+
+        // Picking reads the current camera, so it works before anything is drawn.
+        private float[] PickMvp()
+        {
+            _lastLogW = (float)Math.Max(1.0, Bounds.Width);
+            _lastLogH = (float)Math.Max(1.0, Bounds.Height);
+            return CameraMvp(_lastLogW / _lastLogH);
+        }
+
         protected override void OnOpenGlRender(GlInterface gl, int fb)
         {
             StepFieldAnimations();
@@ -1199,17 +1320,8 @@ namespace DSPRE.Avalonia.Gl
 
             if (_parts.Count == 0) return;
 
-            float aspect = ph == 0 ? 1f : (float)pw / ph;
-            // The flat view frames the same amount as the perspective one does at the target, so
-            // switching between them keeps the same zoom instead of jumping.
-            float halfFov = _fovDegrees * 0.5f * (float)Math.PI / 180f;
-            float[] proj = _orthographic
-                ? Mat4.Ortho(_distance * (float)Math.Tan(halfFov), aspect, -1000f, 1000f)
-                : Mat4.Perspective(_fovDegrees * (float)Math.PI / 180f, aspect, 0.05f, 1000f);
-            float[] view = Mat4.Multiply(Mat4.Multiply(Mat4.RotateZ(_roll * (float)Math.PI / 180f), Mat4.OrbitView(_distance, _yaw, _pitch)),
-                                     Mat4.Translate(-_targetX, -_targetY, -_targetZ));
-            float[] mvp = Mat4.Multiply(proj, view);
-            _lastMvp = mvp; _lastLogW = (float)Math.Max(1.0, Bounds.Width); _lastLogH = (float)Math.Max(1.0, Bounds.Height);
+            float[] mvp = CameraMvp(ph == 0 ? 1f : (float)pw / ph), view = CameraView();
+            _lastLogW = (float)Math.Max(1.0, Bounds.Width); _lastLogH = (float)Math.Max(1.0, Bounds.Height);
 
             _f.UseProgram(_program);
             RenderScreenLayers(behind: true, stride: 8 * sizeof(float));
@@ -1255,19 +1367,14 @@ namespace DSPRE.Avalonia.Gl
             _f.BindVertexArray(_vao);
 
             int stride = 8 * sizeof(float);
-            // Translucent textures go last, so opaque geometry behind them is already there to blend over.
+            // See-through textures and dimmed layers go last, over the opaque geometry behind them.
             for (int pass = 0; pass < 2; pass++)
             foreach (GpuPart part in _parts)
             {
-                if (part.TexAlpha != (pass == 1)) continue;
+                bool dimmed = _layerFades != null && _layerFades.ContainsKey(part.MaterialKey);
+                if ((part.TexAlpha || dimmed) != (pass == 1)) continue;
                 if (_hiddenNodes != null && _hiddenNodes.Contains(part.NodeIndex)) continue;
-                _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, part.Vbo);
-                _f.EnableVertexAttribArray(0);
-                _f.VertexAttribPointer(0, 3, GlFunctions.GL_FLOAT, false, stride, IntPtr.Zero);
-                _f.EnableVertexAttribArray(1);
-                _f.VertexAttribPointer(1, 2, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(3 * sizeof(float)));
-                _f.EnableVertexAttribArray(2);
-                _f.VertexAttribPointer(2, 3, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(5 * sizeof(float)));
+                BindPartVertices(part, stride);
 
                 int texId = part.TextureId;
                 string swapName = null;
@@ -1288,9 +1395,7 @@ namespace DSPRE.Avalonia.Gl
                 if (_shadeLoc >= 0) _f.Uniform1i(_shadeLoc, part.Shade ? 1 : 0);
 
                 // Materials such as h_kage shadows and puddles draw with their NSBMD alpha.
-                float alpha = part.Alpha;
-                if (_fadedMaterials != null && _fadedMaterials.TryGetValue(part.MaterialKey, out float faded))
-                    alpha = faded;
+                float alpha = PartAlpha(part);
                 // Faded all the way out is not drawn: without blending it would still cover what is behind.
                 if (alpha <= 0.001f) continue;
                 bool texAlpha = part.TexAlpha && texId != 0 && _showTextures;
@@ -1308,7 +1413,8 @@ namespace DSPRE.Avalonia.Gl
                     _f.Enable(GlFunctions.GL_POLYGON_OFFSET_FILL);
                     _f.PolygonOffset(-1f, -4f);
                 }
-                if (_texAlphaLoc >= 0) _f.Uniform1i(_texAlphaLoc, texAlpha ? 1 : 0);
+                SetSeeThrough(texAlpha, texAlpha || dimmed);
+                if (dimmed) _f.DepthMask(false);
                 _f.Uniform1f(_alphaLoc, alpha);
 
                 // A texture animation replaces the material's own texture matrix while it plays, as on the DS.
@@ -1341,6 +1447,7 @@ namespace DSPRE.Avalonia.Gl
 
                 if (cull) _f.Disable(GlFunctions.GL_CULL_FACE);
                 if (blend) _f.Disable(GlFunctions.GL_BLEND);
+                if (dimmed) _f.DepthMask(true);
                 if (texAlpha)
                 {
                     _f.Disable(GlFunctions.GL_POLYGON_OFFSET_FILL);
@@ -1471,13 +1578,24 @@ namespace DSPRE.Avalonia.Gl
             _f.Enable(GlFunctions.GL_DEPTH_TEST);
         }
 
+        private bool _gridShown;
+
+        // Overlays such as New Bark's wind reach past the map; the ground under them carries the grid.
+        private void SetSeeThrough(bool texAlpha, bool noGrid)
+        {
+            if (_texAlphaLoc >= 0) _f.Uniform1i(_texAlphaLoc, texAlpha ? 1 : 0);
+            if (_gridShown) _f.Uniform1i(_gridOnLoc, noGrid ? 0 : 1);
+        }
+
         private void ApplyTileGrid()
         {
+            _gridShown = false;
             if (_gridOnLoc < 0) return;
             NsbmdRenderModel.CellPlacement cell = default;
             if (_showTileGrid && _model?.CellPlacements != null)
                 foreach (NsbmdRenderModel.CellPlacement p in _model.CellPlacements.Values) { cell = p; break; }
             bool on = cell.Width > 0f && cell.Height > 0f;
+            _gridShown = on;
             _f.Uniform1i(_gridOnLoc, on ? 1 : 0);
             if (!on) return;
             _f.Uniform2f(_gridOriginLoc, (cell.OriginX - _model.Cx) * _model.Scale, (cell.OriginZ - _model.Cz) * _model.Scale);
@@ -1486,20 +1604,8 @@ namespace DSPRE.Avalonia.Gl
 
         private void RenderOverlay(int stride)
         {
-            if (_overlayDirty)
-            {
-                if (_overlayVbo != 0) { _f.DeleteBuffers(1, new[] { _overlayVbo }); _overlayVbo = 0; }
-                if (_overlayMesh != null && _overlayCount > 0)
-                {
-                    int[] arr = new int[1]; _f.GenBuffers(1, arr); _overlayVbo = arr[0];
-                    _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, _overlayVbo);
-                    GCHandle h = GCHandle.Alloc(_overlayMesh, GCHandleType.Pinned);
-                    try { _f.BufferData(GlFunctions.GL_ARRAY_BUFFER, (IntPtr)(_overlayMesh.Length * sizeof(float)), h.AddrOfPinnedObject(), GlFunctions.GL_STATIC_DRAW); }
-                    finally { h.Free(); }
-                }
-                _overlayDirty = false;
-            }
-            if (_overlayVbo == 0 || _overlayCount == 0) return;
+            if (_overlayDirty) { Reupload(ref _overlayVbo, _overlayMesh, _overlayCount); _overlayDirty = false; }
+            if (_overlayVbo == 0 || _overlayCount == 0) { RenderCursor(stride); return; }
 
             _f.Enable(GlFunctions.GL_BLEND);
             // Translucent COLOUR tint over the tile's texture (keeps the permission colour, not a darkening shadow).
@@ -1511,15 +1617,36 @@ namespace DSPRE.Avalonia.Gl
             _f.Uniform1i(_hasTexLoc, 0);
             _f.Uniform1f(_alphaLoc, _overlayAlpha);
 
-            _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, _overlayVbo);
-            _f.EnableVertexAttribArray(0); _f.VertexAttribPointer(0, 3, GlFunctions.GL_FLOAT, false, stride, IntPtr.Zero);
-            _f.EnableVertexAttribArray(1); _f.VertexAttribPointer(1, 2, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(3 * sizeof(float)));
-            _f.EnableVertexAttribArray(2); _f.VertexAttribPointer(2, 3, GlFunctions.GL_FLOAT, false, stride, (IntPtr)(5 * sizeof(float)));
+            BindVertices(_overlayVbo, stride);
             _f.DrawArrays(GlFunctions.GL_TRIANGLES, 0, _overlayCount);
 
             _f.DepthMask(true);
             _f.Disable(GlFunctions.GL_BLEND);
             _f.Uniform1f(_alphaLoc, 1f);
+            RenderCursor(stride);
+        }
+
+        private void Reupload(ref int vbo, float[] mesh, int count)
+        {
+            if (vbo != 0) { _f.DeleteBuffers(1, new[] { vbo }); vbo = 0; }
+            if (mesh == null || count <= 0) return;
+            int[] arr = new int[1]; _f.GenBuffers(1, arr); vbo = arr[0];
+            _f.BindBuffer(GlFunctions.GL_ARRAY_BUFFER, vbo);
+            GCHandle h = GCHandle.Alloc(mesh, GCHandleType.Pinned);
+            try { _f.BufferData(GlFunctions.GL_ARRAY_BUFFER, (IntPtr)(mesh.Length * sizeof(float)), h.AddrOfPinnedObject(), GlFunctions.GL_STATIC_DRAW); }
+            finally { h.Free(); }
+        }
+
+        private void RenderCursor(int stride)
+        {
+            if (_cursorDirty) { Reupload(ref _cursorVbo, _cursorMesh, _cursorCount); _cursorDirty = false; }
+            if (_cursorVbo == 0 || _cursorCount == 0) return;
+            _f.Disable(GlFunctions.GL_DEPTH_TEST);
+            _f.Uniform1i(_hasTexLoc, 0);
+            _f.Uniform1f(_alphaLoc, 1f);
+            BindVertices(_cursorVbo, stride);
+            _f.DrawArrays(GlFunctions.GL_TRIANGLES, 0, _cursorCount);
+            _f.Enable(GlFunctions.GL_DEPTH_TEST);
         }
 
         private void RenderHighlight(int stride)
@@ -1681,6 +1808,8 @@ namespace DSPRE.Avalonia.Gl
 
                 float ax = nrx * s.HalfW, ay = nry * s.HalfW, az = nrz * s.HalfW;
                 float bx = nux * (s.HalfH * 2f), by = nuy * (s.HalfH * 2f), bz = nuz * (s.HalfH * 2f);
+                if (s.Flat) { ax = s.HalfW; ay = 0f; az = 0f; bx = 0f; by = 0f; bz = -s.HalfH * 2f; }
+                _f.Uniform1f(_alphaLoc, s.Alpha);
                 float footX = s.Cx - bx * 0.5f, footY = s.Cy - by * 0.5f, footZ = s.Cz - bz * 0.5f;
                 if (s.Foot) { footX = s.Cx; footY = s.Cy - s.HalfH; footZ = s.Cz; }
                 float blx = footX - ax, bly = footY - ay, blz = footZ - az;
@@ -1707,6 +1836,7 @@ namespace DSPRE.Avalonia.Gl
                 _f.DrawArrays(GlFunctions.GL_TRIANGLES, 0, 6);
             }
 
+            _f.Uniform1f(_alphaLoc, 1f);
             _f.Uniform1i(_hasTexLoc, 0);
             _f.DepthMask(true);
             _f.Enable(GlFunctions.GL_DEPTH_TEST);

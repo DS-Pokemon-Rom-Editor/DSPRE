@@ -25,6 +25,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void LoadMap(int index)
         {
             ClearPendingEvents();
+            ForgetShownMaps();
             try
             {
                 _map = new MapFile(new MemoryStream(_archive.Read(index) ?? throw new FileNotFoundException($"Map {index} is missing.")), GameFamily);
@@ -38,6 +39,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 ResetUndo();
                 StatusText = "";
                 OnPropertyChanged(nameof(CanEditModel));
+                OnPropertyChanged(nameof(EditModelTip));
                 OnPropertyChanged(nameof(FocusedMapIndex));
                 OnPropertyChanged(nameof(Collisions));
                 OnPropertyChanged(nameof(Types));
@@ -47,6 +49,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     BuildPreview();
                     RebuildOverlay();
                     MapLoaded?.Invoke(this, EventArgs.Empty);
+                    RefillTerrain();
                 }
             }
             catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.LoadMap", ex))
@@ -57,11 +60,17 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void RebuildPreview()
         {
+            if (_showOriginal && !_drawingOriginal) StopShowingOriginal();
             if (IsHeaderView) RebuildHeaderPreview();
             else BuildPreview();
             RebuildOverlay();
-            MapLoaded?.Invoke(this, EventArgs.Empty);
+            SameScene = true;
+            try { MapLoaded?.Invoke(this, EventArgs.Empty); }
+            finally { SameScene = false; }
+            if (_terrainMode) CountMap();
         }
+
+        public bool SameScene { get; private set; }
 
         private void RefreshView()
         {
@@ -77,7 +86,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             int keep = _headerMapsOf == _headerId ? _selectedHeaderMap : 0;
             _headerMapsOf = _headerId;
             HeaderMapNames.Clear();
-            foreach (HeaderMapCell c in _headerCells) HeaderMapNames.Add($"Map {c.MapIndex}");
+            foreach (HeaderMapCell c in _headerCells) HeaderMapNames.Add(CellName(c));
             _selectedHeaderMap = -1;
             SelectedHeaderMapIndex = _headerCells.Count == 0 ? -1 : Math.Clamp(keep, 0, _headerCells.Count - 1);
             ResetUndo();
@@ -87,6 +96,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             Model3D = null;
             _headerCells.Clear();
+            ForgetShownMaps();
             SelectedBuildingIndex = -1;
             try
             {
@@ -117,9 +127,10 @@ namespace DSPRE.Avalonia.ViewModels.World
                         }
 
                         float altitudeY = matrix.HasHeightsSection ? matrix.Altitudes[y, x] * (NsbmdGeometry.TileSize / 2f) : 0f;
-                        MapFile map = new MapFile(mapIndex, GameFamily, discardMoveperms: false);
-                        _headerCells.Add(new HeaderMapCell { CellX = x, CellY = y, MapIndex = mapIndex, AreaId = areaId, AltitudeY = altitudeY, Map = map });
+                        _headerCells.Add(new HeaderMapCell { CellX = x, CellY = y, MapIndex = mapIndex, AreaId = areaId, AltitudeY = altitudeY, Map = CellMap(mapIndex), HeaderId = (ushort)_headerId });
                     }
+                if (_headerCells.Count > 0 && SettingsManager.Settings.ShowNeighbourHeaders && Gating.Gates.Shows("Beta.MapPainting"))
+                    AddNeighbourCells(matrix);
 
                 if (_headerCells.Count == 0)
                 {
@@ -128,12 +139,13 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
 
                 Model3D = MatrixSceneBuilder.BuildFromLoaded(GameFamily,
-                    _headerCells.Select(c => (c.CellX, c.CellY, c.Map, c.AreaId, c.AltitudeY)), StitchMode);
+                    _headerCells.Select(c => (c.CellX, c.CellY, c.Map, c.AreaId, c.AltitudeY)),
+                    areaOf: StagedArea, mapPack: MapPack, polygons: true);
                 ShowHeaderMaps();
                 RefreshBuildings();
                 SetClean();
                 StatusText = Model3D != null
-                    ? $"Header {_headerId}: {Plural.Of(_headerCells.Count, "map")} stitched."
+                    ? $"Header {_headerId}: {Plural.Of(_headerCells.Count(c => !c.Neighbour), "map")}{NeighbourNote()}."
                     : $"Header {_headerId}: no renderable maps.";
             }
             catch (Exception ex)
@@ -141,8 +153,51 @@ namespace DSPRE.Avalonia.ViewModels.World
                 AppLogger.Error("Header map preview failed: " + ex.Message);
                 StatusText = "Header map render failed: " + ex.Message;
             }
+            finally { RefillTerrain(); }
             RebuildOverlay();
             MapLoaded?.Invoke(this, EventArgs.Empty);
+        }
+
+        private string NeighbourNote()
+        {
+            int around = _headerCells.Count(c => c.Neighbour);
+            return around == 0 ? "" : $", {Plural.Of(around, "neighbouring map")} around them";
+        }
+
+        // Cells showing the same map share it, or Save would keep only the last cell's edits.
+        private MapFile CellMap(int mapIndex)
+        {
+            if (_headerCells.FirstOrDefault(c => c.MapIndex == mapIndex)?.Map is MapFile shown) return shown;
+            MapFile map = new MapFile(mapIndex, GameFamily, discardMoveperms: false);
+            map.KeptPlates = _platesToClear.Contains(mapIndex) ? new List<BdhcBuild.Piece>() : KeptPlatesFile.Load(mapIndex);
+            return map;
+        }
+
+        private static string CellName(HeaderMapCell c) => c.Neighbour ? $"Map {c.MapIndex} (header {c.HeaderId})" : $"Map {c.MapIndex}";
+
+        private void AddNeighbourCells(GameMatrix matrix)
+        {
+            if (!matrix.HasHeadersSection) return;
+            HashSet<(int x, int y)> own = _headerCells.Select(c => (c.CellX, c.CellY)).ToHashSet();
+            HashSet<(int x, int y)> ring = new HashSet<(int x, int y)>();
+            foreach ((int ox, int oy) in own)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int x = ox + dx, y = oy + dy;
+                        if (x < 0 || y < 0 || x >= matrix.Width || y >= matrix.Height || own.Contains((x, y))) continue;
+                        if (matrix.Maps[y, x] != GameMatrix.EMPTY && matrix.Headers[y, x] != _headerId) ring.Add((x, y));
+                    }
+            foreach ((int x, int y) in ring.OrderBy(c => c.y).ThenBy(c => c.x))
+            {
+                ushort header = matrix.Headers[y, x];
+                byte areaId;
+                try { areaId = MapHeader.GetMapHeader(header) is MapHeader h ? h.AreaDataID : (byte)0; }
+                catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.AddNeighbourCells", ex)) { continue; }
+                int mapIndex = matrix.Maps[y, x];
+                float altitudeY = matrix.HasHeightsSection ? matrix.Altitudes[y, x] * (NsbmdGeometry.TileSize / 2f) : 0f;
+                _headerCells.Add(new HeaderMapCell { CellX = x, CellY = y, MapIndex = mapIndex, AreaId = areaId, AltitudeY = altitudeY, Map = CellMap(mapIndex), HeaderId = header, Neighbour = true });
+            }
         }
 
         // Re-stitches from memory, not disk, so unsaved painting and building edits show.
@@ -152,7 +207,8 @@ namespace DSPRE.Avalonia.ViewModels.World
             try
             {
                 Model3D = MatrixSceneBuilder.BuildFromLoaded(GameFamily,
-                    _headerCells.Select(c => (c.CellX, c.CellY, c.Map, c.AreaId, c.AltitudeY)), StitchMode);
+                    _headerCells.Select(c => (c.CellX, c.CellY, c.Map, c.AreaId, c.AltitudeY)),
+                    areaOf: StagedArea, mapPack: MapPack, polygons: true);
             }
             catch (Exception ex) { AppLogger.Error("Header preview rebuild failed: " + ex.Message); }
         }
@@ -173,7 +229,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             get
             {
-                try { return AreaForMap(_selectedMapIndex) is byte id ? new AreaData(id) : null; }
+                try { return AreaForMap(_selectedMapIndex) is byte id ? AreaNow(id) : null; }
                 catch (Exception ex) { AppLogger.WarnOnce("MapEditorViewModel.Area", ex); return null; }
             }
         }
@@ -194,7 +250,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                         if (matrix.Maps[y, x] != GameMatrix.EMPTY) used++;
                 MatrixInfo = $"{matrix.Width}×{matrix.Height}, {Plural.Of(used, "map")}";
                 byte fallback = AreaForMap(matrix.Maps[0, 0]) ?? 0;
-                Model3D = MatrixSceneBuilder.Build(matrix, fallback, GameFamily, AreaForMap, mode: StitchMode);
+                Model3D = MatrixSceneBuilder.Build(matrix, fallback, GameFamily, AreaForMap, polygons: true);
                 StatusText = Model3D != null
                     ? $"Matrix {_selectedMatrix}: {matrix.Width}×{matrix.Height}, {Plural.Of(used, "map")} stitched."
                     : $"Matrix {_selectedMatrix} has no renderable maps.";
@@ -235,9 +291,10 @@ namespace DSPRE.Avalonia.ViewModels.World
             _suppress = true;
             try
             {
-                // Adding textures makes a new pack.
-                int packs = Filesystem.GetMapTexturesCount();
+                // Adding textures makes a new pack, and undo or Discard can take it away again.
+                int packs = _staged.Count(DirNames.MapTextures);
                 for (int i = MapTilesets.Count; i < packs; i++) MapTilesets.Add("Map textures " + i);
+                while (MapTilesets.Count > packs) MapTilesets.RemoveAt(MapTilesets.Count - 1);
                 if (MapTilesets.Count > 0)
                 {
                     _mapTilesetIndex = Math.Min(_area.MapTileset, MapTilesets.Count - 1);
@@ -319,13 +376,13 @@ namespace DSPRE.Avalonia.ViewModels.World
 
                 // Textures are always bound; ShowTextures only hides them.
                 if (_mapTilesetIndex >= 0 && _map.MapModel?.Models != null && _map.MapModel.Models.Length > 0)
-                    BindNsbtx(_map.MapModel, ArchiveMembers.PathOf(DirNames.MapTextures, _mapTilesetIndex));
+                    BindNsbtx(_map.MapModel, MapPack(_mapTilesetIndex));
 
                 // HGSS: the map's area data picks interior or exterior buildings, as in MatrixSceneBuilder.
                 List<PlacedBuilding> buildings = new List<PlacedBuilding>();
                 DirNames models = DirNames.ExteriorBuildingModels;
                 if (GameFamily == GameFamilies.HGSS)
-                    try { if (AreaForMap(_selectedMapIndex) is byte aid) models = new AreaData(aid).BuildingModels; }
+                    try { if (AreaForMap(_selectedMapIndex) is byte aid) models = AreaNow(aid).BuildingModels; }
                     catch { /* fall back to exterior */ }
                 byte[] bldTex = null;
                 if (_buildingTilesetIndex > 0)
@@ -368,16 +425,15 @@ namespace DSPRE.Avalonia.ViewModels.World
                 TextureSrtAnimation scroll = null;
                 try { if (AreaForMap(_selectedMapIndex) is byte aid) scroll = GroundAnimationSet.ForArea(new AreaData(aid)); } catch (Exception ex) { AppLogger.Warn("Map editor: ground animation: " + ex.Message); }
                 Model3D = NsbmdGeometry.BuildScene(_map.MapModel?.Models?.Length > 0 ? _map.MapModel.Models[0] : null, buildings,
-                                                   MatrixSceneBuilder.FieldAnimationFrames(_map.MapModel), scroll);
+                                                   MatrixSceneBuilder.FieldAnimationFrames(_map.MapModel), scroll, polygons: true);
             }
             catch (Exception ex) { AppLogger.Error("Map preview build failed: " + ex.Message); }
         }
 
-        private static void BindNsbtx(NSBMD container, string path)
+        private static void BindNsbtx(NSBMD container, byte[] pack)
         {
             try
             {
-                byte[] pack = ArchiveMembers.ReadOrNull(path);
                 if (pack == null) return;
                 container.Materials = NSBTXLoader.LoadNsbtx(new MemoryStream(pack), out container.Textures, out container.Palettes);
                 container.MatchTextures();
@@ -387,6 +443,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void RefreshBuildings()
         {
+            _kept.Clear();
             Buildings.Clear();
             _headerBuildingIndex.Clear();
             RaiseBuildingLimit();
@@ -395,7 +452,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 for (int ci = 0; ci < _headerCells.Count; ci++)
                 {
                     HeaderMapCell cell = _headerCells[ci];
-                    if (cell.Map?.Buildings == null) continue;
+                    if (cell.Map?.Buildings == null || !Paintable(cell)) continue;
                     for (int bi = 0; bi < cell.Map.Buildings.Count; bi++)
                     {
                         Buildings.Add($"Map {cell.MapIndex} · Building {bi:D2}");

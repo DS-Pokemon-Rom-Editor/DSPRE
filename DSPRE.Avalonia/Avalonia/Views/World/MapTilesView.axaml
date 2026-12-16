@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:gl="clr-namespace:DSPRE.Avalonia.Gl"
              xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
+             xmlns:world="clr-namespace:DSPRE.Avalonia.Views.World"
              x:Class="DSPRE.Avalonia.Views.World.MapTilesView"
              x:DataType="vm:MapTilesViewModel">
   <UserControl.Styles>
@@ -26,10 +27,10 @@
       <Button Content="Export set…" controls:Icon.Key="export" Click="SaveSet_Click" Margin="4,0,0,0" IsEnabled="{Binding Ready}"/>
       <Button Content="Add textures to ROM" controls:Icon.Key="addIcon" Click="PutPictures_Click" Margin="4,0,0,0"
               IsEnabled="{Binding HasOwnPictures}"
-              ToolTip.Tip="New texture pack for this area"/>
+              ToolTip.Tip="New map textures for this area"/>
       <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="6,1"/>
       <Button Content="Apply" Click="Apply_Click" IsEnabled="{Binding Ready}"/>
-      <CheckBox Content="Rebuild terrain" IsChecked="{Binding AlsoTerrain}"
+      <CheckBox Content="Walking heights" IsChecked="{Binding AlsoTerrain}"
                 VerticalAlignment="Center" Margin="6,0,0,0"/>
       <CheckBox Content="Walls" IsChecked="{Binding AlsoWalls}"
                 VerticalAlignment="Center" Margin="6,0,0,0"
@@ -37,9 +38,9 @@
       <CheckBox Content="{Binding SavedNote}" IsChecked="{Binding AlsoSaved}"
                 VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding HasSaved}"
                 ToolTip.Tip="PDSMS's saved files for this map"/>
-      <CheckBox Content="Auto collision" IsChecked="{Binding AlsoMovement}"
+      <CheckBox Content="Auto permissions" IsChecked="{Binding AlsoMovement}"
                 VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding SetHasMovement}"
-                ToolTip.Tip="Collision defaults from the tileset"/>
+                ToolTip.Tip="Default permissions from the tileset"/>
       <Button Content="Revert" Click="Undo_Click" IsEnabled="{Binding CanUndo}" Margin="4,0,0,0"
               ToolTip.Tip="Undo the last Apply"/>
       <controls:FusionAutoCompleteBox ItemsSource="{Binding ProjectMaps}" SelectedIndex="{Binding ProjectMap}" Margin="8,0,0,0"
@@ -121,7 +122,7 @@
             </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:MapTilesViewModel+TileRow">
-                <Border Width="46" Height="46" Background="#12141A" CornerRadius="2" Opacity="{Binding Fade}">
+                <Border Width="46" Height="46" Background="{DynamicResource Editor.PictureBg}" CornerRadius="2" Opacity="{Binding Fade}">
                   <ToolTip.Tip>
                     <StackPanel Spacing="4">
                       <Image Source="{Binding Big}" Width="160" Height="160" RenderOptions.BitmapInterpolationMode="None"/>
@@ -143,155 +144,11 @@
         </TabItem>
 
         <TabItem Header="Smart">
-          <StackPanel Spacing="4">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-                <Button Classes="small" controls:Icon.Key="addIcon" Click="AddSmart_Click" IsEnabled="{Binding Ready}" ToolTip.Tip="New smart drawing"/>
-                <Button Classes="small" controls:Icon.Key="deleteIcon" Click="RemoveSmart_Click" IsEnabled="{Binding HasSmartDrawing}" ToolTip.Tip="Remove smart drawing"/>
-              </StackPanel>
-              <TextBlock Text="Smart drawings" VerticalAlignment="Center" FontWeight="SemiBold"/>
-            </DockPanel>
-            <ListBox Classes="strip" ItemsSource="{Binding SmartDrawings}" SelectedIndex="{Binding SmartIndex}"
-                     MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-              <ListBox.ItemsPanel>
-                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-              </ListBox.ItemsPanel>
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:MapTilesViewModel+SmartRow">
-                  <Image Source="{Binding Picture}" Width="100" Height="60" RenderOptions.BitmapInterpolationMode="None"/>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <ItemsControl ItemsSource="{Binding Slots}" IsVisible="{Binding HasSmartDrawing}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><UniformGrid Columns="5" Rows="3" Width="250" HorizontalAlignment="Left"/></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:MapTilesViewModel+SlotRow">
-                  <Border Width="48" Height="48" Margin="1" Background="#12141A" BorderThickness="1"
-                          BorderBrush="{DynamicResource Editor.Separator}" ToolTip.Tip="{Binding Tip}"
-                          Tag="{Binding Slot}" PointerPressed="Slot_PointerPressed">
-                    <Image Source="{Binding Picture}" Width="44" Height="44" RenderOptions.BitmapInterpolationMode="None"/>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+          <world:SmartDrawingsView/>
         </TabItem>
 
         <TabItem Header="Tile">
-          <ScrollViewer>
-            <StackPanel Spacing="6" IsEnabled="{Binding HasChosen}">
-              <TextBox Text="{Binding TileName}"/>
-              <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto">
-                <TextBlock Text="Width" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <NumericUpDown Grid.Column="1" Value="{Binding TileWide}" Minimum="1" Maximum="6" Increment="1"/>
-                <TextBlock Grid.Column="2" Text="Height" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                <NumericUpDown Grid.Column="3" Value="{Binding TileDeep}" Minimum="1" Maximum="6" Increment="1"/>
-              </Grid>
-              <TextBlock Text="Material" FontWeight="SemiBold"/>
-              <ComboBox ItemsSource="{Binding TilePictures}" SelectedItem="{Binding LookPicture}" HorizontalAlignment="Stretch"/>
-              <TextBlock Text="Offset" FontWeight="SemiBold"/>
-              <UniformGrid Columns="6">
-                <Button Classes="small" controls:Icon.Key="arrowleft" Click="NudgeWest_Click" ToolTip.Tip="-X"/>
-                <Button Classes="small" controls:Icon.Key="arrowright" Click="NudgeEast_Click" ToolTip.Tip="+X"/>
-                <Button Classes="small" controls:Icon.Key="arrowup" Click="NudgeNorth_Click" ToolTip.Tip="-Z"/>
-                <Button Classes="small" controls:Icon.Key="arrowdown" Click="NudgeSouth_Click" ToolTip.Tip="+Z"/>
-                <Button Classes="small" controls:Icon.Key="raise" Click="NudgeUp_Click" ToolTip.Tip="+Y"/>
-                <Button Classes="small" controls:Icon.Key="lower" Click="NudgeDown_Click" ToolTip.Tip="-Y"/>
-              </UniformGrid>
-              <UniformGrid Columns="2">
-                <Button Classes="small" Content="Rotate" controls:Icon.Key="rotate" Click="TurnShape_Click"/>
-                <Button Classes="small" Content="Mirror" Click="Mirror_Click"/>
-              </UniformGrid>
-              <TextBlock Text="Tileset" FontWeight="SemiBold"/>
-              <UniformGrid Columns="2">
-                <Button Classes="small" Content="Move up" controls:Icon.Key="arrowup" Click="MoveEarlier_Click"/>
-                <Button Classes="small" Content="Move down" controls:Icon.Key="arrowdown" Click="MoveLater_Click"/>
-                <Button Classes="small" Content="Duplicate" controls:Icon.Key="copy" Click="Duplicate_Click"/>
-                <Button Classes="small" Content="Remove" controls:Icon.Key="deleteIcon" Click="RemoveTile_Click"/>
-              </UniformGrid>
-              <Button Classes="small" Content="Append tiles…" Click="AddTiles_Click" HorizontalAlignment="Stretch"
-                      IsEnabled="{Binding Ready}"/>
-              <TextBlock Text="Collision defaults" FontWeight="SemiBold"/>
-              <ItemsControl ItemsSource="{Binding CollisionCells}" HorizontalAlignment="Left">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="{Binding CollisionColumns}" Rows="{Binding CollisionRows}"/>
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MapTilesViewModel+CollisionCell">
-                    <Border Width="44" Height="36" Margin="1" Background="{Binding Fill}" BorderBrush="{Binding Edge}"
-                            BorderThickness="2" CornerRadius="2" Tag="{Binding Index}" ToolTip.Tip="{Binding Tip}"
-                            PointerPressed="CollisionCell_PointerPressed" Cursor="Hand">
-                      <TextBlock Text="{Binding Text}" FontSize="10" Foreground="White" TextAlignment="Center"
-                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-                <TextBlock Text="Collision" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !HasFootsteps}"/>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding WalkChoices}" SelectedIndex="{Binding CellWalkIndex}"
-                          HorizontalAlignment="Stretch" IsVisible="{Binding !HasFootsteps}"/>
-                <TextBlock Text="Walking" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding CellWalkingChoices}" SelectedIndex="{Binding CellWalking}"
-                          HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}"/>
-                <TextBlock Grid.Row="1" Text="Footstep sound" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
-                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CellFootstepChoices}" SelectedIndex="{Binding CellFootstep}"
-                          HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}" IsEnabled="{Binding CellHasWalking}"
-                          ToolTip.Tip="{Binding CellFootstepTip}"/>
-                <TextBlock Grid.Row="2" Text="Type" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TypeChoices}" SelectedIndex="{Binding CellTypeIndex}"
-                          HorizontalAlignment="Stretch" MaxDropDownHeight="360"/>
-              </Grid>
-              <Button Classes="small" Content="Save to tileset" controls:Icon.Key="saveButton" Click="SaveCollision_Click" HorizontalAlignment="Stretch"
-                      IsVisible="{Binding ChosenFromTileset}" IsEnabled="{Binding CollisionUnsaved}"
-                      ToolTip.Tip="Save collision to the tileset's .pdsts.meta"/>
-              <Expander Header="Advanced" HorizontalAlignment="Stretch">
-                <StackPanel Spacing="6">
-                  <TextBlock Text="Tileable" FontWeight="SemiBold"/>
-                  <UniformGrid Columns="2">
-                    <CheckBox Content="X" IsChecked="{Binding TileJoinsAcross}"/>
-                    <CheckBox Content="Y" IsChecked="{Binding TileJoinsDown}"/>
-                    <CheckBox Content="U" IsChecked="{Binding TileRepeatsAcross}"/>
-                    <CheckBox Content="V" IsChecked="{Binding TileRepeatsDown}"/>
-                  </UniformGrid>
-                  <CheckBox Content="Global texture mapping" IsChecked="{Binding TileAcrossTheMap}"/>
-                  <TextBlock Text="Look" FontWeight="SemiBold"/>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Text="Alpha" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <NumericUpDown Grid.Column="1" Value="{Binding LookAlpha}" Minimum="0" Maximum="31" Increment="1"
-                                   ToolTip.Tip="0 to 31"/>
-                  </Grid>
-                  <CheckBox Content="Both faces" IsChecked="{Binding LookBothSides}"/>
-                  <CheckBox Content="Fog" IsChecked="{Binding LookFog}"/>
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock Text="Lights" VerticalAlignment="Center"/>
-                    <CheckBox Content="1" IsChecked="{Binding LookLight0}"/>
-                    <CheckBox Content="2" IsChecked="{Binding LookLight1}"/>
-                    <CheckBox Content="3" IsChecked="{Binding LookLight2}"/>
-                    <CheckBox Content="4" IsChecked="{Binding LookLight3}"/>
-                  </StackPanel>
-                </StackPanel>
-              </Expander>
-              <Expander Header="Animation" HorizontalAlignment="Stretch" IsVisible="{Binding CanAnimate}">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="{Binding AnimationNote}" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Subtle}"/>
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="Steps per frame" VerticalAlignment="Center"/>
-                    <NumericUpDown Value="{Binding AnimationStep}" Minimum="1" Maximum="255" Increment="1" Width="110"
-                                   ToolTip.Tip="30 steps a second"/>
-                  </StackPanel>
-                  <UniformGrid Columns="2">
-                    <Button Content="Frames…" Click="AnimFrames_Click" Margin="0,0,2,0" ToolTip.Tip="PNGs the picture's size"/>
-                    <Button Content="Stop" controls:Icon.Key="stop" Click="AnimStop_Click" IsEnabled="{Binding IsAnimated}"/>
-                  </UniformGrid>
-                </StackPanel>
-              </Expander>
-            </StackPanel>
-          </ScrollViewer>
+          <world:TileSettingsView/>
         </TabItem>
       </TabControl>
 
@@ -313,10 +170,10 @@
       </Grid>
 
       <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto">
-        <Border Grid.Row="0" x:Name="GlHost" Background="#0E1014" CornerRadius="3" MinHeight="200">
+        <Border Grid.Row="0" x:Name="GlHost" Background="{DynamicResource Editor.PictureBg}" CornerRadius="3" MinHeight="200">
           <gl:NsbmdGlControl x:Name="GlView"/>
         </Border>
-        <Border Grid.Row="1" x:Name="TileHost" Height="110" Background="#12141A" CornerRadius="3" Margin="0,6,0,0">
+        <Border Grid.Row="1" x:Name="TileHost" Height="110" Background="{DynamicResource Editor.PictureBg}" CornerRadius="3" Margin="0,6,0,0">
           <gl:NsbmdGlControl x:Name="TileView"/>
         </Border>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
@@ -364,7 +221,7 @@
                 <DataTemplate x:DataType="vm:MapTilesViewModel+HeightRow">
                   <Border Background="{Binding Swatch}" Width="52" Height="16" CornerRadius="2">
                     <TextBlock Text="{Binding Said}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               FontSize="11" Foreground="#1A1A1E"/>
+                               FontSize="11" Foreground="{DynamicResource Editor.OnSwatch}"/>
                   </Border>
                 </DataTemplate>
               </ListBox.ItemTemplate>

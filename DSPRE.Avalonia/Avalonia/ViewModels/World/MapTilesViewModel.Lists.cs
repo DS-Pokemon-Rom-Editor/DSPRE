@@ -28,6 +28,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (_set == null) { Brush = -1; _tileOrder.Clear(); ShowTileList(); return; }
 
             int[] uses = TileUses();
+            HashSet<string> carried = WhatTheAreaCarries().pictures;
             for (int i = 0; i < _set.Tiles.Count; i++)
             {
                 MapTileset.Tile tile = _set.Tiles[i];
@@ -42,6 +43,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                     Pictures = string.Join(", ", tile.Pictures.Where(p => !string.IsNullOrEmpty(p))),
                     Size = tile.Spreads && !(tile.Name ?? "").Contains($"{tile.Wide}x{tile.Deep}") ? $"  ·  {tile.Wide}x{tile.Deep} squares" : "",
                     Uses = uses[i],
+                    Lacks = carried.Count > 0 && tile.Pictures.Any(p => !string.IsNullOrEmpty(p) && !carried.Contains(NitroDictionary.Fit(p))),
                 });
             }
 
@@ -108,6 +110,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             FillSlots();
             Raise(nameof(SmartIndex));
             Raise(nameof(HasSmartDrawing));
+            Raise(nameof(RemoveSmartTip));
         }
 
         private void FillSlots()

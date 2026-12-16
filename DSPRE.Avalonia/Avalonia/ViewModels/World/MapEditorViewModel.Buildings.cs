@@ -25,6 +25,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         // In header view only the map that owns the selected building is marked dirty.
         private void MarkSelectedBuildingDirty()
         {
+            _kept.Clear();
             if (IsHeaderView && _selectedBuildingIndex >= 0 && _selectedBuildingIndex < _headerBuildingIndex.Count)
             {
                 (int ci, int _) = _headerBuildingIndex[_selectedBuildingIndex];
@@ -40,6 +41,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             set
             {
                 if (!Set(ref _selectedBuildingIndex, value)) return;
+                _declinedMap = -1;
                 if (IsHeaderView && value >= 0 && value < _headerBuildingIndex.Count) SelectedHeaderMapIndex = _headerBuildingIndex[value].CellIndex;
                 LoadBuildingDetail();
             }
@@ -56,13 +58,18 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 if (value < -1 || value >= _headerCells.Count || !Set(ref _selectedHeaderMap, value)) return;
                 OnPropertyChanged(nameof(CanEditModel));
+                OnPropertyChanged(nameof(EditModelTip));
                 OnPropertyChanged(nameof(FocusedMapIndex));
                 RefreshPermissionMap();
+                if (_terrainMode) RefreshLayers();
             }
         }
 
         public bool CanEditModel => IsSingleMap ? _map != null
-            : IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count;
+            : IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count && Paintable(_headerCells[_selectedHeaderMap]);
+
+        public string EditModelTip => CanEditModel ? "Build, edit or import the model"
+            : IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count ? "This map is view only" : "Pick a map first";
 
         public int FocusedMapIndex => IsSingleMap ? _selectedMapIndex
             : IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count ? _headerCells[_selectedHeaderMap].MapIndex : -1;
@@ -72,7 +79,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             _modelAreaId = AreaIdForImport;
             if (IsSingleMap) return _map != null;
             if (!CanEditModel) return false;
-            // Single-map fields follow the header map until EndModelEdit, for import checks and warp moves.
+            // Single-map fields follow the header map until EndModelEdit.
             HeaderMapCell cell = _headerCells[_selectedHeaderMap];
             _modelAreaId = cell.AreaId;
             _borrowed = (_map, _selectedMapIndex);
@@ -88,7 +95,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public int AreaIdForImport => _area == null ? -1 : _areaId;
 
         // Import review, or null. Call while the imported map is open, as events check _map.
-        public MapImportReviewViewModel ReviewImport((byte[,] collisions, byte[,] types) permissionsBefore, bool fromModelWindow)
+        public MapImportReviewViewModel ReviewImport((byte[,] collisions, byte[,] types) permissionsBefore, bool fromModelWindow = false)
         {
             if (_map == null) return null;
             int areaId = fromModelWindow ? _modelAreaId : AreaIdForImport;
@@ -96,7 +103,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             int pack = MapTilesetIndex;
             if (areaId >= 0)
             {
-                try { pack = new AreaData((byte)areaId).MapTileset; }
+                try { pack = Textures.PackOf((byte)areaId); }
                 catch (Exception ex) when (ex is IOException || ex is ArgumentException) { }   // without the area data the current tileset is kept
             }
             List<MapImportCheck.BuildingTrouble> buildings;
@@ -107,24 +114,28 @@ namespace DSPRE.Avalonia.ViewModels.World
                 buildings = new List<MapImportCheck.BuildingTrouble>();
             }
             MapImportReviewViewModel review = new MapImportReviewViewModel(this, $"Map {_selectedMapIndex}", _map, areaId, pack,
-                                                                           buildings, EventsOnUnwalkableSquares(permissionsBefore));
+                                                                           buildings, EventsOnUnwalkableSquares(permissionsBefore),
+                                                                           MapPack, _staged.Count(DirNames.MapTextures));
             return review.HasAny ? review : null;
         }
 
         public void EndModelEdit()
         {
-            if (_borrowed is not (MapFile map, int index)) return;
+            if (_borrowed is not { } was) return;
             _borrowed = null;
-            _map = map;
-            _selectedMapIndex = index;
+            (_map, _selectedMapIndex) = was;
         }
 
         private void OpenModelEditor(int index, byte areaId)
         {
             WatchGeometry();
+            MapModel.Tiles.Textures = MapModel.Shape.Textures = Textures;
             MapModel.Open(_map, areaId, GameFamily, $"Map {index}");
             MapModel.Tiles.AreasOfMap = () => AreasUsingMap(index, out _);
             MapModel.Tiles.WarpsFollow = (was, dx, dz) => MoveWarpsWith(index, was, dx, dz);
+            MapModel.Tiles.WarpTiles = () => WarpTilesOf(index);
+            MapModel.Tiles.OutsideNow = OutsideNow;
+            MapModel.Tiles.BuildingsTurn = BuildingRotationEnabled;
             MapModel.Tiles.SelectedBuilding = -1;
             MapModel.HeadersOfMap = () => HeadersUsingMap(index).Select(h => h.header).Distinct().OrderBy(h => h).ToList();
         }
@@ -179,15 +190,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         public void RefreshBuildingRotationPatchState()
         {
-            try
-            {
-                BuildingRotationEnabled = RomPatchState.FlagBuildingRotationPatchApplied || PatchToolboxLogic.CheckFilesBuildingRotationPatchApplied();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.WarnOnce("MapEditorViewModel.RefreshBuildingRotationPatchState", ex);
-                BuildingRotationEnabled = false;
-            }
+            BuildingRotationEnabled = RomPatchState.BuildingsTurn;
         }
 
         private void OnRomPatchStateChanged(object sender, EventArgs e) => RefreshBuildingRotationPatchState();
@@ -199,6 +202,10 @@ namespace DSPRE.Avalonia.ViewModels.World
             AppEvents.MapSaved -= OnMapSavedElsewhere;
             AppEvents.AreaDataSaved -= OnAreaSavedElsewhere;
             AppEvents.EventFileSaved -= OnEventFileSavedElsewhere;
+            AppEvents.HeaderSaved -= ForgetHeadersUsing;
+            AppEvents.MatrixSaved -= ForgetHeadersUsing;
+            AppEvents.ArchiveMemberSaved -= ForgetHeadersUsing;
+            _flipTimer?.Stop();
         }
 
         private void OnMapSavedElsewhere(object sender, int mapIndex)
@@ -285,13 +292,14 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (dCellX == 0 && dCellZ == 0) return;   // still within its own map's tile bounds
 
             // Tries the X, then Z neighbour before the diagonal: most buildings overhang one edge.
-            int? Find(int x, int y) { int idx = _headerCells.FindIndex(c => c.CellX == x && c.CellY == y); return idx >= 0 && idx != ci && _headerCells[idx].Map?.Buildings != null ? idx : (int?)null; }
+            int? Find(int x, int y) { int idx = _headerCells.FindIndex(c => c.CellX == x && c.CellY == y); return idx >= 0 && idx != ci && _headerCells[idx].Map?.Buildings != null && Paintable(_headerCells[idx]) ? idx : (int?)null; }
 
             int targetIndex; int usedDCellX, usedDCellZ;
             if (dCellX != 0 && Find(srcCell.CellX + dCellX, srcCell.CellY) is int xi) { targetIndex = xi; usedDCellX = dCellX; usedDCellZ = 0; }
             else if (dCellZ != 0 && Find(srcCell.CellX, srcCell.CellY + dCellZ) is int zi) { targetIndex = zi; usedDCellX = 0; usedDCellZ = dCellZ; }
             else if (dCellX != 0 && dCellZ != 0 && Find(srcCell.CellX + dCellX, srcCell.CellY + dCellZ) is int di) { targetIndex = di; usedDCellX = dCellX; usedDCellZ = dCellZ; }
             else return;   // no map exists in a direction that actually matches how this building moved
+            if (HoldForSharing(targetIndex)) return;
 
             HeaderMapCell targetCell = _headerCells[targetIndex];
             srcCell.Map.Buildings.RemoveAt(bi);
@@ -467,7 +475,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (area is byte aid)
                 try
                 {
-                    AreaData data = new AreaData(aid);
+                    AreaData data = AreaNow(aid);
                     models = data.BuildingModels;
                     if (IsHeaderView) pack = data.BuildingsTileset;
                 }
@@ -512,11 +520,14 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         public float ModelScale => Model3D?.Scale ?? 1f;
 
+        private bool HeldForSharing(MapFile map) => HoldForSharing(IsHeaderView ? _headerCells.FindIndex(c => ReferenceEquals(c.Map, map)) : -1);
+
         public void NudgeSelectedBuildingRaw(int axis, float rawDelta)
         {
             (MapFile map, int cellX, int cellY, Building building)? resolved = ResolveSelectedBuilding();
-            if (resolved == null || rawDelta == 0f) return;
+            if (resolved == null || rawDelta == 0f || HeldForSharing(resolved.Value.map)) return;
             Building b = resolved.Value.building;
+            Carried before = BeforeCarry(resolved.Value);
             double tileDelta = rawDelta / 0.25;   // 1 position unit = 0.25 raw units
             switch (axis)
             {
@@ -525,6 +536,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 case 2: { (short p, ushort f) = AddTiles(b.ZPosition, b.ZFraction, tileDelta); b.ZPosition = p; b.ZFraction = f; } break;
             }
             if (_snapToTile) SnapAxis(b, axis);
+            Carry(resolved.Value, before);
             AfterBuildingMoved(b);
         }
 
@@ -534,11 +546,73 @@ namespace DSPRE.Avalonia.ViewModels.World
         public void NudgeSelectedBuildingTiles(int dx, int dz)
         {
             (MapFile map, int cellX, int cellY, Building building)? resolved = ResolveSelectedBuilding();
-            if (resolved == null) return;
+            if (resolved == null || HeldForSharing(resolved.Value.map)) return;
             Building b = resolved.Value.building;
+            Carried before = BeforeCarry(resolved.Value);
             if (dx != 0) { b.XPosition = (short)(b.XPosition + dx); b.XFraction = 0; }
             if (dz != 0) { b.ZPosition = (short)(b.ZPosition + dz); b.ZFraction = 0; }
+            Carry(resolved.Value, before);
             AfterBuildingMoved(b);
+        }
+
+        private readonly record struct Carried(int Cell, int MapIndex, double X, double Y, double Z, (double x0, double z0, double x1, double z1)? Was,
+                                               List<Building> Riders);
+
+        // Tiles move in whole steps, so carrying starts at the last step, not the drag start.
+        private readonly record struct CarryAnchor(Building Building, double X, double Z, (double x0, double z0, double x1, double z1) Was,
+                                                   int DoneX, int DoneZ, double LeftX, double LeftZ);
+        private CarryAnchor? _anchor;
+
+        internal static string FixturesText(int fixtures) => fixtures switch { 0 => null, 1 => "1 sign or mailbox", _ => $"{fixtures} signs and mailboxes" };
+
+        private static double Exact(short position, ushort fraction) => position + fraction / 65536.0;
+
+        private static int Crossed(double from, double to) => (int)(Math.Floor(to) - Math.Floor(from));
+
+        private Carried BeforeCarry((MapFile map, int cellX, int cellY, Building building) at)
+        {
+            int cell = IsHeaderView ? _headerCells.FindIndex(c => ReferenceEquals(c.Map, at.map)) : 0;
+            int mapIndex = IsHeaderView ? (cell >= 0 ? _headerCells[cell].MapIndex : -1) : _selectedMapIndex;
+            int index = at.map.Buildings.IndexOf(at.building);
+            List<(int index, double x0, double z0, double x1, double z1)> all = BuildingFootprints.Of(at.map, AreaOfCell(cell), models: BuildingSet(AreaOfCell(cell)), turned: BuildingRotationEnabled);
+            (int index, double x0, double z0, double x1, double z1)? rect = all.Where(r => r.index == index).Select(r => ((int, double, double, double, double)?)r).FirstOrDefault();
+            // Doors are separate buildings, so attached ones move with this one.
+            List<Building> riders = BuildingFootprints.AttachedTo(all, index).Select(i => at.map.Buildings[i]).ToList();
+            Building b = at.building;
+            return new Carried(cell, mapIndex, Exact(b.XPosition, b.XFraction), Exact(b.YPosition, b.YFraction), Exact(b.ZPosition, b.ZFraction),
+                rect is (int _, double rx0, double rz0, double rx1, double rz1) ? (rx0, rz0, rx1, rz1) : null, riders);
+        }
+
+        private void Carry((MapFile map, int cellX, int cellY, Building building) at, Carried before)
+        {
+            Building b = at.building;
+            double mx = Exact(b.XPosition, b.XFraction) - before.X, my = Exact(b.YPosition, b.YFraction) - before.Y, mz = Exact(b.ZPosition, b.ZFraction) - before.Z;
+            foreach (Building rider in before.Riders)
+            {
+                (rider.XPosition, rider.XFraction) = AddTiles(rider.XPosition, rider.XFraction, mx);
+                (rider.YPosition, rider.YFraction) = AddTiles(rider.YPosition, rider.YFraction, my);
+                (rider.ZPosition, rider.ZFraction) = AddTiles(rider.ZPosition, rider.ZFraction, mz);
+            }
+            double nowX = Exact(b.XPosition, b.XFraction), nowZ = Exact(b.ZPosition, b.ZFraction);
+            if (before.Was is not (double, double, double, double) start || before.MapIndex < 0) { _anchor = null; return; }
+            CarryAnchor a = _anchor is CarryAnchor kept && ReferenceEquals(kept.Building, b) && kept.LeftX == before.X && kept.LeftZ == before.Z
+                ? kept : new CarryAnchor(b, before.X, before.Z, start, 0, 0, before.X, before.Z);
+            _anchor = a with { LeftX = nowX, LeftZ = nowZ };
+            int dx = Crossed(a.X, nowX) - a.DoneX, dz = Crossed(a.Z, nowZ) - a.DoneZ;
+            if (dx == 0 && dz == 0) return;
+            (double x0, double z0, double x1, double z1) was = (a.Was.x0 + a.DoneX, a.Was.z0 + a.DoneZ, a.Was.x1 + a.DoneX, a.Was.z1 + a.DoneZ);
+            if (BuildingFootprints.CrossesSeam(was, dx, dz))
+            {
+                StatusText = "Blocked tiles and warps don't follow across the map edge.";
+                return;
+            }
+            _anchor = a with { DoneX = a.DoneX + dx, DoneZ = a.DoneZ + dz, LeftX = nowX, LeftZ = nowZ };
+            int moved = BuildingFootprints.MovePermissions(at.map, was, dx, dz);
+            (int warps, int fixtures) = MoveWarpsWith(before.MapIndex, was, dx, dz);
+            List<string> carried = new[] { moved > 0 ? Plural.Of(moved, "blocked tile") : null, warps > 0 ? Plural.Of(warps, "warp") : null,
+                FixturesText(fixtures),
+                before.Riders.Count > 0 ? Plural.Of(before.Riders.Count, "attached building") : null }.Where(w => w != null).ToList();
+            if (carried.Count > 0) StatusText = $"Moved {Plural.And(carried)} with the building.";
         }
 
         private static void SnapAxis(Building b, int axis)

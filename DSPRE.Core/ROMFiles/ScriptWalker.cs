@@ -562,7 +562,7 @@ namespace DSPRE.ROMFiles
                     if (key >= 0 && State.TryGetFlag(key, out bool set))
                     {
                         _relation = set ? Relation.Equal : Relation.Less;
-                        Add(ScriptStepKind.Branch, $"{Capital(subject)} is {(set ? "set" : "not set")}.", name);
+                        Add(ScriptStepKind.Branch, $"{Plural.Capital(subject)} is {(set ? "set" : "not set")}.", name);
                         _index++;
                         return;
                     }
@@ -1244,8 +1244,6 @@ namespace DSPRE.ROMFiles
             return line.Replace("\\n", " ").Trim();
         }
 
-        private static string Capital(string s) =>
-            string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         private static int Operator(ScriptCommand cmd, int param) => (int)Value(cmd, param);
 

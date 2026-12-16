@@ -133,8 +133,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             set { if (value >= 0 && value < _typeValues.Count) SetCellValue(TileCollisions.TypeLayer, _typeValues[value]); }
         }
 
-        private static readonly global::Avalonia.Media.IBrush NoDefault = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0x2A, 0x2D, 0x35));
-        private static readonly global::Avalonia.Media.IBrush CellEdge = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0x12, 0x14, 0x1A));
+        private static global::Avalonia.Media.IBrush ThemeBrush(string key) => DSPRE.Avalonia.Data.StatusBrushes.Look(key, global::Avalonia.Media.Brushes.Gray);
 
         private void FillCollisionCells()
         {
@@ -167,8 +166,8 @@ namespace DSPRE.Avalonia.ViewModels.World
                     Choices(TypeChoices, _typeValues, TilePermissions.BehavioursFor(family).Select(b => (b.Value, b.Label)), t, TypeName);
                     cell.Text = (w switch { -1 => "-", 0x00 => "Walk", 0x80 => "Block", _ => w.ToString("X2") })
                               + "\n" + (t < 0 ? "-" : t.ToString("X2"));
-                    cell.Fill = w < 0 ? NoDefault : PermissionColors.Brush((byte)w, true);
-                    cell.Edge = cell.Index == _chosenCell ? global::Avalonia.Media.Brushes.White : CellEdge;
+                    cell.Fill = w < 0 ? ThemeBrush("Editor.PanelBg") : PermissionColors.Brush((byte)w, true);
+                    cell.Edge = ThemeBrush(cell.Index == _chosenCell ? "Editor.Accent" : "Editor.PictureBg");
                     cell.Tip = $"{(w < 0 ? "no default" : WalkName((byte)w))} / {(t < 0 ? "no default" : TypeName((byte)t))}";
                 }
             }

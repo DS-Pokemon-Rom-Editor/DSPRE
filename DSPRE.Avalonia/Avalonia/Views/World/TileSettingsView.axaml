@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
+             x:Class="DSPRE.Avalonia.Views.World.TileSettingsView"
+             x:DataType="vm:MapTilesViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.small">
+      <Setter Property="Padding" Value="6,2"/>
+      <Setter Property="MinWidth" Value="26"/>
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="6" IsEnabled="{Binding HasChosen}">
+      <TextBlock Text="Pick a tile first" IsVisible="{Binding !HasChosen}"/>
+      <TextBox Text="{Binding TileName}"/>
+      <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto">
+        <TextBlock Text="Width" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        <NumericUpDown Grid.Column="1" Value="{Binding TileWide}" Minimum="1" Maximum="6" Increment="1"/>
+        <TextBlock Grid.Column="2" Text="Height" VerticalAlignment="Center" Margin="8,0,4,0"/>
+        <NumericUpDown Grid.Column="3" Value="{Binding TileDeep}" Minimum="1" Maximum="6" Increment="1"/>
+      </Grid>
+      <TextBlock Text="Material" FontWeight="SemiBold"/>
+      <ComboBox ItemsSource="{Binding TilePictures}" SelectedItem="{Binding LookPicture}" HorizontalAlignment="Stretch"/>
+      <TextBlock Text="Offset" FontWeight="SemiBold"/>
+      <UniformGrid Columns="6">
+        <Button Classes="small" controls:Icon.Key="arrowleft" Click="NudgeWest_Click" ToolTip.Tip="-X"/>
+        <Button Classes="small" controls:Icon.Key="arrowright" Click="NudgeEast_Click" ToolTip.Tip="+X"/>
+        <Button Classes="small" controls:Icon.Key="arrowup" Click="NudgeNorth_Click" ToolTip.Tip="-Z"/>
+        <Button Classes="small" controls:Icon.Key="arrowdown" Click="NudgeSouth_Click" ToolTip.Tip="+Z"/>
+        <Button Classes="small" controls:Icon.Key="raise" Click="NudgeUp_Click" ToolTip.Tip="+Y"/>
+        <Button Classes="small" controls:Icon.Key="lower" Click="NudgeDown_Click" ToolTip.Tip="-Y"/>
+      </UniformGrid>
+      <UniformGrid Columns="2">
+        <Button Classes="small" Content="Rotate" controls:Icon.Key="rotate" Click="TurnShape_Click"/>
+        <Button Classes="small" Content="Mirror" Click="Mirror_Click"/>
+      </UniformGrid>
+      <TextBlock Text="Tileset" FontWeight="SemiBold"/>
+      <UniformGrid Columns="2">
+        <Button Classes="small" Content="Move up" controls:Icon.Key="arrowup" Click="MoveEarlier_Click"/>
+        <Button Classes="small" Content="Move down" controls:Icon.Key="arrowdown" Click="MoveLater_Click"/>
+        <Button Classes="small" Content="Duplicate" controls:Icon.Key="copy" Click="Duplicate_Click"/>
+        <Button Classes="small" Content="Remove" controls:Icon.Key="deleteIcon" Click="RemoveTile_Click"/>
+      </UniformGrid>
+      <Button Classes="small" Content="Append tiles…" Click="AddTiles_Click" HorizontalAlignment="Stretch"
+              IsEnabled="{Binding Ready}" IsVisible="{Binding AppendsHere}"/>
+      <TextBlock Text="Default permissions" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding CollisionCells}" HorizontalAlignment="Left">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="{Binding CollisionColumns}" Rows="{Binding CollisionRows}"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MapTilesViewModel+CollisionCell">
+            <Border Width="44" Height="36" Margin="1" Background="{Binding Fill}" BorderBrush="{Binding Edge}"
+                    BorderThickness="2" CornerRadius="2" Tag="{Binding Index}" ToolTip.Tip="{Binding Tip}"
+                    PointerPressed="CollisionCell_PointerPressed" Cursor="Hand">
+              <TextBlock Text="{Binding Text}" FontSize="10" Foreground="{DynamicResource Editor.OnAccent}" TextAlignment="Center"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+        <TextBlock Text="Walking" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !HasFootsteps}"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding WalkChoices}" SelectedIndex="{Binding CellWalkIndex}"
+                  HorizontalAlignment="Stretch" IsVisible="{Binding !HasFootsteps}"/>
+        <TextBlock Text="Walking" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding CellWalkingChoices}" SelectedIndex="{Binding CellWalking}"
+                  HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}"/>
+        <TextBlock Grid.Row="1" Text="Footstep sound" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding HasFootsteps}"/>
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CellFootstepChoices}" SelectedIndex="{Binding CellFootstep}"
+                  HorizontalAlignment="Stretch" IsVisible="{Binding HasFootsteps}" IsEnabled="{Binding CellHasWalking}"
+                  ToolTip.Tip="{Binding CellFootstepTip}"/>
+        <TextBlock Grid.Row="2" Text="Type" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TypeChoices}" SelectedIndex="{Binding CellTypeIndex}"
+                  HorizontalAlignment="Stretch" MaxDropDownHeight="360"/>
+      </Grid>
+      <Button Classes="small" Content="Save to tileset" controls:Icon.Key="saveButton" Click="SaveCollision_Click" HorizontalAlignment="Stretch"
+              IsVisible="{Binding ChosenFromTileset}" IsEnabled="{Binding CollisionUnsaved}"
+              ToolTip.Tip="{Binding SaveCollisionTip}" ToolTip.ShowOnDisabled="True"/>
+      <Expander Header="Advanced" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Tileable" FontWeight="SemiBold"/>
+          <UniformGrid Columns="2">
+            <CheckBox Content="X" IsChecked="{Binding TileJoinsAcross}"/>
+            <CheckBox Content="Y" IsChecked="{Binding TileJoinsDown}"/>
+            <CheckBox Content="U" IsChecked="{Binding TileRepeatsAcross}"/>
+            <CheckBox Content="V" IsChecked="{Binding TileRepeatsDown}"/>
+          </UniformGrid>
+          <CheckBox Content="Global texture mapping" IsChecked="{Binding TileAcrossTheMap}"/>
+          <TextBlock Text="Look" FontWeight="SemiBold"/>
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock Text="Alpha" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <NumericUpDown Grid.Column="1" Value="{Binding LookAlpha}" Minimum="0" Maximum="31" Increment="1"
+                           ToolTip.Tip="0 to 31"/>
+          </Grid>
+          <CheckBox Content="Both faces" IsChecked="{Binding LookBothSides}"/>
+          <CheckBox Content="Fog" IsChecked="{Binding LookFog}"/>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="Lights" VerticalAlignment="Center"/>
+            <CheckBox Content="1" IsChecked="{Binding LookLight0}"/>
+            <CheckBox Content="2" IsChecked="{Binding LookLight1}"/>
+            <CheckBox Content="3" IsChecked="{Binding LookLight2}"/>
+            <CheckBox Content="4" IsChecked="{Binding LookLight3}"/>
+          </StackPanel>
+        </StackPanel>
+      </Expander>
+      <Expander Header="Animation" HorizontalAlignment="Stretch" IsVisible="{Binding CanAnimate}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding AnimationNote}" TextWrapping="Wrap" Foreground="{DynamicResource Editor.Subtle}"/>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="Steps per frame" VerticalAlignment="Center"/>
+            <NumericUpDown Value="{Binding AnimationStep}" Minimum="1" Maximum="255" Increment="1" Width="110"
+                           ToolTip.Tip="30 steps a second"/>
+          </StackPanel>
+          <UniformGrid Columns="2">
+            <Button Content="Frames…" Click="AnimFrames_Click" Margin="0,0,2,0" ToolTip.Tip="PNGs the texture's size"/>
+            <Button Content="Stop" controls:Icon.Key="stop" Click="AnimStop_Click" IsEnabled="{Binding IsAnimated}"/>
+          </UniformGrid>
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+  
+</UserControl>

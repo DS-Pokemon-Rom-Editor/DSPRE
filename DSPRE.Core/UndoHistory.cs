@@ -19,6 +19,8 @@ namespace DSPRE
         /// <summary>True when the current state differs from the one last <see cref="Reset"/> or <see cref="MarkSaved"/>.</summary>
         public bool IsDirty => !ReferenceEquals(_current, _saved);
 
+        public T Saved => _saved;
+
         /// <summary>Establish a fresh baseline (on load): clears history and marks this state as saved.</summary>
         public void Reset(T state)
         {
@@ -41,6 +43,13 @@ namespace DSPRE
                 TrimToLimit();
             }
             _current = state;
+            _redo.Clear();
+        }
+
+        /// <summary>Drop all undo and redo steps; the saved mark stays.</summary>
+        public void ForgetPast()
+        {
+            _undo.Clear();
             _redo.Clear();
         }
 

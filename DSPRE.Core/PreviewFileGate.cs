@@ -21,6 +21,13 @@ namespace DSPRE
             finally { Gate.Release(); }
         });
 
+        /// <summary>Holds saves back while a worker reads. Never on the UI thread.</summary>
+        public static IDisposable Reading()
+        {
+            Gate.Wait();
+            return new OnDispose(() => Gate.Release());
+        }
+
         /// <summary>Holds previews back until disposed. Waits for a preview that is reading.</summary>
         public static IDisposable Writing()
         {

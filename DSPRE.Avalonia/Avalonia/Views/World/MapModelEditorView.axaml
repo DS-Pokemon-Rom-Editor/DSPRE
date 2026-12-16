@@ -24,10 +24,22 @@
 
     <TabControl Grid.Row="0" SelectionChanged="Half_Changed">
       <TabItem Header="Tiles">
-        <world:MapTilesView DataContext="{Binding Tiles}" Margin="2"/>
+        <ContentControl Content="{Binding Tiles}" Margin="2">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:MapTilesViewModel">
+              <world:MapTilesView/>
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
       </TabItem>
       <TabItem Header="Shape">
-        <world:MapGeometryView DataContext="{Binding Shape}" Margin="2"/>
+        <ContentControl Content="{Binding Shape}" Margin="2">
+          <ContentControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:MapGeometryViewModel">
+              <world:MapGeometryView/>
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
       </TabItem>
     </TabControl>
   </Grid>

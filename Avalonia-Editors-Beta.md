@@ -35,6 +35,7 @@ Use `--beta` in Release builds to access beta editors.
 | World | Walking the map | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
 | World | Animated preview | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
 | World | Tile boundary overlay | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
+| World | Map painting | Utility | DPPt & HGSS | No |  | - |  | Map editor: Terrain, All maps tile library, neighbouring headers. |
 | World | Distortion World | Editor | Pt | No |  | - |  |  |
 | Graphics / Screens | Battle screen | Editor | Pt & HGSS | No |  | - |  |  |
 | Graphics / Screens | HP bar layout | Editor | Pt & HGSS | No |  | - |  |  |

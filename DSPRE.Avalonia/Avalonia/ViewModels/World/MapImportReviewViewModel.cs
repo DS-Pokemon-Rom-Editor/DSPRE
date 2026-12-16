@@ -24,6 +24,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         private readonly MapFile _map;
         private readonly int _areaId;
         private int _pack;
+        private readonly Func<int, byte[]> _packBytes;
+        private readonly int _packs;
 
         public string Title { get; }
         public ObservableCollection<MapImportCheck.Missing> Textures { get; } = new ObservableCollection<MapImportCheck.Missing>();
@@ -34,9 +36,12 @@ namespace DSPRE.Avalonia.ViewModels.World
         private int _materials, _undressed;
 
         public MapImportReviewViewModel(MapEditorViewModel editor, string what, MapFile map, int areaId, int pack,
-                                        List<MapImportCheck.BuildingTrouble> buildings, List<MapEditorViewModel.EventClash> events)
+                                        List<MapImportCheck.BuildingTrouble> buildings, List<MapEditorViewModel.EventClash> events,
+                                        Func<int, byte[]> packBytes, int packs)
         {
             _editor = editor;
+            _packBytes = packBytes;
+            _packs = packs;
             _map = map;
             _areaId = areaId;
             _pack = pack;
@@ -83,7 +88,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void CheckTextures()
         {
             (int Materials, int Undressed, List<MapImportCheck.Missing> Names) found;
-            try { found = MapImportCheck.MapTextures(_map, MapImportCheck.MapPackPath(_pack)); }
+            try { found = MapImportCheck.MapTextures(_map, _packBytes(_pack)); }
             catch (Exception ex) when (ex is System.IO.IOException || ex is ArgumentException || ex is IndexOutOfRangeException)
             {
                 AppLogger.Error("Import review textures: " + ex.Message);
@@ -113,7 +118,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             Searching = true;
             PackNote = "Looking through every map texture pack…";
             List<(int Pack, int Undressed)> ranked;
-            try { ranked = await Task.Run(() => MapImportCheck.RankPacks(_map)); }
+            try { ranked = await PreviewFileGate.RunAsync(() => MapImportCheck.RankPacks(_map, _packBytes, _packs)); }
             catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
                 PackNote = "Couldn't read the packs: " + ex.Message;

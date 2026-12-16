@@ -154,9 +154,6 @@ namespace DSPRE.Avalonia.ViewModels.World
         /// <summary>The tile grid scans every tile on each refresh, so it's limited to 4 cells.</summary>
         public bool GridToggleEnabled => _matrix != null && _matrix.Width * _matrix.Height <= 4;
 
-        private bool _stitchGrid = true;
-        public bool StitchGrid { get => _stitchGrid; set { if (Set(ref _stitchGrid, value)) DisplayMap(); } }
-        private NsbmdGeometry.MatrixStitchMode StitchMode => _stitchGrid ? NsbmdGeometry.MatrixStitchMode.Grid : NsbmdGeometry.MatrixStitchMode.Continuous;
 
         public EventEditorViewModel() { if (Design.IsDesignMode) EventNames.Add("Event 0"); }
         public EventEditorViewModel(bool _)

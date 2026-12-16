@@ -299,6 +299,29 @@ namespace DSPRE.Avalonia.ViewModels.Shell
         private bool _camInvertOrbitY; public bool CamInvertOrbitY { get => _camInvertOrbitY; set => Set(ref _camInvertOrbitY, value); }
         private bool _camInvertZoom;   public bool CamInvertZoom   { get => _camInvertZoom;   set => Set(ref _camInvertZoom, value); }
 
+        private bool _keepDoorTiles;     public bool KeepDoorTiles     { get => _keepDoorTiles;     set => Set(ref _keepDoorTiles, value); }
+        private bool _keepBuildingWalls; public bool KeepBuildingWalls { get => _keepBuildingWalls; set => Set(ref _keepBuildingWalls, value); }
+        private bool _keepWarpTiles;     public bool KeepWarpTiles     { get => _keepWarpTiles;     set => Set(ref _keepWarpTiles, value); }
+        private bool _keepWarpEvents;    public bool KeepWarpEvents    { get => _keepWarpEvents;    set => Set(ref _keepWarpEvents, value); }
+        private bool _keepFloorChanges;  public bool KeepFloorChanges  { get => _keepFloorChanges;  set => Set(ref _keepFloorChanges, value); }
+        private bool _showNeighbours;    public bool ShowNeighbourHeaders  { get => _showNeighbours;  set { if (Set(ref _showNeighbours, value)) OnPropertyChanged(nameof(PaintNeighbourTip)); } }
+        public string PaintNeighbourTip => _showNeighbours ? "Strokes carry on past the border" : "Needs Show neighbouring headers";
+        private bool _paintNeighbours;   public bool PaintNeighbourHeaders { get => _paintNeighbours; set => Set(ref _paintNeighbours, value); }
+
+        public string[] SharedMapChoices { get; } = { "Ask", "Change it everywhere", "Make a copy for this header" };
+        public string[] CopyTexturesChoices { get; } = { "Ask", "Copy them", "Leave them grey" };
+        public string[] OwnPackTexturesChoices { get; } = { "Ask", "Add them", "Leave them grey" };
+        public string[] OwnPackPlaceChoices { get; } = { "Ask", "Into the area's map textures", "Into new map textures" };
+        public string[] KeptPlatesChoices { get; } = { "Ask", "Replace them", "Keep them" };
+        public string[] PdsmsBuildingsChoices { get; } = { "Ask", "Use the PDSMS map's", "Keep this map's" };
+        private int _sharedMapChoice;      public int SharedMapChoice      { get => _sharedMapChoice;      set => Set(ref _sharedMapChoice, value); }
+        private int _sharedPackTextures;   public int SharedPackTexturesChoice { get => _sharedPackTextures; set => Set(ref _sharedPackTextures, value); }
+        private int _ownPackTextures;      public int OwnPackTexturesChoice    { get => _ownPackTextures;    set => Set(ref _ownPackTextures, value); }
+        private int _tilesetTextures;      public int TilesetTexturesChoice    { get => _tilesetTextures;    set => Set(ref _tilesetTextures, value); }
+        private int _ownPackPlace;         public int OwnPackPlaceChoice       { get => _ownPackPlace;       set => Set(ref _ownPackPlace, value); }
+        private int _keptPlatesChoice;     public int KeptPlatesChoice     { get => _keptPlatesChoice;     set => Set(ref _keptPlatesChoice, value); }
+        private int _pdsmsBuildingsChoice; public int PdsmsBuildingsChoice { get => _pdsmsBuildingsChoice; set => Set(ref _pdsmsBuildingsChoice, value); }
+
         // ----------------------------------------------------------------
         // Constructor
         // ----------------------------------------------------------------
@@ -353,6 +376,20 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             CamInvertOrbitX  = SettingsManager.Settings.CamInvertOrbitX;
             CamInvertOrbitY  = SettingsManager.Settings.CamInvertOrbitY;
             CamInvertZoom    = SettingsManager.Settings.CamInvertZoom;
+            KeepDoorTiles     = SettingsManager.Settings.KeepDoorTiles;
+            KeepBuildingWalls = SettingsManager.Settings.KeepBuildingWalls;
+            KeepWarpTiles     = SettingsManager.Settings.KeepWarpTiles;
+            KeepWarpEvents    = SettingsManager.Settings.KeepWarpEvents;
+            KeepFloorChanges  = SettingsManager.Settings.KeepFloorChanges;
+            ShowNeighbourHeaders  = SettingsManager.Settings.ShowNeighbourHeaders;
+            PaintNeighbourHeaders = SettingsManager.Settings.PaintNeighbourHeaders;
+            SharedMapChoice      = (int)SettingsManager.Settings.SharedMapChoice;
+            SharedPackTexturesChoice = (int)SettingsManager.Settings.SharedPackTexturesChoice;
+            OwnPackTexturesChoice = (int)SettingsManager.Settings.OwnPackTexturesChoice;
+            TilesetTexturesChoice = (int)SettingsManager.Settings.TilesetTexturesChoice;
+            OwnPackPlaceChoice = (int)SettingsManager.Settings.OwnPackPlaceChoice;
+            KeptPlatesChoice     = (int)SettingsManager.Settings.KeptPlatesChoice;
+            PdsmsBuildingsChoice = (int)SettingsManager.Settings.PdsmsBuildingsChoice;
 
             _gitPath = SettingsManager.Settings.GitPath ?? "";
             _ghPath = SettingsManager.Settings.GitHubCliPath ?? "";
@@ -414,6 +451,20 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             SettingsManager.Settings.CamInvertOrbitX = CamInvertOrbitX;
             SettingsManager.Settings.CamInvertOrbitY = CamInvertOrbitY;
             SettingsManager.Settings.CamInvertZoom   = CamInvertZoom;
+            SettingsManager.Settings.KeepDoorTiles     = KeepDoorTiles;
+            SettingsManager.Settings.KeepBuildingWalls = KeepBuildingWalls;
+            SettingsManager.Settings.KeepWarpTiles     = KeepWarpTiles;
+            SettingsManager.Settings.KeepWarpEvents    = KeepWarpEvents;
+            SettingsManager.Settings.ShowNeighbourHeaders  = ShowNeighbourHeaders;
+            SettingsManager.Settings.PaintNeighbourHeaders = PaintNeighbourHeaders;
+            SettingsManager.Settings.KeepFloorChanges  = KeepFloorChanges;
+            SettingsManager.Settings.SharedMapChoice = (Answer)SharedMapChoice;
+            SettingsManager.Settings.SharedPackTexturesChoice = (Answer)SharedPackTexturesChoice;
+            SettingsManager.Settings.OwnPackTexturesChoice = (Answer)OwnPackTexturesChoice;
+            SettingsManager.Settings.TilesetTexturesChoice = (Answer)TilesetTexturesChoice;
+            SettingsManager.Settings.OwnPackPlaceChoice = (Answer)OwnPackPlaceChoice;
+            SettingsManager.Settings.KeptPlatesChoice = (Answer)KeptPlatesChoice;
+            SettingsManager.Settings.PdsmsBuildingsChoice = (Answer)PdsmsBuildingsChoice;
 
             SettingsManager.Settings.GitPath = GitPath;
             SettingsManager.Settings.GitHubCliPath = GitHubCliPath;

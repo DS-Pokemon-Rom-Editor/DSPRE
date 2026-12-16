@@ -36,6 +36,14 @@
 					<SolidColorBrush x:Key="Editor.Good"       Color="#1B7F2E"/>
 					<SolidColorBrush x:Key="Editor.Warn"       Color="#A65B00"/>
 					<SolidColorBrush x:Key="Editor.Bad"        Color="#C22323"/>
+					<SolidColorBrush x:Key="Editor.Accent"     Color="#2563EB"/>
+					<SolidColorBrush x:Key="Editor.OnAccent"   Color="#FFFFFF"/>
+					<!-- Same in both themes: it sits on bright height and colour swatches. -->
+					<SolidColorBrush x:Key="Editor.OnSwatch"   Color="#1A1A1E"/>
+					<SolidColorBrush x:Key="Editor.Track"      Color="#9CA3AF"/>
+					<!-- Same in both themes: it sits behind map pictures and over the 3D view. -->
+					<SolidColorBrush x:Key="Editor.PictureBg"  Color="#12141A"/>
+					<SolidColorBrush x:Key="Editor.GameFrame"  Color="#FFD23F"/>
 					<!-- A nature's raised and lowered stat, as the summary screen colours them. -->
 					<SolidColorBrush x:Key="Stat.Up"           Color="#C22323"/>
 					<SolidColorBrush x:Key="Stat.Down"         Color="#1F5FBF"/>
@@ -52,6 +60,14 @@
 					<SolidColorBrush x:Key="Editor.Good"       Color="#5FD07A"/>
 					<SolidColorBrush x:Key="Editor.Warn"       Color="#F0A250"/>
 					<SolidColorBrush x:Key="Editor.Bad"        Color="#FF7B72"/>
+					<SolidColorBrush x:Key="Editor.Accent"     Color="#3B82F6"/>
+					<SolidColorBrush x:Key="Editor.OnAccent"   Color="#FFFFFF"/>
+					<!-- Same in both themes: it sits on bright height and colour swatches. -->
+					<SolidColorBrush x:Key="Editor.OnSwatch"   Color="#1A1A1E"/>
+					<SolidColorBrush x:Key="Editor.Track"      Color="#6B7280"/>
+					<!-- Same in both themes: it sits behind map pictures and over the 3D view. -->
+					<SolidColorBrush x:Key="Editor.PictureBg"  Color="#12141A"/>
+					<SolidColorBrush x:Key="Editor.GameFrame"  Color="#FFD23F"/>
 					<SolidColorBrush x:Key="Stat.Up"           Color="#FF7B72"/>
 					<SolidColorBrush x:Key="Stat.Down"         Color="#6CA8FF"/>
 				</ResourceDictionary>

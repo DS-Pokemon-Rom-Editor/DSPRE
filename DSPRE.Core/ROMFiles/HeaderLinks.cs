@@ -52,28 +52,40 @@ namespace DSPRE.ROMFiles
 
         /// <summary>Headers shown over a map: the matrix cell's header, else every header loading the matrix.</summary>
         private static List<(ushort Header, string Name)> HeadersShowingMap(int map)
+            => MapCells().Where(c => c.Map == map).Select(c => c.Header).Distinct().OrderBy(h => h).Select(h => (h, InternalName(h))).ToList();
+
+        /// <summary>Every matrix cell with a map, once per header shown there.</summary>
+        public static List<(int Map, ushort Header, int X, int Y)> MapCells()
         {
-            SortedSet<ushort> found = new SortedSet<ushort>();
-            int matrices;
-            try { matrices = Filesystem.GetMatrixCount(); }
-            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { return new List<(ushort, string)>(); }
+            List<(int, ushort, int, int)> cells = new List<(int, ushort, int, int)>();
+            Dictionary<int, List<ushort>> byMatrix = new Dictionary<int, List<ushort>>();
+            int headers, matrices;
+            try { (headers, matrices) = (GetHeaderCount(), Filesystem.GetMatrixCount()); }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { return cells; }
+            for (ushort h = 0; h < headers; h++)
+            {
+                MapHeader header;
+                try { header = MapHeader.GetMapHeader(h); }
+                catch (Exception e) when (e is System.IO.IOException || e is System.IO.EndOfStreamException || e is ArgumentException) { continue; }
+                if (header == null) continue;
+                if (!byMatrix.TryGetValue(header.MatrixID, out List<ushort> list)) byMatrix[header.MatrixID] = list = new List<ushort>();
+                list.Add(h);
+            }
             for (int m = 0; m < matrices; m++)
             {
                 GameMatrix matrix;
                 try { matrix = new GameMatrix(m); }
                 catch (Exception e) when (e is System.IO.IOException || e is System.IO.EndOfStreamException || e is ArgumentException) { continue; }
-                bool shown = false;
                 for (int y = 0; y < matrix.Height; y++)
                     for (int x = 0; x < matrix.Width; x++)
                     {
-                        if (matrix.Maps[y, x] != map) continue;
-                        shown = true;
-                        if (matrix.HasHeadersSection && matrix.Headers[y, x] != GameMatrix.EMPTY) found.Add(matrix.Headers[y, x]);
+                        int map = matrix.Maps[y, x];
+                        if (map == GameMatrix.EMPTY) continue;
+                        if (matrix.HasHeadersSection) { if (matrix.Headers[y, x] != GameMatrix.EMPTY) cells.Add((map, matrix.Headers[y, x], x, y)); }
+                        else if (byMatrix.TryGetValue(m, out List<ushort> users)) cells.AddRange(users.Select(h => (map, h, x, y)));
                     }
-                if (shown && !matrix.HasHeadersSection)
-                    foreach ((ushort Header, string Name) use in HeadersLinking(Kind.Matrix, m)) found.Add(use.Header);
             }
-            return found.Select(h => (h, InternalName(h))).ToList();
+            return cells;
         }
 
         /// <summary>The headers as a short list for a message, one per line.</summary>

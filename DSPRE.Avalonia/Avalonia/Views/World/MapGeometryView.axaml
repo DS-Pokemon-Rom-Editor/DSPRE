@@ -63,7 +63,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MapGeometryViewModel+Swatch">
                   <Border Background="{Binding Brush}" Width="34" Height="16" CornerRadius="2">
-                    <TextBlock Text="{Binding Said}" FontSize="10" Foreground="#1A1A1E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Said}" FontSize="10" Foreground="{DynamicResource Editor.OnSwatch}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

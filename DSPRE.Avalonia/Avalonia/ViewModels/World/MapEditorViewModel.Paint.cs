@@ -29,12 +29,15 @@ namespace DSPRE.Avalonia.ViewModels.World
             set
             {
                 if (!Set(ref _paintMode, value)) return;
+                if (!value) { GroundMode = false; TreeMode = false; KitMode = false; TerrainMode = false; }
                 if (value)
                 {
                     EditMode3D = false;                      // paint and move-building can't both own the click
-                    if (_overlayModeIndex == 0) OverlayModeIndex = 1;   // show Collision so painting is visible
+                    if (_overlayModeIndex == 0 || _overlayModeIndex == HeightOverlay) OverlayModeIndex = 1;   // show Collision so painting is visible
                 }
                 PaintModeChanged?.Invoke(this, EventArgs.Empty);
+                OnPropertyChanged(nameof(PaintPermissions));
+                BuildMarks();
             }
         }
         /// <summary>Raised when paint mode toggles, so the view can lock the camera to Top.</summary>
@@ -42,13 +45,19 @@ namespace DSPRE.Avalonia.ViewModels.World
         /// <summary>Raised after a tile is painted, so the 2D permission grids refresh.</summary>
         public event EventHandler PaintedTile;
 
+        // Header 0's filler maps are reused all over the world: editing one changes every copy.
+        private static bool Paintable(HeaderMapCell cell)
+            => !cell.Neighbour || SettingsManager.Settings.PaintNeighbourHeaders && cell.HeaderId != MapHeader.Everywhere;
+
         // Cell (0,0) for a single map, every map of the header in This header view.
-        private IEnumerable<(int cellIndex, int cellX, int cellY)> PaintableCells()
+        private IEnumerable<(int cellIndex, int cellX, int cellY)> PaintableCells() => ShownCells(all: false);
+
+        private IEnumerable<(int cellIndex, int cellX, int cellY)> ShownCells(bool all)
         {
             if (IsHeaderView)
             {
                 for (int i = 0; i < _headerCells.Count; i++)
-                    yield return (i, _headerCells[i].CellX, _headerCells[i].CellY);
+                    if (all || Paintable(_headerCells[i])) yield return (i, _headerCells[i].CellX, _headerCells[i].CellY);
             }
             else if (_map != null) yield return (0, 0, 0);
         }
@@ -61,7 +70,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (Model3D == null) return false;
             const int n = 32;
             float best = float.MaxValue;
-            foreach ((int ci, int cx, int cy) in PaintableCells())
+            foreach ((int ci, int cx, int cy) in ShownCells(all: true))
             {
                 if (!Model3D.TryCellPlacement(cx, cy, out NsbmdRenderModel.CellPlacement cp)) continue;
                 float tsx = cp.Width / n, tsz = cp.Height / n;
@@ -76,12 +85,16 @@ namespace DSPRE.Avalonia.ViewModels.World
                         if (d < best) { best = d; cellIndex = ci; col = c; row = r; }
                     }
             }
-            return col >= 0;
+            return col >= 0 && (!IsHeaderView || Paintable(_headerCells[cellIndex]));
         }
 
         public void PaintTile(int cellIndex, int col, int row)
         {
-            if (Model3D == null || _overlayModeIndex <= 0) return;
+            bool selecting = _terrainMode && CurrentTool is TerrainTool.Select or TerrainTool.Lasso or TerrainTool.Wand or TerrainTool.Pick;
+            if (Model3D != null && !selecting && HoldForSharing(cellIndex)) return;
+            if (Model3D != null && UseTool(cellIndex, col, row)) return;
+            if (Model3D != null && (_groundMode || _treeMode || _kitMode)) { PaintGround(cellIndex, col, row); return; }
+            if (Model3D == null || _overlayModeIndex <= 0 || _overlayModeIndex == HeightOverlay) return;
             if (col < 0 || col >= 32 || row < 0 || row >= 32) return;
             bool collision = _overlayModeIndex == 1 || _overlayModeIndex == FootstepOverlay;
 

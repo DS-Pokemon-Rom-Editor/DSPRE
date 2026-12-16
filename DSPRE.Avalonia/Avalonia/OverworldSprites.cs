@@ -174,7 +174,7 @@ namespace DSPRE.Avalonia
             Tex0Block.Texture t = block.Textures[texture];
             Tex0Block.Palette p = block.Palettes[palette];
             // A palette colour's top bit isn't see-through; the DS ignores it.
-            RGBA[] colours = new RGBA[p.DataSize / 2];
+            RGBA[] colours = new RGBA[Math.Min(p.Reach, Tex0Block.Palette.MostBytes) / 2];
             for (int i = 0; i < colours.Length; i++)
             {
                 (byte r, byte g, byte b) = NitroBgCodec.Colour(btx0[p.DataAt + i * 2] | btx0[p.DataAt + i * 2 + 1] << 8);

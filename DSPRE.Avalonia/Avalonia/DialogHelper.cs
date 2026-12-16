@@ -347,6 +347,14 @@ namespace DSPRE.Avalonia
             return files?.Count > 0 ? files[0].TryGetLocalPath() : null;
         }
 
+        /// <summary>Opens a file-open dialog for several files; none if cancelled.</summary>
+        public static async Task<List<string>> OpenFilesAsync(Window owner, string title, IReadOnlyList<FilePickerFileType> filters = null)
+        {
+            IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(
+                new FilePickerOpenOptions { Title = title, AllowMultiple = true, FileTypeFilter = filters });
+            return (files ?? new List<IStorageFile>()).Select(f => f.TryGetLocalPath()).Where(p => p != null).ToList();
+        }
+
         /// <summary>Opens a folder-picker dialog. Returns null if cancelled.</summary>
         public static async Task<string> OpenFolderAsync(Window owner, string title)
         {

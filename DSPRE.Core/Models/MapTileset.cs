@@ -234,10 +234,16 @@ namespace DSPRE.Models
         public int DuplicateTile(int tile)
         {
             if (tile < 0 || tile >= Tiles.Count) return -1;
-            Tile was = Tiles[tile];
-            Tile copy = new Tile
+            Tile copy = CopyOf(Tiles[tile]);
+            copy.Name += "_copy";
+            Tiles.Add(copy);
+            return Tiles.Count - 1;
+        }
+
+        public static Tile CopyOf(Tile was)
+            => new Tile
             {
-                Name = was.Name + "_copy", Wide = was.Wide, Deep = was.Deep,
+                Name = was.Name, Wide = was.Wide, Deep = was.Deep,
                 AcrossTileable = was.AcrossTileable, DownTileable = was.DownTileable,
                 PictureRepeatsAcross = was.PictureRepeatsAcross, PictureRepeatsDown = was.PictureRepeatsDown,
                 PictureAcrossTheMap = was.PictureAcrossTheMap, PictureScale = was.PictureScale,
@@ -248,9 +254,6 @@ namespace DSPRE.Models
                 Corners = was.Corners.Select(c => c.Copy()).ToList(),
                 Faces = was.Faces.Select(f => new Face { Corners = (int[])f.Corners.Clone(), Picture = f.Picture, Palette = f.Palette, Look = f.Look }).ToList(),
             };
-            Tiles.Add(copy);
-            return Tiles.Count - 1;
-        }
 
         public int Append(MapTileset other)
         {
@@ -694,17 +697,35 @@ namespace DSPRE.Models
                     }
             }
 
-            // A lamp or post standing on a square leaves the plain ground under it as ground; a cliff step, rising no
-            // more than about a square, keeps its ground as PDSMS cliff tiles do.
+            List<Piece> grounds = SplitGrounds(mesh, bySquare, objectFloor);
+
+            return bySquare.Values.Concat(grounds).Concat(pieces).ToList();
+        }
+
+        // Objects free the ground under them. Cliff steps and ledges keep their ground, like PDSMS cliff tiles.
+        private static List<Piece> SplitGrounds(MapMesh mesh, Dictionary<(int x, int z), Piece> bySquare, HashSet<int> objectFloor)
+        {
+            const float Slack = 1e-3f;
+            bool Flat(MapMesh.Face f) => f.Corners.All(c => Math.Abs(mesh.Vertices[c].Y - mesh.Vertices[f.Corners[0]].Y) < Slack);
+            float Low(IEnumerable<MapMesh.Face> fs) => fs.SelectMany(f => f.Corners).Min(c => mesh.Vertices[c].Y);
+            float High(IEnumerable<MapMesh.Face> fs) => fs.SelectMany(f => f.Corners).Max(c => mesh.Vertices[c].Y);
+            float Plan(MapMesh.Face f) => Math.Abs(f.Corners.Select((c, i) => mesh.Vertices[c].X * mesh.Vertices[f.Corners[(i + 1) % f.Corners.Length]].Z
+                - mesh.Vertices[f.Corners[(i + 1) % f.Corners.Length]].X * mesh.Vertices[c].Z).Sum()) / 2;
+            Dictionary<(int x, int z), List<MapMesh.Face>> flatsBefore = bySquare.ToDictionary(p => p.Key, p => p.Value.Faces.Where(Flat).ToList());
             List<Piece> grounds = new List<Piece>();
             foreach (Piece here in bySquare.Values)
             {
-                List<MapMesh.Face> standingHere = here.Faces.Where(f => Steep(mesh, f)).ToList();
-                if (standingHere.Count == 0) continue;
                 List<MapMesh.Face> flats = here.Faces.Where(Flat).ToList();
                 if (flats.Count == 0) continue;
                 float floorY = Low(flats);
-                if (High(standingHere) - floorY <= TileWidth * 1.5f) continue;
+                // Anything not lying on the floor: Pt fences are cards tilted off it, lamps hang above it.
+                List<MapMesh.Face> standingHere = here.Faces.Where(f => !Flat(f) || High(new[] { f }) - floorY > TileWidth / 8).ToList();
+                if (standingHere.Count == 0) continue;
+                float top = High(standingHere);
+                bool step = top - floorY <= TileWidth * 1.5f && new[] { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(n =>
+                    flatsBefore.TryGetValue((here.X + n.Item1, here.Z + n.Item2), out List<MapMesh.Face> near)
+                    && near.Where(f => Math.Abs(mesh.Vertices[f.Corners[0]].Y - top) < TileWidth / 8).Sum(Plan) >= 0.4f * TileWidth * TileWidth);
+                if (step) continue;
                 HashSet<int> own = new HashSet<int>(standingHere.Select(f => f.Material));
                 List<MapMesh.Face> plain = flats.Where(f => Math.Abs(mesh.Vertices[f.Corners[0]].Y - floorY) < Slack
                                                             && !objectFloor.Contains(f.Material) && !own.Contains(f.Material)).ToList();
@@ -712,8 +733,7 @@ namespace DSPRE.Models
                 here.Faces.RemoveAll(plain.Contains);
                 grounds.Add(new Piece { X = here.X, Z = here.Z, Faces = plain });
             }
-
-            return bySquare.Values.Concat(grounds).Concat(pieces).ToList();
+            return grounds;
         }
 
         /// <summary>Whether a face's picture repeats both ways within two squares and its corners are lit the same.</summary>
@@ -723,10 +743,8 @@ namespace DSPRE.Models
             if (face.OnPicture == null || face.OnPicture.Length < 3) return true;
             MaterialLook look = face.Material >= 0 ? mesh.LookOf(face.Material) : null;
             if (look == null) return true;
-            int pw = BitConverter.ToUInt16(look.Record, 32), ph = BitConverter.ToUInt16(look.Record, 34);
-            int param = look.ImageParam;
-            if ((param & (1 << 16)) == 0 || (param & (1 << 17)) == 0 || pw == 0 || ph == 0) return false;
-            float periodS = pw * ((param & (1 << 18)) != 0 ? 2 : 1), periodT = ph * ((param & (1 << 19)) != 0 ? 2 : 1);
+            if (!look.RepeatsAcross || !look.RepeatsDown || look.PictureWidth == 0 || look.PictureHeight == 0) return false;
+            float periodS = look.PeriodAcross, periodT = look.PeriodDown;
 
             // Picture units a square spans, along each picture axis.
             MapMesh.Vertex[] v = face.Corners.Select(c => mesh.Vertices[c]).ToArray();
@@ -767,8 +785,6 @@ namespace DSPRE.Models
             if (face.OnPicture == null || face.OnPicture.Length != face.Corners.Length) return 0;
             MaterialLook look = face.Material >= 0 ? mesh.LookOf(face.Material) : null;
             if (look == null) return 0;
-            int pw = BitConverter.ToUInt16(look.Record, 32), ph = BitConverter.ToUInt16(look.Record, 34);
-            int param = look.ImageParam;
             // Two corners on the same line across the other axis give how the picture moves along this one.
             for (int i = 0; i < face.Corners.Length; i++)
                 for (int j = 0; j < face.Corners.Length; j++)
@@ -778,8 +794,8 @@ namespace DSPRE.Models
                     if (along < Near || Math.Abs(other) > Near) continue;
                     float ds = Math.Abs(face.OnPicture[j].s - face.OnPicture[i].s), dt = Math.Abs(face.OnPicture[j].t - face.OnPicture[i].t);
                     bool onS = ds >= dt;
-                    bool repeats = (param & (1 << (onS ? 16 : 17))) != 0;
-                    float period = (onS ? pw : ph) * ((param & (1 << (onS ? 18 : 19))) != 0 ? 2 : 1);
+                    bool repeats = onS ? look.RepeatsAcross : look.RepeatsDown;
+                    float period = onS ? look.PeriodAcross : look.PeriodDown;
                     float perSquare = (onS ? ds : dt) / (along / TileWidth);
                     if (!repeats || period <= 0 || perSquare <= 0) return 0;
                     return Math.Max(1, (int)Math.Round(period / perSquare));
@@ -829,12 +845,7 @@ namespace DSPRE.Models
             }
 
             // Pictures repeat, so each part's placement is moved back by whole repeats to keep its tile common.
-            MaterialLook look = face.Material >= 0 ? mesh.LookOf(face.Material) : null;
-            int pw = look == null ? 0 : BitConverter.ToUInt16(look.Record, 32);
-            int ph = look == null ? 0 : BitConverter.ToUInt16(look.Record, 34);
-            int param = look?.ImageParam ?? 0;
-            float periodS = pw * ((param & (1 << 18)) != 0 ? 2 : 1), periodT = ph * ((param & (1 << 19)) != 0 ? 2 : 1);
-            bool repeatS = (param & (1 << 16)) != 0 && periodS > 0, repeatT = (param & (1 << 17)) != 0 && periodT > 0;
+            (float periodS, float periodT, bool repeatS, bool repeatT) = FaceCut.PicturePeriod(mesh, face);
 
             List<float> cutsX = new List<float> { x0 };
             List<float> cutsZ = new List<float> { z0 };
@@ -862,8 +873,8 @@ namespace DSPRE.Models
                         uv[k] = (Mix(Uv(a00).s, Uv(a10).s, Uv(a11).s, Uv(a01).s, u, w), Mix(Uv(a00).t, Uv(a10).t, Uv(a11).t, Uv(a01).t, u, w));
                         if (colour != null) colour[k] = MixColour(u, w);
                     }
-                    float shiftS = repeatS ? (float)Math.Floor(uv.Min(q => q.s) / periodS) * periodS : 0f;
-                    float shiftT = repeatT ? (float)Math.Floor(uv.Min(q => q.t) / periodT) * periodT : 0f;
+                    float shiftS = repeatS ? FaceCut.RepeatShift(uv.Min(q => q.s), periodS) : 0f;
+                    float shiftT = repeatT ? FaceCut.RepeatShift(uv.Min(q => q.t), periodT) : 0f;
                     parts.Add(new MapMesh.Face
                     {
                         Shape = face.Shape, Run = face.Run, Material = face.Material,
@@ -921,21 +932,8 @@ namespace DSPRE.Models
                 // Each corner is the start or the end of one of the two long edges.
                 (int edge, bool atEnd)[] role = new (int edge, bool atEnd)[4];
                 for (int e = 0; e < 2; e++) { role[start[e]] = (e, false); role[to[e]] = (e, true); }
-                MaterialLook look = face.Material >= 0 ? mesh.LookOf(face.Material) : null;
-                int pw = look == null ? 0 : BitConverter.ToUInt16(look.Record, 32);
-                int ph = look == null ? 0 : BitConverter.ToUInt16(look.Record, 34);
-                int param = look?.ImageParam ?? 0;
-                float periodS = pw * ((param & (1 << 18)) != 0 ? 2 : 1), periodT = ph * ((param & (1 << 19)) != 0 ? 2 : 1);
-                bool repeatS = (param & (1 << 16)) != 0 && periodS > 0, repeatT = (param & (1 << 17)) != 0 && periodT > 0;
+                (float periodS, float periodT, bool repeatS, bool repeatT) = FaceCut.PicturePeriod(mesh, face);
                 (float s, float t) Uv(int i) => face.OnPicture != null && i < face.OnPicture.Length ? face.OnPicture[i] : (0f, 0f);
-                int MixColour(int c0, int c1, float t)
-                {
-                    if (c0 < 0 || c1 < 0) return c0;
-                    int mixed = 0;
-                    foreach (int shift in new[] { 0, 5, 10 })
-                        mixed |= Math.Clamp((int)Math.Round(((c0 >> shift) & 31) * (1 - t) + ((c1 >> shift) & 31) * t), 0, 31) << shift;
-                    return mixed;
-                }
 
                 List<MapMesh.Face> parts = new List<MapMesh.Face>();
                 for (int n = 0; n + 1 < cuts.Count; n++)
@@ -956,10 +954,10 @@ namespace DSPRE.Models
                             Z = v[s0].Z + (v[s1].Z - v[s0].Z) * t,
                         });
                         uv[k] = (Uv(s0).s + (Uv(s1).s - Uv(s0).s) * t, Uv(s0).t + (Uv(s1).t - Uv(s0).t) * t);
-                        if (colour != null) colour[k] = MixColour(face.Colour[s0], face.Colour[s1], t);
+                        if (colour != null) colour[k] = FaceCut.MixColour(face.Colour[s0], face.Colour[s1], t);
                     }
-                    float shiftS = repeatS ? (float)Math.Floor(uv.Min(q => q.s) / periodS) * periodS : 0f;
-                    float shiftT = repeatT ? (float)Math.Floor(uv.Min(q => q.t) / periodT) * periodT : 0f;
+                    float shiftS = repeatS ? FaceCut.RepeatShift(uv.Min(q => q.s), periodS) : 0f;
+                    float shiftT = repeatT ? FaceCut.RepeatShift(uv.Min(q => q.t), periodT) : 0f;
                     parts.Add(new MapMesh.Face
                     {
                         Shape = face.Shape, Run = face.Run, Material = face.Material,

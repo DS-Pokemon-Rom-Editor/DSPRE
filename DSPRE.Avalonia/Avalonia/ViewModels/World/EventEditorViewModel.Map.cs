@@ -285,7 +285,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
 
                 _builtModelObjects = ModelObjectsNow();
-                Model3D = MatrixSceneBuilder.Build(_matrix, _areaDataId, GameFamily, areaForMap: null, includeCells: include, mode: StitchMode,
+                Model3D = MatrixSceneBuilder.Build(_matrix, _areaDataId, GameFamily, areaForMap: null, includeCells: include,
                                                    extrasForCell: ModelObjectsOn);
                 string scope = include == null ? "full" : $"{include.Count} {(include.Count == 1 ? "map" : "maps")}, {scopeName}";
                 MapInfo = Model3D != null

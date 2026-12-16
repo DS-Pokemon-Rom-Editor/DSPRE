@@ -169,7 +169,6 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             return DecodeCell(c)[ly * c.Width + lx];
         }
 
-        private static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
         private static string Frames(int n) => n == 1 ? "1 frame" : $"{n} frames";
 
         private string _palPath;
@@ -179,7 +178,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
         /// <summary>The swatches' bank: last cell clicked, else the frame's first cell.</summary>
         public int ActivePaletteBank => Math.Max(0, _activePaletteBank);
 
-        public string PaletteTitle(int bank, int index) => $"{Capital(_set.Noun)} {_trClassID}, palette {bank}, colour {index}";
+        public string PaletteTitle(int bank, int index) => $"{Plural.Capital(_set.Noun)} {_trClassID}, palette {bank}, colour {index}";
 
         public uint SwatchColor(int bank, int index)
         {

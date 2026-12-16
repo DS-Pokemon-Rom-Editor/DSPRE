@@ -21,6 +21,11 @@ namespace DSPRE.Avalonia
     /// </summary>
     public sealed record TourStep(string Target, string Title, string Body);
 
+    public interface ITourMode
+    {
+        string TourKey { get; }
+    }
+
     /// <summary>First-open tours, keyed by the editor's view class.</summary>
     public static partial class EditorTours
     {
@@ -55,9 +60,18 @@ namespace DSPRE.Avalonia
 
         public static bool Has(string key) => key != null && All.ContainsKey(key);
 
+        /// <summary>Offers the tour once, if tours are on.</summary>
+        public static void OfferOnce(Control root, string key)
+        {
+            if (root != null && Has(key) && SettingsManager.Settings?.ShowEditorTours == true && !GuidedTour.IsActive
+                && !BusyOverlay.IsBusy(root) && MarkShown(key)) Offer(root, key);
+        }
+
         /// <summary>Plays <paramref name="key"/>'s tour over <paramref name="root"/> now.</summary>
         public static void Start(Control root, string key)
         {
+            object vm = root is DSPRE.Avalonia.Views.Shell.EditorHostWindow { Content: Control hosted } ? hosted.DataContext : root?.DataContext;
+            if (vm is ITourMode { TourKey: string mode } && Has(mode)) key = mode;
             if (root == null || !All.TryGetValue(key ?? "", out Tour tour)) return;
             MarkShown(key);
             List<(Func<Control>, string, string, Action)> steps = new List<(Func<Control>, string, string, Action)>();

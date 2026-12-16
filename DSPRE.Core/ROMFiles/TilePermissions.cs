@@ -81,7 +81,7 @@ namespace DSPRE.ROMFiles
             (0x37, "block_left_down", "Blocks moving left and down"),
             (0x38, "jump_right", "Jump right"),
             (0x39, "jump_left", "Jump left"),
-            (0x3A, "jump_up", "Jump up (unused)"),
+            (0x3A, "jump_up", "Jump up"),
             (0x3B, "jump_down", "Jump down"),
             // 3C-3F are registered but nothing reads them; retail maps still carry some.
             (0x3C, "unread_3c", "No effect (3C)"),
@@ -235,7 +235,7 @@ namespace DSPRE.ROMFiles
             (0x37, "block_left_down", "Blocks moving left and down"),
             (0x38, "jump_right", "Jump right"),
             (0x39, "jump_left", "Jump left"),
-            (0x3A, "jump_up", "Jump up (unused)"),
+            (0x3A, "jump_up", "Jump up"),
             (0x3B, "jump_down", "Jump down"),
             (0x3C, "ladder_up", "Ladder up (walk up)"),
             (0x3D, "ladder_up_back", "Ladder up (walk down)"),
@@ -325,9 +325,47 @@ namespace DSPRE.ROMFiles
         public static TileBehaviour FindBehaviour(byte value, GameFamilies family)
             => BehaviourByValue.TryGetValue(Family(family), out Dictionary<byte, TileBehaviour> map) && map.TryGetValue(value, out TileBehaviour b) ? b : null;
 
+        public enum TileExit { None, Door, Warp, FloorChange }
+
+        public static TileExit ExitOf(byte value, GameFamilies family)
+            => FindBehaviour(value, family)?.Key is string key && Exits.TryGetValue(key, out TileExit exit) ? exit : TileExit.None;
+
+        private static readonly Dictionary<string, TileExit> Exits = new Dictionary<string, TileExit>
+        {
+            ["door"] = TileExit.Door, ["fake_door"] = TileExit.Door,
+            ["warp_mat_right"] = TileExit.Warp, ["warp_mat_left"] = TileExit.Warp, ["warp_mat_up"] = TileExit.Warp,
+            ["warp_mat_down"] = TileExit.Warp, ["warp_right"] = TileExit.Warp, ["warp_left"] = TileExit.Warp,
+            ["warp_up"] = TileExit.Warp, ["warp_down"] = TileExit.Warp, ["warp_panel"] = TileExit.Warp,
+            ["warp_step_down"] = TileExit.Warp, ["warp_keep_facing"] = TileExit.Warp,
+            ["pitfall_warp"] = TileExit.Warp, ["sand_geyser_warp"] = TileExit.Warp,
+            ["stairs_right"] = TileExit.FloorChange, ["stairs_left"] = TileExit.FloorChange,
+            ["escalator"] = TileExit.FloorChange, ["escalator_turn"] = TileExit.FloorChange,
+            ["ladder_up"] = TileExit.FloorChange, ["ladder_up_back"] = TileExit.FloorChange, ["ladder_down"] = TileExit.FloorChange,
+        };
+
+        // These exits fire only while the tile the player walks into is blocked.
+        public static (int dx, int dz)? ExitFacing(byte value, GameFamilies family) => FindBehaviour(value, family)?.Key switch
+        {
+            "warp_mat_right" or "warp_right" or "stairs_right" => (1, 0),
+            "warp_mat_left" or "warp_left" or "stairs_left" => (-1, 0),
+            "warp_mat_down" or "warp_down" => (0, 1),
+            _ => null,
+        };
+
+        public static bool MovesThePlayer(byte value, GameFamilies family) => ExitOf(value, family) != TileExit.None;
+
         public static string BehaviourName(byte value, GameFamilies family) => FindBehaviour(value, family)?.Name ?? Unknown(value);
 
         public static string BehaviourLabel(byte value, GameFamilies family) => FindBehaviour(value, family)?.Label ?? Unknown(value);
+
+        public static byte? ValueOf(string key, GameFamilies family) => BehavioursFor(family).FirstOrDefault(b => b.Key == key)?.Value;
+
+        private static readonly HashSet<string> Ledges = new HashSet<string>
+        {
+            "jump_right", "jump_left", "jump_up", "jump_down", "jump_2_up", "jump_2_down", "jump_2_left", "jump_2_right",
+        };
+
+        public static bool IsLedge(byte value, GameFamilies family) => FindBehaviour(value, family)?.Key is string key && Ledges.Contains(key);
 
         public static bool IsSurfWater(byte value, GameFamilies family) => FindBehaviour(value, family)?.Surf ?? false;
 

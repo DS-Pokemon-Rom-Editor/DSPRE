@@ -49,7 +49,7 @@ namespace DSPRE.Avalonia.Views.World
             {
                 Point pos = e.GetPosition(GlHost);
                 VM?.UpdateHoverCoords(pos.X, pos.Y,
-                    (x, y, z) => { bool k = GlView.WorldToScreen(x, y, z, out float sx, out float sy); return (k, sx, sy); });
+                    GlView.Projector());
             };
             GlHost.PointerExited += (s, e) => VM?.ClearHoverCoords();
 
@@ -139,7 +139,7 @@ namespace DSPRE.Avalonia.Views.World
         {
             if (VM == null || NearestEvent(p).Type >= 0) return;
             VM.MoveSelectedEventTo(p.X, p.Y,
-                (x, y, z) => { bool k = GlView.WorldToScreen(x, y, z, out float sx, out float sy); return (k, sx, sy); });
+                GlView.Projector());
         }
 
         private (int Type, int Index) NearestEvent(Point p)

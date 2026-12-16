@@ -63,7 +63,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
                 Model3D = MatrixSceneBuilder.BuildFromPlaced(_family,
                     new[] { (0, 0, shown, _areaId, 0f, 0f, 0f) },
-                    NsbmdGeometry.MatrixStitchMode.Grid);
+                    areaOf: Textures.Area, mapPack: Textures.Pack);
             }
             catch (Exception ex) { AppLogger.Error("MapTiles.Preview: " + ex.Message); }
 
@@ -81,7 +81,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 Model3D = MatrixSceneBuilder.BuildFromPlaced(_family,
                     new[] { (0, 0, _map, _areaId, 0f, 0f, 0f) },
-                    NsbmdGeometry.MatrixStitchMode.Grid);
+                    areaOf: Textures.Area, mapPack: Textures.Pack);
             }
             catch (Exception ex) { AppLogger.Error("MapTiles.Rebuild: " + ex.Message); }
         }
@@ -128,7 +128,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private Func<int, int, float?> WantedGround(ISet<(int x, int z)> ramps)
         {
             TileGrid grid = _painter.Grid;
-            float toUnits = 16f / MapTileset.TileWidth;
+            float toUnits = BdhcBuild.UnitsPerModel;
             float? Ground(int x, int z)
             {
                 if (x < 0 || z < 0 || x >= TileGrid.Across || z >= TileGrid.Across) return null;
@@ -185,11 +185,12 @@ namespace DSPRE.Avalonia.ViewModels.World
             List<string> brought = new List<string>();
             (bool savedGround, bool savedMovement) = BringInSaved(bringInBuildings, brought);
 
+            Func<int, int, bool> kept = BuildingFootprints.KeptPermissions(_map, _areaId, WarpTiles?.Invoke(), BuildingsTurn, BuildingSet());
             int stamped = AlsoMovement && SetHasMovement && !savedMovement
                 ? TileCollisions.Apply(_painter.Grid, _set, _map.Types, _map.Collisions,
-                                        _ripped == null ? null : ChangedSinceRipped) : 0;
+                                        (x, z) => !kept(x, z) && (_ripped == null || ChangedSinceRipped(x, z))) : 0;
 
-            int blocked = BlockCliffsOpenRamps(belowWalls, ramps);
+            int blocked = BlockCliffsOpenRamps(belowWalls, ramps, kept);
             if (AlsoTerrain && !savedGround) blocked += RebuildTerrain(model, ramps, laid.Plates);
 
             Dirty = true;
@@ -197,11 +198,11 @@ namespace DSPRE.Avalonia.ViewModels.World
             WarnNotBuilt(laid.Skipped, cannot);
             Rebuild();
             Note = $"Applied: {baked.Faces.Count} faces, {model.Length:n0} bytes"
-                 + (laid.Made > 0 ? $", {laid.Made} ramps" : "")
-                 + (walls > 0 ? $", {walls} walls" : "")
-                 + (blocked > 0 ? $", {blocked} squares blocked" : "")
-                 + (AlsoTerrain && !savedGround ? ", terrain rebuilt" : "")
-                 + (stamped > 0 ? $", {stamped} collision values" : "")
+                 + (laid.Made > 0 ? ", " + Plural.Of(laid.Made, "ramp") : "")
+                 + (walls > 0 ? ", " + Plural.Of(walls, "wall") : "")
+                 + (blocked > 0 ? $", {Plural.Of(blocked, "square")} blocked" : "")
+                 + (AlsoTerrain && !savedGround ? ", walking heights rebuilt" : "")
+                 + (stamped > 0 ? ", " + Plural.Of(stamped, "permission value") : "")
                  + (brought.Count > 0 ? ", PDSMS " + string.Join(", ", brought) : "");
             Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -259,13 +260,13 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         // A wall is a cliff: nobody walks up or down it, so the square at its foot is blocked.
-        private int BlockCliffsOpenRamps(List<(int x, int z)> belowWalls, HashSet<(int x, int z)> ramps)
+        private int BlockCliffsOpenRamps(List<(int x, int z)> belowWalls, HashSet<(int x, int z)> ramps, Func<int, int, bool> kept)
         {
             int cliffs = 0;
-            foreach ((int x, int z) in belowWalls.Distinct())
-                if ((_map.Collisions[z, x] & 0x80) == 0) { _map.Collisions[z, x] = 0x80; cliffs++; }
-            foreach ((int x, int z) in ramps)
-                if ((_map.Collisions[z, x] & 0x80) != 0) _map.Collisions[z, x] = 0x00;
+            foreach ((int x, int z) in belowWalls.Distinct().Where(t => !kept(t.x, t.z)))
+                if (!TilePermissions.IsBlocked(_map.Collisions[z, x])) { _map.Collisions[z, x] = TilePermissions.WithCollision(_map.Collisions[z, x], true, -1); cliffs++; }
+            foreach ((int x, int z) in ramps.Where(t => !kept(t.x, t.z)))
+                if (TilePermissions.IsBlocked(_map.Collisions[z, x])) _map.Collisions[z, x] = TilePermissions.WithCollision(_map.Collisions[z, x], false, -1);
             return cliffs;
         }
 
@@ -297,7 +298,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             if (_before.Count == 0 || _map == null) return;
 
-            byte[] whole = _before[_before.Count - 1];
+            (byte[] whole, Action putBack) = _before[_before.Count - 1];
             _before.RemoveAt(_before.Count - 1);
             Raise(nameof(CanUndo));
 
@@ -315,6 +316,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 _map.Bgs = was.Bgs;
             }
             catch (Exception ex) when (AppLogger.Noted("MapTilesViewModel.Undo", ex)) { Warning = ex.Message; return; }
+            putBack?.Invoke();
 
             Dirty = _before.Count > 0;
             Rebuild();

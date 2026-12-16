@@ -19,6 +19,16 @@ namespace DSPRE.Avalonia.Gl
     /// </summary>
     public static class NsbmdTextureDecoder
     {
+        public static NsbmdTextureData Decode(NSBMDTexture tex, NSBMDPalette pal)
+            // Direct-colour pictures carry their colours and have no palette.
+            => tex == null || (pal == null && tex.Format != (int)DSPRE.Models.DsTexture.Kind.StraightColour) ? null : Decode(new NSBMDMaterial
+            {
+                Texdata = tex.Texdata, Spdata = tex.Spdata, Texname = tex.Texname,
+                Texoffset = tex.Texoffset, Texsize = tex.Texsize,
+                Width = tex.Width, Height = tex.Height, Format = tex.Format, Color0 = tex.Color0,
+                Paldata = pal?.Paldata, Palname = pal?.Palname, Paloffset = pal?.Paloffset ?? 0, Palsize = pal?.Palsize ?? 0,
+            });
+
         public static NsbmdTextureData Decode(NSBMDMaterial m)
         {
             if (m == null || m.Format == 0) return null;

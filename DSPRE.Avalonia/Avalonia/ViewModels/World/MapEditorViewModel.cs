@@ -34,13 +34,15 @@ namespace DSPRE.Avalonia.ViewModels.World
     {
         public int CellX, CellY, MapIndex;
         public byte AreaId;
+        public ushort HeaderId;
+        public bool Neighbour;
         public float AltitudeY;
         public MapFile Map;
         public bool Dirty;
     }
 
     /// <summary>Edits map permissions, buildings and models, one map or a whole header.</summary>
-    public partial class MapEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, ISupportsUndo, IDetachable
+    public partial class MapEditorViewModel : INotifyPropertyChanged, IEditorWithUnsavedChanges, ISupportsUndo, IDetachable, ITourMode
     {
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string n = null)
@@ -49,6 +51,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         { if (EqualityComparer<T>.Default.Equals(f, v)) return false; f = v; OnPropertyChanged(n); return true; }
 
         private Window _owner;
+
+        private void Run(Func<Task> action, string failed) => _ = DialogHelper.GuardAsync(action, failed, "Map editor", _owner);
         private bool _suppress;
         private MapFile _map;
 
@@ -99,12 +103,15 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
                 if (Set(ref _viewModeIndex, value))
                 {
-                    OnPropertyChanged(nameof(IsSingleMap)); OnPropertyChanged(nameof(IsMatrixView)); OnPropertyChanged(nameof(NoHeaderNote));
+                    OnPropertyChanged(nameof(IsSingleMap)); OnPropertyChanged(nameof(BuildHereTip)); OnPropertyChanged(nameof(IsMatrixView)); OnPropertyChanged(nameof(NoHeaderNote));
                     OnPropertyChanged(nameof(IsHeaderView)); OnPropertyChanged(nameof(CanEdit));
+                    foreach (string tip in new[] { nameof(MoveBuildingsTip), nameof(PermissionsTip), nameof(TerrainTip) }) OnPropertyChanged(tip);
+                    if (!CanEdit) PaintMode = false;
                     OnPropertyChanged(nameof(IsStitchedView));
                     OnPropertyChanged(nameof(MeshToggleEnabled));
                     RefreshView();
                     OnPropertyChanged(nameof(CanEditModel));
+                    OnPropertyChanged(nameof(EditModelTip));
                     OnPropertyChanged(nameof(FocusedMapIndex));
                 }
             }
@@ -113,6 +120,9 @@ namespace DSPRE.Avalonia.ViewModels.World
         public bool IsMatrixView => _viewModeIndex == 1;
         public bool IsHeaderView => _viewModeIndex == 2;
         public bool CanEdit => IsSingleMap || IsHeaderView;
+        public string MoveBuildingsTip => CanEdit ? "Drag handles or use arrow keys" : "Not in the Full matrix view";
+        public string PermissionsTip => CanEdit ? "Click or drag to paint tiles" : "Not in the Full matrix view";
+        public string TerrainTip => CanEdit ? "Paint ground, edges, cliffs and trees" : "Not in the Full matrix view";
         public bool IsStitchedView => IsMatrixView || IsHeaderView;
 
         /// <summary>Headers for a standalone window's This header picker, by header ID.</summary>
@@ -187,19 +197,6 @@ namespace DSPRE.Avalonia.ViewModels.World
         private bool IsValidHeaderId(int value)
             => value >= -1 && (HeaderNames.Count == 0 || value < HeaderNames.Count);
 
-        // Grid gives every map a 32-tile span, as the DS does. Continuous sizes cells by geometry.
-        private bool _stitchGrid = true;
-        public bool StitchGrid
-        {
-            get => _stitchGrid;
-            set
-            {
-                if (!Set(ref _stitchGrid, value)) return;
-                if (IsMatrixView && _selectedMatrix >= 0) BuildMatrixPreview();
-                else if (IsHeaderView) BuildHeaderPreview();
-            }
-        }
-        private NsbmdGeometry.MatrixStitchMode StitchMode => _stitchGrid ? NsbmdGeometry.MatrixStitchMode.Grid : NsbmdGeometry.MatrixStitchMode.Continuous;
 
         private int _selectedMatrix = -1;
         public int SelectedMatrixIndex { get => _selectedMatrix; set { if (Set(ref _selectedMatrix, value) && !_suppress && value >= 0 && IsMatrixView) BuildMatrixPreview(); } }
@@ -214,11 +211,18 @@ namespace DSPRE.Avalonia.ViewModels.World
         public int BuildingTilesetIndex { get => _buildingTilesetIndex; set { if (Set(ref _buildingTilesetIndex, value) && !_suppress && _map != null) { EditArea(a => a.BuildingsTileset = (ushort)(value - 1)); RebuildPreview(); } } }
 
         private bool _dirty;
-        public bool HasUnsavedChanges => _dirty || _archive.IsDirty;
+        public bool HasUnsavedChanges => _dirty || _staged.IsDirty;
 
-        // Added and removed map files and kept-plate clears wait here, so Discard undoes them.
-        private readonly StagedArchive _archive = new(DirNames.Maps);
+        // Maps, packs, areas, matrices and event files wait in _staged until one Save writes them.
+        private StagedArchive _archive => new StagedArchive(DirNames.Maps, _staged);
         private readonly HashSet<int> _platesToClear = new();
+
+        private void SyncMapNames()
+        {
+            int count = _archive.Count;
+            while (MapNames.Count > count) MapNames.RemoveAt(MapNames.Count - 1);
+            while (MapNames.Count < count) MapNames.Add("Map " + MapNames.Count);
+        }
 
         private void ListMaps()
         {
@@ -227,19 +231,33 @@ namespace DSPRE.Avalonia.ViewModels.World
             for (int i = 0; i < count; i++) MapNames.Add("Map " + i);
         }
 
-        private void SaveStagedMaps()
+        private void SaveStaged()
         {
-            _archive.Save();
+            List<int> areas = _staged.Pending(DirNames.AreaData).Select(p => p.Id).ToList();
+            List<int> matrices = _staged.Pending(DirNames.Matrices).Select(p => p.Id).ToList();
+            List<int> maps = _staged.Pending(DirNames.Maps).Select(p => p.Id).ToList();
+            List<int> events = _staged.Pending(DirNames.EventFiles).Select(p => p.Id).ToList();
+            _staged.Save();
+            foreach (int area in areas) AppEvents.RaiseAreaDataSaved(this, area);
+            foreach (int matrix in matrices) AppEvents.RaiseMatrixSaved(this, matrix);
+            foreach (int map in maps) AppEvents.RaiseMapSaved(this, map);
+            foreach (int file in events) AppEvents.RaiseEventFileSaved(this, file);
             foreach (int id in _platesToClear) KeptPlatesFile.Save(id, null);
             _platesToClear.Clear();
         }
         public string UnsavedChangesDescription
-            => StagedArchive.Join(IsHeaderView ? $"Header {_headerId} maps" : $"Map {_selectedMapIndex}", _dirty, _archive.Describe("map", "maps"));
+            => StagedArchive.Join(IsHeaderView ? $"Header {_headerId} maps" : $"Map {_selectedMapIndex}", _dirty,
+                string.Join(", ", new[] { _archive.Describe("map", "maps"), StagedArchive.Describe("map textures", "map textures", _staged.Pending(DirNames.MapTextures)) }
+                    .Where(s => s.Length > 0)));
         public void SaveChanges() => Save();
         public void DiscardChanges()
         {
             _dirty = false;
-            _archive.Discard();
+            _staged.Discard();
+            if (_area != null) { _area = AreaInStore(_areaId); RaiseArea(); }
+            ForgetCopiedTextures();
+            _copies.Clear();
+            _headersToSave.Clear();
             _platesToClear.Clear();
             _suppress = true;
             ListMaps();
@@ -248,51 +266,39 @@ namespace DSPRE.Avalonia.ViewModels.World
             OnPropertyChanged(nameof(SelectedMapIndex));
             OnPropertyChanged(nameof(HasUnsavedChanges));
             ClearPendingEvents();
-            _areaDirty = false;
 
             if (IsHeaderView) BuildHeaderPreview();               // reloads every cell's map fresh from disk
             else if (_selectedMapIndex >= 0) LoadMap(_selectedMapIndex);
             else MapModel.Open(null, 0, GameFamily, null);
         }
-        /// <summary>Every header shown over a matrix cell that holds the map, with that cell.</summary>
+        // Kept per map: painting asks every stroke and the scan reads every header and matrix.
+        private readonly Dictionary<int, List<(ushort header, int x, int y)>> _headersUsing = new Dictionary<int, List<(ushort header, int x, int y)>>();
+
+        private void ForgetHeadersUsing(object sender, int id) => _headersUsing.Clear();
+
+        private void ForgetHeadersUsing(object sender, DirNames dir)
+        {
+            if (dir is DirNames.Matrices or DirNames.DynamicHeaders) _headersUsing.Clear();
+        }
+
+        private int _headersCounted = -1;
+
         public List<(ushort header, int x, int y)> HeadersUsingMap(int mapIndex)
         {
-            List<(ushort, int, int)> found = new List<(ushort, int, int)>();
-            if (mapIndex < 0) return found;
-            try
-            {
-                int headerCount = GetHeaderCount();
-                Dictionary<int, List<ushort>> byMatrix = new Dictionary<int, List<ushort>>();
-                for (ushort h = 0; h < headerCount; h++)
-                {
-                    try
-                    {
-                        MapHeader header = MapHeader.GetMapHeader(h);
-                        if (header == null) continue;
-                        if (!byMatrix.TryGetValue(header.MatrixID, out List<ushort> list)) byMatrix[header.MatrixID] = list = new List<ushort>();
-                        list.Add(h);
-                    }
-                    catch (Exception caught) when (AppLogger.Noted("MapEditorViewModel.HeadersUsingMap.2", caught)) { }   // a header that can't be read is skipped
-                }
-                for (int mid = 0; mid < Filesystem.GetMatrixCount(); mid++)
-                {
-                    GameMatrix mtx;
-                    try { mtx = new GameMatrix(mid); } catch (Exception ex) { AppLogger.WarnOnce("MapEditorViewModel.HeadersUsingMap", ex); continue; }
-                    for (int y = 0; y < mtx.Height; y++)
-                        for (int x = 0; x < mtx.Width; x++)
-                        {
-                            if (mtx.Maps[y, x] != mapIndex) continue;
-                            if (mtx.HasHeadersSection) found.Add((mtx.Headers[y, x], x, y));
-                            else if (byMatrix.TryGetValue(mid, out List<ushort> l)) found.AddRange(l.Select(h => (h, x, y)));
-                        }
-                }
-            }
-            catch (Exception ex) { AppLogger.Error("Header scan failed: " + ex.Message); }
-            return found;
+            if (mapIndex < 0) return new List<(ushort, int, int)>();
+            int headers = GetHeaderCount();
+            if (headers != _headersCounted) { _headersUsing.Clear(); _headersCounted = headers; }
+            if (!_headersUsing.TryGetValue(mapIndex, out List<(ushort header, int x, int y)> found))
+                _headersUsing[mapIndex] = found = ScanHeadersUsingMap(mapIndex);
+            return found.ToList();
         }
+
+        private static List<(ushort header, int x, int y)> ScanHeadersUsingMap(int mapIndex)
+            => HeaderLinks.MapCells().Where(c => c.Map == mapIndex).Select(c => (c.Header, c.X, c.Y)).ToList();
 
         public void AfterMapModelEdited()
         {
+            _lacks.Clear();
             if (MapModel.Changed)
             {
                 if (IsHeaderView && _selectedHeaderMap >= 0 && _selectedHeaderMap < _headerCells.Count) _headerCells[_selectedHeaderMap].Dirty = true;
@@ -317,6 +323,11 @@ namespace DSPRE.Avalonia.ViewModels.World
             OnPropertyChanged(nameof(Collisions));
             OnPropertyChanged(nameof(Types));
             OnPropertyChanged(nameof(UnsavedChangesDescription));
+            if (MapModel.Changed)
+            {
+                MapFile edited = IsHeaderView ? MapAt(Math.Max(0, _selectedHeaderMap)).map : _map;
+                Run(() => OfferBorrowedPicturesAsync(edited), "Checking the map's textures failed.");
+            }
         }
 
         public void MarkDirty() { RecordUndo(); if (_dirty) return; _dirty = true; OnPropertyChanged(nameof(HasUnsavedChanges)); }
@@ -382,9 +393,13 @@ namespace DSPRE.Avalonia.ViewModels.World
                     AppEvents.MapSaved += OnMapSavedElsewhere;
                     AppEvents.AreaDataSaved += OnAreaSavedElsewhere;
                     AppEvents.EventFileSaved += OnEventFileSavedElsewhere;
+                    AppEvents.HeaderSaved += ForgetHeadersUsing;
+                    AppEvents.MatrixSaved += ForgetHeadersUsing;
+                    AppEvents.ArchiveMemberSaved += ForgetHeadersUsing;
                 }
 
                 // Rebuilt on every ROM load, so cleared first.
+                ForgetProjectPainting();
                 TypePainters.Clear();
                 foreach (TileBehaviour b in TilePermissions.BehavioursFor(GameFamily)) TypePainters.Add(new PainterOption(b.Value, b.Label));
                 TypeNames.Clear(); TypeKeys.Clear();
@@ -419,8 +434,20 @@ namespace DSPRE.Avalonia.ViewModels.World
                 // A standalone window has no sidebar to set HeaderId, so default to the first.
                 if (_headerId < 0 && HeaderNames.Count > 0) HeaderId = 0;
 
-                StatusText = $"{count} maps.";
+                StatusText = $"{Plural.Of(count, "map")}.";
                 if (count > 0) SelectedMapIndex = InitialMapIndex >= 0 && InitialMapIndex < count ? InitialMapIndex : 0;
+                // Learn edges in the background so the tool opens without waiting
+                _ = Task.Run(() =>
+                {
+                    try { _ = MapKits.Learned.Value; }
+                    catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.LearnKits", ex)) { }
+                });
+                // Not in the kits' task: they take the gate themselves, and it can't be taken twice.
+                _ = PreviewFileGate.RunAsync(() =>
+                {
+                    try { return PictureCopy.Holders.Value; }
+                    catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.TextureHolders", ex)) { return null; }
+                });
             }
             catch (Exception ex) when (AppLogger.Noted("MapEditorViewModel.SetupAsync", ex))
             {

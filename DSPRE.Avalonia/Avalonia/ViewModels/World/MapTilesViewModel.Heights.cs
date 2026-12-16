@@ -144,7 +144,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             _walkedAbove = null;
             _walkedTile = null;
             if (_map?.Bdhc == null || !BdhcFile.TryParse(_map.Bdhc, out BdhcFile terrain)) return;
-            float toUnits = 16f / MapTileset.TileWidth;
+            float toUnits = BdhcBuild.UnitsPerModel;
             _walkedLayer = new int[TileGrid.Across, TileGrid.Across];
             _walkedAbove = new float[TileGrid.Across, TileGrid.Across];
             _walkedTile = new int[TileGrid.Across, TileGrid.Across];

@@ -25,6 +25,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public void Open(MapFile map, byte areaId, GameFamilies family)
         {
             _map = map; _areaId = areaId; _family = family;
+            _lender = null;
             _knownModel = map?.MapModelData;
             _set = null;
             _painter.Load(new TileGrid(), null);
@@ -50,12 +51,31 @@ namespace DSPRE.Avalonia.ViewModels.World
             GridChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        internal MapTileset Tileset => _set;
+
+        // The Terrain tool keeps its tileset from map to map; only the area's pictures change.
+        private byte[] _retargetPack;
+
+        public void Retarget(MapFile map, byte areaId, GameFamilies family)
+        {
+            byte[] pack = Textures == null ? null : PackBytes(Textures.PackOf(areaId));
+            bool newArea = _areaId != areaId || _family != family || !(pack ?? new byte[0]).AsSpan().SequenceEqual(_retargetPack ?? new byte[0]);
+            _map = map; _areaId = areaId; _family = family; _retargetPack = pack;
+            _knownModel = map?.MapModelData;
+            if (!newArea) return;
+            _pictures = PicturesOfTheArea();
+            foreach (KeyValuePair<string, (byte[] rgba, int w, int h)> kv in PicturesOfTheSet(_set)) _pictures.TryAdd(kv.Key, kv.Value);
+            _fromAbove.Clear();
+            _thumbs.Clear();
+            FillList();
+        }
+
         private void RaiseAll()
         {
             foreach (string n in new[] { nameof(Ready), nameof(CanUndo), nameof(CanUndoPaint), nameof(CanRedoPaint),
-                                         nameof(HasCopy), nameof(SmartIndex), nameof(HasSmartDrawing), nameof(ToolIndex),
+                                         nameof(HasCopy), nameof(SmartIndex), nameof(HasSmartDrawing), nameof(AddSmartTip), nameof(RemoveSmartTip), nameof(ToolIndex),
                                          nameof(ActiveLayer), nameof(ShowHeights), nameof(HeightBrush), nameof(HeightIndex),
-                                         nameof(Brush), nameof(Turn), nameof(SmartTools), nameof(HasOwnPictures), nameof(SetHasMovement) })
+                                         nameof(Brush), nameof(Turn), nameof(TurnText), nameof(SmartTools), nameof(HasOwnPictures), nameof(SetHasMovement) })
                 Raise(n);
         }
 
@@ -76,26 +96,9 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (_map?.MapModelData == null) return;
             _knownModel = _map.MapModelData;
 
-            MapMesh mesh = MapMesh.Read(_map.MapModelData, out string whynot);
-            if (mesh == null) { Warning = whynot; return; }
-            // Squares are measured at scale 64; a few maps declare another, which would misplace every tile.
-            mesh.ScaleTo(TileScale);
-
-            Func<int, string> pictureOf = material =>
-            {
-                int named = mesh.PictureFor(material);
-                return named >= 0 ? mesh.NameOfPicture(named) : $"material{material}";
-            };
-            Func<int, string> paletteOf = material =>
-            {
-                int named = mesh.ColoursFor(material);
-                return named >= 0 ? mesh.NameOfColours(named) : "";
-            };
-
-            MapTileset set = MapTileset.FromMap(mesh, pictureOf, "this map", paletteOf);
             List<MapMesh.Face> left = new List<MapMesh.Face>();
-            TileGrid grid = TileGrid.Of(mesh, set, pictureOf, out int unmatched, paletteOf, left);
-            int learned = TileCollisions.Learn(grid, set, _map.Types, _map.Collisions);
+            if (TilesOf(_map, "this map", left) is not (MapMesh mesh, MapTileset set, TileGrid grid, int unmatched, int learned)) return;
+            Func<int, string> pictureOf = mesh.PictureName, paletteOf = mesh.ColoursName;
             Load(set, grid);
             _ripped = grid.Clone();
             FindWalkedLayers(grid);
@@ -109,10 +112,22 @@ namespace DSPRE.Avalonia.ViewModels.World
             HashSet<MapMesh.Face> own = new HashSet<MapMesh.Face>(mesh.Faces);
             _leftFaces = TileBake.WholeFaces(mesh, left.Where(own.Contains), pictureOf, paletteOf);
 
-            Note = $"{_set.Tiles.Count} tiles, {grid.Painted} cells"
+            Note = $"{Plural.Of(_set.Tiles.Count, "tile")}, {Plural.Of(grid.Painted, "cell")}"
                  + (learned > 0 ? $", {learned} with default permissions" : "")
-                 + (unmatched > 0 ? $", {left.Count} faces kept as they are (no free layer)" : "");
+                 + (unmatched > 0 ? $", {Plural.Of(left.Count, "face")} kept as they are (no free layer)" : "");
             Warning = null;
+        }
+
+        private (MapMesh mesh, MapTileset set, TileGrid grid, int unmatched, int learned)? TilesOf(MapFile map, string label, List<MapMesh.Face> left)
+        {
+            MapMesh mesh = MapMesh.Read(map.MapModelData, out string whynot);
+            if (mesh == null) { Warning = whynot; return null; }
+            // Squares are measured at scale 64; a few maps declare another, which would misplace every tile.
+            mesh.ScaleTo(TileScale);
+            MapTileset set = MapTileset.FromMap(mesh, mesh.PictureName, label, mesh.ColoursName);
+            TileGrid grid = TileGrid.Of(mesh, set, mesh.PictureName, out int unmatched, mesh.ColoursName, left);
+            int learned = TileCollisions.Learn(grid, set, map.Types, map.Collisions);
+            return (mesh, set, grid, unmatched, learned);
         }
 
         private TileGrid _ripped;
@@ -178,6 +193,27 @@ namespace DSPRE.Avalonia.ViewModels.World
             GridChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Shows the All maps library in this area's textures, missing ones grey.</summary>
+        public void ShowLibrary(MapTileset set)
+        {
+            Load(set, null);
+            _thumbs.Clear();
+            FillList();
+        }
+
+        public void TakeTile(MapTileset.Tile tile, IReadOnlyDictionary<string, (byte[] rgba, int w, int h)> pictures)
+        {
+            if (_set == null || tile == null) return;
+            MapTileset one = new MapTileset();
+            one.Tiles.Add(MapTileset.CopyOf(tile));
+            int first = _set.Append(one);
+            foreach (string name in tile.Pictures)
+                if (name != null && pictures.TryGetValue(name, out (byte[] rgba, int w, int h) drawn)) _pictures.TryAdd(name, drawn);
+            SetChanged(redraw: false);
+            Brush = first;
+            Note = $"Added {tile.Name} to the tile set.";
+        }
+
         public void BringIn(string path)
         {
             string extension = Path.GetExtension(path);
@@ -213,7 +249,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             Warning = MissingPictures(set);
 
             int spreading = set.Tiles.Count(t => t.Spreads);
-            Note = $"{set.Tiles.Count} tiles, {set.SmartDrawings.Count} smart drawings";
+            Note = $"{Plural.Of(set.Tiles.Count, "tile")}, {Plural.Of(set.SmartDrawings.Count, "smart drawing")}";
         }
 
         // Replaces this map's model with a model file, or the whole map with a map file.
@@ -238,9 +274,11 @@ namespace DSPRE.Avalonia.ViewModels.World
             Replaced(converted ? "Map imported and converted from the other game's layout." : "Map imported.");
         }
 
-        private void Remember()
+        private void Remember() => Remember(((byte[])_map.ToByteArray().Clone(), OutsideNow?.Invoke()));
+
+        private void Remember((byte[] map, Action putBack) step)
         {
-            _before.Add((byte[])_map.ToByteArray().Clone());
+            _before.Add(step);
             if (_before.Count > 32) _before.RemoveAt(0);
             Raise(nameof(CanUndo));
         }
@@ -252,7 +290,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             Rebuild();
             Note = note;
             string missing = null;
-            try { missing = MapImportCheck.Note(_map, new AreaData(_areaId).MapTileset); }
+            try { { int pack = Textures.PackOf(_areaId); missing = MapImportCheck.Note(_map, pack, PackBytes(pack)); } }
             catch (Exception ex) when (ex is IOException || ex is ArgumentException) { }   // without the area data there is no missing-texture note
             string replaces = _set != null ? "Applying the tile grid replaces the imported model." : null;
             Warning = replaces != null && missing != null ? replaces + " " + missing : replaces ?? missing;
@@ -400,9 +438,9 @@ namespace DSPRE.Avalonia.ViewModels.World
                 : missing;
             if (_saved.Keys.Any(LeavesOut))
                 Warning = $"Made for {_projectMadeFor}: its "
-                        + string.Join(" and ", _saved.Keys.Where(LeavesOut).Select(k => k == "bld" ? "buildings" : "terrain"))
+                        + string.Join(" and ", _saved.Keys.Where(LeavesOut).Select(k => k == "bld" ? "buildings" : "walking heights"))
                         + " are left out, as they differ in this game." + (Warning != null ? " " + Warning : "");
-            Note = $"Map {map.X},{map.Y}: {grid.Painted} cells on {Enumerable.Range(0, TileGrid.Layers).Count(grid.HasAnything)} layers";
+            Note = $"Map {map.X},{map.Y}: {Plural.Of(grid.Painted, "cell")} on {Plural.Of(Enumerable.Range(0, TileGrid.Layers).Count(grid.HasAnything), "layer")}";
         }
 
         // Tiles read from a PDSMS tileset, with the file and position their collision is saved to.
@@ -417,7 +455,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         private bool _collisionUnsaved;
-        public bool CollisionUnsaved { get => _collisionUnsaved; private set => Set(ref _collisionUnsaved, value); }
+        public bool CollisionUnsaved { get => _collisionUnsaved; private set { if (Set(ref _collisionUnsaved, value)) Raise(nameof(SaveCollisionTip)); } }
+        public string SaveCollisionTip => _collisionUnsaved ? "Save permissions to the .pdsts.meta" : "Nothing changed yet";
 
         public bool ChosenFromTileset => Chosen != null && _tileSource.ContainsKey(Chosen);
 
@@ -432,7 +471,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 written += n;
             }
             CollisionUnsaved = false;
-            Note = $"Collision of {written} tiles saved to the tileset.";
+            Note = $"Permissions of {written} tiles saved to the tileset.";
         }
 
         public string SaveTo(string path)
@@ -443,12 +482,14 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (why != null) { Warning = why; return why; }
 
             Warning = null;
-            Note = $"Exported {_set.Tiles.Count} tiles.";
+            Note = $"Exported {Plural.Of(_set.Tiles.Count, "tile")}.";
             return null;
         }
 
         /// <summary>Area data ids of every header showing the map; the map editor fills this in.</summary>
         public Func<List<byte>> AreasOfMap { get; set; }
+
+        public bool BuildingsTurn { get; set; }
 
         public bool HasOwnPictures => _set != null && _set.PictureFiles.Count > 0;
     }

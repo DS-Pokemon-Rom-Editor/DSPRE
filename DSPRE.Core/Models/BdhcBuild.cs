@@ -12,6 +12,8 @@ namespace DSPRE.Models
         private const float Fx32One = 4096f;
         private const float UnitsPerRaw = 64f;
 
+        public const float UnitsPerModel = 16f / MapTileset.TileWidth;
+
         public sealed class Piece
         {
             public float MinX, MaxX, MinZ, MaxZ;
@@ -44,6 +46,14 @@ namespace DSPRE.Models
             }
 
             public Piece Copy() => (Piece)MemberwiseClone();
+        }
+
+        /// <summary>A kept plate over one square: height in map units, rise per square.</summary>
+        public static Piece Square(int c, int r, float height, float slopeX, float slopeZ)
+        {
+            Piece p = new Piece { MinX = -HalfMap + c * SquareSize, MaxX = -HalfMap + (c + 1) * SquareSize, MinZ = -HalfMap + r * SquareSize, MaxZ = -HalfMap + (r + 1) * SquareSize, Kept = true };
+            p.Tilt(height, slopeX, slopeZ);
+            return p;
         }
 
         public static List<Piece> Read(byte[] terrain)
@@ -213,7 +223,7 @@ namespace DSPRE.Models
                                     Func<int, int, float?> want = null)
             => From(Propose(mesh, collisions, terrainNow, keptPlates, changed, want), out whynot);
 
-        /// <summary>Blocks walkable squares no plate covers, since the game won't let anyone stand there.</summary>
+        /// <summary>Blocks walkable squares no plate covers; the game puts the player at height 0 there.</summary>
         public static int BlockUngrounded(byte[] terrain, byte[,] collisions)
         {
             if (terrain == null || collisions == null) return 0;
@@ -536,7 +546,7 @@ namespace DSPRE.Models
                 }
 
             if (vertices.Count > ushort.MaxValue || triangles.Count > ushort.MaxValue || lines.Count > ushort.MaxValue || ids.Count > ushort.MaxValue)
-            { whynot = $"Too many triangles ({triangles.Count}) for Diamond and Pearl terrain."; return null; }
+            { whynot = $"Too many triangles ({triangles.Count}) for Diamond and Pearl walking heights."; return null; }
 
             using MemoryStream stream = new MemoryStream();
             using BinaryWriter write = new BinaryWriter(stream);
@@ -563,7 +573,7 @@ namespace DSPRE.Models
             write.Flush();
 
             if (stream.Length - 40 > DpTerrainRoom)
-            { whynot = $"Terrain of {stream.Length:n0} bytes is more than Diamond and Pearl keep for a map ({DpTerrainRoom + 40:n0})."; return null; }
+            { whynot = $"Walking heights of {stream.Length:n0} bytes are more than Diamond and Pearl keep for a map ({DpTerrainRoom + 40:n0})."; return null; }
             return stream.ToArray();
         }
 

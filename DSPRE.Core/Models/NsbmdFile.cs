@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
+using LibNDSFormats.NSBMD;
 
 namespace DSPRE.Models
 {
@@ -27,6 +30,7 @@ namespace DSPRE.Models
         {
             public string Name;
             public int NameAt;
+            public byte Bound;
 
             public List<int> Materials = new List<int>();
         }
@@ -42,6 +46,12 @@ namespace DSPRE.Models
         public int ModelAt { get; private set; }
 
         public int ShapeSetAt { get; private set; }
+
+        public int ModelSize => (int)U32(Bytes, ModelAt);
+        public int CommandsAt => ModelAt + (int)U32(Bytes, ModelAt + 4);
+        public bool HasEnvelopes => U32(Bytes, ModelAt + 16) != U32(Bytes, ModelAt);
+        public int BlockCount => _blockCount;
+        public int ModelBlockAt => _mdl0At;
 
         public int SaysCorners { get; private set; }
         public int SaysTriangles { get; private set; }
@@ -152,8 +162,49 @@ namespace DSPRE.Models
             }
         }
 
-        private int MaterialSetAt
+        internal int MaterialSetAt
             => ModelAt + 12 <= Bytes.Length ? ModelAt + (int)U32(Bytes, ModelAt + 8) : -1;
+
+        public string MaterialName(int material)
+        {
+            int dict = MaterialSetAt + 4, count = MaterialCount;
+            if (material < 0 || material >= count || dict + 8 > Bytes.Length) return null;
+            int at = dict + U16(Bytes, dict + 6) + 4 + count * 4 + material * 16;
+            return at >= 0 && at + 16 <= Bytes.Length ? Name(Bytes, at) : null;
+        }
+
+        private (int Material, int Stack, int Order)[] _drawing;
+
+        /// <summary>Each shape's material, -1 for none, and matrix stack.</summary>
+        public IReadOnlyList<(int Material, int Stack, int Order)> ShapeDrawing => _drawing ??= ReadDrawing();
+
+        private bool _movesNodes;
+
+        public bool MovesNodes { get { _drawing ??= ReadDrawing(); return _movesNodes; } }
+
+        private (int Material, int Stack, int Order)[] ReadDrawing()
+        {
+            (int Material, int Stack, int Order)[] found = Enumerable.Repeat((-1, 0, int.MaxValue), _shapes.Count).ToArray();
+            try
+            {
+                using MemoryStream stream = new MemoryStream(Bytes);
+                NSBMDModel model = NSBMDLoader.LoadNSBMD(stream)?.Models?.FirstOrDefault();
+                _movesNodes = model?.Objects.Any(o => o.Trans || o.IsRotated || o.IsScaled) == true;
+                List<NSBMDPolygon> polygons = model?.Polygons;
+                for (int i = 0; polygons != null && i < found.Length && i < polygons.Count; i++) found[i] = (polygons[i].MatId, polygons[i].StackID, polygons[i].Seq);
+            }
+            catch (Exception ex) { AppLogger.Warn("Model drawing order unreadable: " + ex.Message); }
+            return found;
+        }
+
+        /// <summary>The first shape drawn with the material, or -1.</summary>
+        public int ShapeDrawnWith(int material)
+        {
+            int first = -1;
+            for (int i = 0; i < ShapeDrawing.Count; i++)
+                if (ShapeDrawing[i].Material == material && (first < 0 || ShapeDrawing[i].Order < ShapeDrawing[first].Order)) first = i;
+            return first;
+        }
 
         public byte[] MaterialRecord(int material)
         {
@@ -270,7 +321,8 @@ namespace DSPRE.Models
                 named.Name = Name(bytes, named.NameAt);
 
                 uint flags = U32(bytes, entries + i * 4);
-                int pairs = (int)((flags >> 16) & 0xf);
+                int pairs = (int)((flags >> 16) & 0xff);
+                named.Bound = (byte)(flags >> 24);
                 int list = texPal + (int)(flags & 0xffff);
                 for (int k = 0; k < pairs && list + k < bytes.Length; k++)
                     named.Materials.Add(bytes[list + k]);

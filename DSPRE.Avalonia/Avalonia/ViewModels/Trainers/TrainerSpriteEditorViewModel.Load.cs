@@ -133,7 +133,7 @@ namespace DSPRE.Avalonia.ViewModels.Trainers
             FrameThumbnails.Clear();
             OnPropertyChanged(nameof(HasFrames));
             LoadFlatSheet();
-            StatusText = $"{Capital(_set.Noun)} {trClassID}: {_flatWidth}×{_flatHeight} tile sheet, {_tile.BitsPerPixel}bpp";
+            StatusText = $"{Plural.Capital(_set.Noun)} {trClassID}: {_flatWidth}×{_flatHeight} tile sheet, {_tile.BitsPerPixel}bpp";
         }
 
         private void BuildFrameThumbnails()

@@ -2,18 +2,54 @@ namespace DSPRE.Avalonia
 {
     public static partial class EditorTours
     {
-        static partial void RegisterWorld()
+        private static void AddMapEditor()
         {
             Add("MapEditorView", "Map editor",
                 S("type:NsbmdGlControl", "Map", "Drag to pan, right-drag to turn, wheel to zoom."),
                 S("name:ViewModeBox", "View", "One map, the whole matrix, or every map of this header."),
-                S("toolbar", "Textures and overlays", "The area's textures, and the collision or square type overlay."),
+                S("name:OverlayBar", "Textures and overlays", "The area's textures and the permissions overlay."),
                 S("tab:Permissions", "Permissions", "Pick a layer to see and paint it."),
                 S("tab:Buildings", "Buildings", "Every building on this map. Drag its handles in 3D."),
                 S("tab:Area", "Area", "Lighting and other settings shared by every header in the area."),
                 S("tab:Files", "Files", "Import and export the map's model and other files."),
-                S("name:EditModelButton", "Ground", "Build the map from tiles, or import a map or model."),
-                S(null, "Shortcuts", "Arrow keys nudge a building. Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
+                S("name:TerrainButton", "Terrain", "Paint ground, edges, cliffs and trees, or import a PDSMS tileset or map."),
+                S("name:EditModelButton", "Map model", "Build the map from tiles, or import a map or model."),
+                S(null, "Shortcuts", "Arrow keys nudge a building, Ctrl+S saves, Ctrl+Z undoes and Ctrl+Y redoes."));
+            AddTerrain();
+            AddMapModel();
+        }
+
+        private static void AddMapModel()
+        {
+            Add("MapModelEditorView", "Map model editor",
+                S("tab:Tiles>name:SetupBar", "Getting started", "Start from this map's tiles or an import, and Apply builds the map."),
+                S("tab:Tiles>name:TilePalette", "Tiles", "Pick a tile, or search by name or texture."),
+                S("tab:Tiles>name:Painter", "Painting", "Right-click picks a tile, middle-click fills."),
+                S("tab:Tiles>name:ToolStrip", "Tools", "Paint, erase and fill tiles, or build heights, ramps and stairs."),
+                S("tab:Tiles>name:LayerPanel", "Layers", "Pick a layer to work on, or hide, copy or clear it."),
+                S("tab:Smart", "Smart drawings", "Drawings that join their edges while painting."),
+                S("tab:Tile", "Tile", "Size, material, offset and default permissions."),
+                S("tab:Shape>name:GlHost", "Shape", "Click a face to pick it, or Shift+click corners for a new face."),
+                S("tab:Shape>name:ShapePanel", "Faces", "Add, move or delete faces, and set their texture."),
+                S("tab:Shape>name:ShapeBar", "Camera and files", "Turn the camera, or import and export the shape."),
+                S("name:DoneButton", "Done", "Back to the map, to save it there."));
+        }
+
+        private static void AddTerrain()
+        {
+            Add("MapTerrain", "Terrain",
+                S("name:TerrainToolList", "Tools", "Draw, erase, fill, shapes, select and pick tiles."),
+                S("name:GlHost", "Painting", "Left-drag paints, right-click picks a tile and middle-click fills."),
+                S("name:BrushCard", "Brush", "What the next stroke paints, with its permissions."),
+                S("name:PaletteTabs", "Brushes", "Edges, this map's tiles, a tileset, trees or tiles from other maps."),
+                S("name:LayerList", "Layers", "Paint or erase one layer only. The eye hides it."),
+                S("name:TerrainStatus", "Limits", "How full the map model, textures and palettes are."),
+                S(null, "Keys", "E draws, C erases, M selects, I picks. Ctrl+C, Ctrl+X, Ctrl+V copy, cut, paste."));
+        }
+
+        static partial void RegisterWorld()
+        {
+            AddMapEditor();
 
             Add("EventEditorView", "Event editor",
                 S("name:GlHost", "Map", "Click an event to select it. Drag to pan, wheel to zoom."),
@@ -104,19 +140,6 @@ namespace DSPRE.Avalonia
                 S("tab:Fading props", "Fading props", "Objects that appear or vanish, in groups."),
                 S("tab:Prop triggers", "Prop triggers", "Zones that show or hide a group of props."),
                 S(null, "Shortcuts", "Ctrl+S saves, Ctrl+Z undoes, Ctrl+Y redoes."));
-
-            Add("MapModelEditorView", "Map model editor",
-                S("tab:Tiles>name:SetupBar", "Getting started", "Start from this map's tiles or an import. Apply builds the map."),
-                S("tab:Tiles>name:TilePalette", "Tiles", "Pick a tile, or search by name or texture."),
-                S("tab:Tiles>name:Painter", "Painting", "Right-click picks a tile, middle-click fills."),
-                S("tab:Tiles>name:ToolStrip", "Tools", "Paint, erase and fill tiles, or build heights, ramps and stairs."),
-                S("tab:Tiles>name:LayerPanel", "Layers", "Pick a layer to work on, or hide, copy or clear it."),
-                S("tab:Smart", "Smart drawings", "Drawings that join their edges as you paint."),
-                S("tab:Tile", "Tile", "Size, material, offset and default collision."),
-                S("tab:Shape>name:GlHost", "Shape", "Click a face to pick it. Shift+click corners for a new face."),
-                S("tab:Shape>name:ShapePanel", "Faces", "Add, move or delete faces, and set their texture."),
-                S("tab:Shape>name:ShapeBar", "Camera and files", "Turn the camera, or import and export the shape."),
-                S("name:DoneButton", "Done", "Back to the map. Save it there."));
         }
     }
 }

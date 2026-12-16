@@ -6,7 +6,7 @@ using static DSPRE.RomInfo;
 
 namespace DSPRE.ROMFiles
 {
-    /// <summary>One building texture set, the model ids it contains pictures for, and the areas that use it.</summary>
+    /// <summary>A building texture set, the model ids it has pictures for, and its areas.</summary>
     public sealed class BuildingModelTextureSet
     {
         public int TextureSetId { get; init; }
@@ -16,11 +16,23 @@ namespace DSPRE.ROMFiles
     }
 
     /// <summary>
-    /// Reads the ROM's area and area-build tables. The texture pack and area-build entry share an id;
-    /// the latter starts with a 16-bit count followed by that many 16-bit building model ids.
+    /// Reads the area and area-build tables. An area-build entry shares its pack's id: a 16-bit count,
+    /// then that many 16-bit building model ids.
     /// </summary>
     public static class BuildingModelTextureSets
     {
+        // Uploaded only when the area lists buildings (Pt AreaDataManager_Load, DP ov05_021F49AC).
+        public static byte[] UploadedFor(ROMFiles.AreaData area)
+        {
+            if (area == null || area.BuildingsTileset == ushort.MaxValue) return null;
+            try
+            {
+                if (ArchiveMembers.ReadOrNull(DirNames.BuildingConfigFiles, area.BuildingsTileset) is byte[] list && ParseModelIds(list).Count == 0) return null;
+            }
+            catch (InvalidDataException ex) when (AppLogger.Noted("BuildingModelTextureSets.UploadedFor", ex)) { }
+            return ArchiveMembers.ReadOrNull(DirNames.BuildingTextures, area.BuildingsTileset);
+        }
+
         public static IReadOnlyList<int> ParseModelIds(ReadOnlySpan<byte> data)
         {
             if (data.Length < 2) throw new InvalidDataException("The building model list has no count.");
@@ -90,11 +102,11 @@ namespace DSPRE.ROMFiles
             return result;
         }
 
-        /// <summary>Four zero bytes standing in for the textures of an area with no buildings.</summary>
+        /// <summary>Four zero bytes standing in for an area with no buildings.</summary>
         public static bool IsNoTexturesStandIn(byte[] file) =>
             file != null && file.Length == 4 && file[0] == 0 && file[1] == 0 && file[2] == 0 && file[3] == 0;
 
-        /// <summary>The areas that use a building texture set while placing no buildings, so never read it.</summary>
+        /// <summary>Areas that name a building texture set but list no buildings.</summary>
         public static IReadOnlyList<int> AreasThatNeverReadSet(int setId) =>
             ReadCurrentRom().Where(s => s.TextureSetId == setId && s.ModelIds.Count == 0)
                             .SelectMany(s => s.AreaIds).Distinct().OrderBy(x => x).ToArray();

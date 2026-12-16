@@ -30,6 +30,8 @@ namespace DSPRE.Avalonia.ViewModels.World
             public global::Avalonia.Media.IBrush Swatch { get; set; }
 
             public AvBitmap Picture { get; set; }
+            public bool Lacks { get; set; }
+            public string Places { get; set; }
 
             // Drawn only when the tooltip first asks for it.
             internal Func<AvBitmap> MakeBig;
@@ -89,6 +91,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             public int Index { get; set; }
             public AvBitmap Picture { get; set; }
+            public override string ToString() => $"Smart drawing {Index + 1}";
         }
 
         public sealed class SlotRow
@@ -103,7 +106,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private GameFamilies _family;
         private MapTileset _set;
         private readonly TilePainter _painter = new TilePainter();
-        private readonly List<byte[]> _before = new List<byte[]>();
+        private readonly List<(byte[] map, Action putBack)> _before = new List<(byte[] map, Action putBack)>();
 
         private Dictionary<string, (byte[] rgba, int w, int h)> _pictures =
             new Dictionary<string, (byte[] rgba, int w, int h)>(StringComparer.Ordinal);
@@ -183,6 +186,8 @@ namespace DSPRE.Avalonia.ViewModels.World
             }
         }
 
+        public string TurnText => $"Turn {Turn * 90}°";
+
         public int Turn
         {
             get => _painter.Turn;
@@ -192,6 +197,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 if (_painter.Turn == turn) return;
                 _painter.Turn = turn;
                 Raise();
+                Raise(nameof(TurnText));
                 Describe();
                 ShowTile();
             }
@@ -333,6 +339,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
 
         public bool HasSmartDrawing => _set != null && _set.SmartDrawings.Count > 0;
+        public string AddSmartTip => Ready ? "New smart drawing" : "Needs a tileset first";
+        public string RemoveSmartTip => HasSmartDrawing ? "Remove smart drawing" : "No smart drawings yet";
 
         private string _note = "";
         public string Note { get => _note; private set => Set(ref _note, value); }
@@ -348,6 +356,39 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private bool _alsoTerrain = true;
         public bool AlsoTerrain { get => _alsoTerrain; set => Set(ref _alsoTerrain, value); }
+
+        // The Tiles tab and Terrain's PDSMS map build ask the same questions, or follow the settings.
+        public async System.Threading.Tasks.Task ApplyAskingAsync(global::Avalonia.Controls.Window owner, Func<bool> stillOpen, Action<bool> apply)
+        {
+            int replaced = PlatesApplyWouldReplace();
+            bool terrain = AlsoTerrain;
+            Answer plates = SettingsManager.Settings.KeptPlatesChoice;
+            if (replaced > 0 && plates == Answer.No) AlsoTerrain = false;
+            else if (replaced > 0 && plates == Answer.Ask)
+            {
+                bool replace = await DialogHelper.AskYesNoAsync(
+                    $"Replace {Plural.Of(replaced, "edited walking-height plate")} on the changed squares?",
+                    "Walking heights", owner);
+                // Closing the window while asked cancels the Apply.
+                if (!stillOpen()) return;
+                if (!replace) AlsoTerrain = false;
+            }
+            bool bringInBuildings = true;
+            (int newBuildings, int currentBuildings)? swap = BuildingsApplyWouldReplace();
+            Answer buildings = SettingsManager.Settings.PdsmsBuildingsChoice;
+            if (swap != null && buildings != Answer.Ask) bringInBuildings = buildings == Answer.Yes;
+            else if (swap != null)
+            {
+                bringInBuildings = await DialogHelper.AskYesNoAsync(
+                    swap.Value.newBuildings > 0
+                        ? $"The PDSMS map has {Plural.Of(swap.Value.newBuildings, "building")}. Replace this map's {Plural.Of(swap.Value.currentBuildings, "building")}?"
+                        : $"The PDSMS map has no buildings. Remove this map's {Plural.Of(swap.Value.currentBuildings, "building")}?",
+                    "Replace buildings", owner);
+                if (!stillOpen()) { AlsoTerrain = terrain; return; }
+            }
+            apply(bringInBuildings);
+            AlsoTerrain = terrain;
+        }
 
         private void ShowTile()
         {
@@ -371,7 +412,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
                         Tile3D = MatrixSceneBuilder.BuildFromPlaced(_family,
                             new[] { (0, 0, shown, _areaId, 0f, 0f, 0f) },
-                            NsbmdGeometry.MatrixStitchMode.Grid);
+                            areaOf: Textures.Area, mapPack: Textures.Pack);
                     }
                 }
                 catch (Exception ex) { AppLogger.Error("MapTiles.ShowTile: " + ex.Message); }

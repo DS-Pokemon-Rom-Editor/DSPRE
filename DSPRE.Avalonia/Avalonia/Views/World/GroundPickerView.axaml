@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:DSPRE.Avalonia.ViewModels.World"
+        x:Class="DSPRE.Avalonia.Views.World.GroundPickerView"
+        x:DataType="vm:GroundPickerViewModel"
+        Title="{Binding Title}"
+        Width="640" Height="520" MinWidth="420" MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+
+  <Design.DataContext>
+    <vm:GroundPickerViewModel/>
+  </Design.DataContext>
+
+  <DockPanel Margin="10">
+    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" PlaceholderText="Search textures" Text="{Binding Search}" Margin="0,0,0,8"/>
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+      <TextBlock Text="{Binding Selected.Size}" VerticalAlignment="Center" Foreground="{DynamicResource Editor.Subtle}"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Content="Use texture" Click="Use_Click" IsDefault="True" IsEnabled="{Binding HasSelection}"/>
+        <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+    <ListBox x:Name="GroundList" ItemsSource="{Binding Shown}" SelectedItem="{Binding Selected}" DoubleTapped="List_DoubleTapped"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:GroundPickerViewModel+Ground">
+          <StackPanel Width="96" Spacing="2" ToolTip.Tip="{Binding Name}">
+            <Image Source="{Binding Picture}" Width="64" Height="64" RenderOptions.BitmapInterpolationMode="None"/>
+            <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

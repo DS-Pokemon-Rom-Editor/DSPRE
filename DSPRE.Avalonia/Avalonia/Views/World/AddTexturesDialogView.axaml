@@ -8,7 +8,10 @@
         WindowStartupLocation="CenterOwner" CanResize="True">
 
   <DockPanel Margin="12">
-    <TextBlock DockPanel.Dock="Top" Text="{Binding Where}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Where}" TextWrapping="Wrap" Margin="0,0,0,8"
+               IsVisible="{Binding !AskOwnPack}"/>
+    <CheckBox DockPanel.Dock="Top" Content="{Binding OwnPackText}" IsChecked="{Binding IntoOwnPack}" IsVisible="{Binding AskOwnPack}"
+              ToolTip.Tip="Off makes new map textures" Margin="0,0,0,8"/>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="44,44,*,Auto" Margin="0,0,0,2">
       <TextBlock Grid.Column="0" Text="New" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource Editor.Subtle}"/>
       <TextBlock Grid.Column="1" Text="In the area" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource Editor.Subtle}"/>
@@ -32,10 +35,10 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:MapTilesViewModel+PictureChoice">
             <Grid ColumnDefinitions="44,44,*,Auto" Margin="0,3">
-              <Border Grid.Column="0" Width="40" Height="40" Background="#202024" ToolTip.Tip="From this tileset">
+              <Border Grid.Column="0" Width="40" Height="40" Background="{DynamicResource Editor.PictureBg}" ToolTip.Tip="From this tileset">
                 <Image Source="{Binding Ours}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
               </Border>
-              <Border Grid.Column="1" Width="40" Height="40" Background="#202024" IsVisible="{Binding HasIncoming}" ToolTip.Tip="In the area">
+              <Border Grid.Column="1" Width="40" Height="40" Background="{DynamicResource Editor.PictureBg}" IsVisible="{Binding HasIncoming}" ToolTip.Tip="In the area">
                 <Image Source="{Binding Incoming}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None"/>
               </Border>
               <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0">

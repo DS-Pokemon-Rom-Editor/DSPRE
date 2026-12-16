@@ -388,94 +388,62 @@ namespace DSPRE.Models
                 palUsers[at].Add((byte)i);
             }
 
-            int texToMat = 4 + dictSize;
-            int texToMatSize = NitroDictionary.SizeFor(texNames.Count, 4);
-            int plttToMat = texToMat + texToMatSize;
-            int plttToMatSize = NitroDictionary.SizeFor(palNames.Count, 4);
-            int listsAt = plttToMat + plttToMatSize;
-
-            int[] listAt = new int[texNames.Count];
-            int listBytes = 0;
-            for (int i = 0; i < texNames.Count; i++)
-            { listAt[i] = listsAt + listBytes; listBytes += Math.Max(1, usersOf[i].Count); }
-
-            int[] palListAt = new int[palNames.Count];
-            for (int i = 0; i < palNames.Count; i++)
-            { palListAt[i] = listsAt + listBytes; listBytes += Math.Max(1, palUsers[i].Count); }
-
-            int dataAt = Align4(listsAt + listBytes);
-            int[] recordAt = new int[count];
-            int recordBytes = 0;
+            List<byte[]> records = new List<byte[]>();
             for (int i = 0; i < count; i++)
             {
-                recordAt[i] = dataAt + recordBytes;
-                recordBytes += Align4(mesh.Materials[used[i]].Look?.Record.Length ?? MatDataSize);
-            }
-            byte[] o = new byte[dataAt + recordBytes];
-            Put16(o, 0, texToMat);
-            Put16(o, 2, plttToMat);
-
-            List<byte[]> entries = new List<byte[]>();
-            for (int i = 0; i < count; i++) entries.Add(Word(recordAt[i]));
-            byte[] dict = NitroDictionary.Write(names, entries);
-            Array.Copy(dict, 0, o, 4, dict.Length);
-
-            List<byte[]> toMat = new List<byte[]>();
-            for (int i = 0; i < texNames.Count; i++)
-            {
-                byte[] e = new byte[4];
-                Put16(e, 0, listAt[i]);
-                e[2] = (byte)usersOf[i].Count;
-                e[3] = 0;
-                toMat.Add(e);
-            }
-            List<byte[]> toPal = new List<byte[]>();
-            for (int i = 0; i < palNames.Count; i++)
-            {
-                byte[] e = new byte[4];
-                Put16(e, 0, palListAt[i]);
-                e[2] = (byte)palUsers[i].Count;
-                e[3] = 0;
-                toPal.Add(e);
-            }
-
-            byte[] texDict = NitroDictionary.Write(texNames, toMat);
-            byte[] plttDict = NitroDictionary.Write(palNames, toPal);
-            Array.Copy(texDict, 0, o, texToMat, texDict.Length);
-            Array.Copy(plttDict, 0, o, plttToMat, plttDict.Length);
-            for (int i = 0; i < texNames.Count; i++)
-                for (int k = 0; k < usersOf[i].Count; k++) o[listAt[i] + k] = usersOf[i][k];
-            for (int i = 0; i < palNames.Count; i++)
-                for (int k = 0; k < palUsers[i].Count; k++) o[palListAt[i] + k] = palUsers[i][k];
-
-            for (int i = 0; i < count; i++)
-            {
-                int a = recordAt[i];
                 ObjMesh.Material src = mesh.Materials[used[i]];
-                if (src.Look != null)
-                {
-                    Array.Copy(src.Look.Record, 0, o, a, src.Look.Record.Length);
-                    continue;
-                }
+                if (src.Look != null) { records.Add(src.Look.Record); continue; }
                 DsTexture tex = textures != null && textureOf[i] >= 0 && textureOf[i] < textures.Count
                     ? textures[textureOf[i]] : null;
                 bool named = textureOf[i] >= 0;
-
-                Put16(o, a, 0);
-                Put16(o, a + 2, MatDataSize);
-                Put32(o, a + 4, DiffuseAmbient(src));
-                Put32(o, a + 8, 0x0000_0000);
-                Put32(o, a + 12, PolygonAttr(src, lit));
-                Put32(o, a + 16, unchecked((int)0xFFFF_FFFF));
-                Put32(o, a + 20, named ? MaterialImageParam : 0);
-                Put32(o, a + 24, named ? unchecked((int)0xFFFF_FFFF) : 0);
-                Put16(o, a + 28, 0);
-                Put16(o, a + 30, MaterialFlag);
-                Put16(o, a + 32, tex?.Width ?? 0);
-                Put16(o, a + 34, tex?.Height ?? 0);
-                Put32(o, a + 36, 4096);
-                Put32(o, a + 40, 4096);
+                byte[] o = new byte[MatDataSize];
+                Put16(o, 2, MatDataSize);
+                Put32(o, 4, DiffuseAmbient(src));
+                Put32(o, 12, PolygonAttr(src, lit));
+                Put32(o, 16, unchecked((int)0xFFFF_FFFF));
+                Put32(o, 20, named ? MaterialImageParam : 0);
+                Put32(o, 24, named ? unchecked((int)0xFFFF_FFFF) : 0);
+                Put16(o, 30, MaterialFlag);
+                Put16(o, 32, tex?.Width ?? 0);
+                Put16(o, 34, tex?.Height ?? 0);
+                Put32(o, 36, 4096);
+                Put32(o, 40, 4096);
+                records.Add(o);
             }
+            return MaterialBlock(names, records,
+                texNames.Select((n, i) => (n, (IReadOnlyList<byte>)usersOf[i], (byte)0)).ToList(),
+                palNames.Select((n, i) => (n, (IReadOnlyList<byte>)palUsers[i], (byte)0)).ToList());
+        }
+
+        /// <summary>A MAT block: materials and the textures and palettes bound to each.</summary>
+        internal static byte[] MaterialBlock(List<string> names, List<byte[]> records,
+            IReadOnlyList<(string Name, IReadOnlyList<byte> Materials, byte Bound)> pictures,
+            IReadOnlyList<(string Name, IReadOnlyList<byte> Materials, byte Bound)> palettes)
+        {
+            int texAt = 4 + NitroDictionary.SizeFor(names.Count, 4);
+            int palAt = texAt + NitroDictionary.SizeFor(pictures.Count, 4);
+            int listsAt = palAt + NitroDictionary.SizeFor(palettes.Count, 4);
+            List<(string Name, IReadOnlyList<byte> Materials, byte Bound)> users = pictures.Concat(palettes).ToList();
+            int[] listAt = new int[users.Count];
+            int listBytes = 0;
+            for (int i = 0; i < users.Count; i++) { listAt[i] = listsAt + listBytes; listBytes += Math.Max(1, users[i].Materials.Count); }
+            int dataAt = Align4(listsAt + listBytes);
+            int[] recordAt = new int[records.Count];
+            int recordBytes = 0;
+            for (int i = 0; i < records.Count; i++) { recordAt[i] = dataAt + recordBytes; recordBytes += Align4(records[i].Length); }
+
+            byte[] o = new byte[dataAt + recordBytes];
+            Put16(o, 0, texAt);
+            Put16(o, 2, palAt);
+            byte[] dict = NitroDictionary.Write(names, recordAt.Select(Word).ToList());
+            Array.Copy(dict, 0, o, 4, dict.Length);
+            byte[] Entry(int i) => new byte[] { (byte)listAt[i], (byte)(listAt[i] >> 8), (byte)users[i].Materials.Count, users[i].Bound };
+            byte[] tex = NitroDictionary.Write(pictures.Select(u => u.Name).ToList(), Enumerable.Range(0, pictures.Count).Select(Entry).ToList());
+            byte[] pal = NitroDictionary.Write(palettes.Select(u => u.Name).ToList(), Enumerable.Range(pictures.Count, palettes.Count).Select(Entry).ToList());
+            Array.Copy(tex, 0, o, texAt, tex.Length);
+            Array.Copy(pal, 0, o, palAt, pal.Length);
+            for (int i = 0; i < users.Count; i++) users[i].Materials.ToArray().CopyTo(o, listAt[i]);
+            for (int i = 0; i < records.Count; i++) Array.Copy(records[i], 0, o, recordAt[i], records[i].Length);
             return o;
         }
 
@@ -495,7 +463,7 @@ namespace DSPRE.Models
             return (lit ? 0x0000_0001 : 0) | (3 << 6) | ((alpha & 31) << 16);
         }
 
-        private static byte[] BuildShp(List<(string Name, byte[] Dl, int Flags, int Triangles)> shapes)
+        internal static byte[] BuildShp(List<(string Name, byte[] Dl, int Flags, int Triangles)> shapes)
         {
             const int ShpDataSize = 16;
             int count = shapes.Count;

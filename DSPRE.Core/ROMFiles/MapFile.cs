@@ -1,5 +1,6 @@
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using LibNDSFormats.NSBMD;
 using static DSPRE.RomInfo;
 using System;
@@ -52,7 +53,16 @@ namespace DSPRE.ROMFiles
         public static readonly string NSBMDFilter = "NSBMD model (*.nsbmd)|*.nsbmd";
 
         public bool CorrectnessFlag = true;
-        public static readonly byte MapSize = 32;
+        public const byte MapSize = 32;
+
+        public static bool OnMap(int x, int z) => x >= 0 && x < MapSize && z >= 0 && z < MapSize;
+
+        public (byte collision, byte type) PermissionAt(int x, int z) => (Collisions[z, x], Types[z, x]);
+
+        /// <summary>The tile and the eight around it, rows first, off the map included.</summary>
+        public static IEnumerable<(int x, int z)> TileAndAround(int x, int z)
+            => Enumerable.Range(0, 9).Select(i => (x + i % 3 - 1, z + i / 3 - 1));
+
         public static readonly byte BuildingHeaderSize = 48;
         public static readonly byte[] BlankBGS = new byte[] { 0x34, 0x12, 0x00, 0x00 };
 
@@ -179,6 +189,7 @@ namespace DSPRE.ROMFiles
         /// A larger file overruns the next map's buffer.
         /// </summary>
         public const int ModelRoom = 0xF000, TerrainRoom = 0x9000;
+        public const int FieldTextureBytes = 256 * 1024, FieldPaletteBytes = 64 * 1024;
 
         /// <summary>
         /// Reads a map BIN for <paramref name="family"/>, falling back to the other layout (HGSS maps carry a sound plate
@@ -256,7 +267,7 @@ namespace DSPRE.ROMFiles
             modelBytes > ModelRoom
                 ? $"The model is {modelBytes:n0} bytes; the game loads at most {ModelRoom:n0} per map, so the maps around it would fail to load."
             : terrainBytes > TerrainRoom
-                ? $"The terrain is {terrainBytes:n0} bytes; the game loads at most {TerrainRoom:n0} per map."
+                ? $"The walking heights take {terrainBytes:n0} bytes, but the game loads at most {TerrainRoom:n0} per map."
             : null;
 
         public bool LoadMapModel(byte[] newData, bool showMessages = true)

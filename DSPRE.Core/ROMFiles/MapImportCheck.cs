@@ -37,29 +37,32 @@ namespace DSPRE.ROMFiles
         /// (<see cref="NSBMD.MatchTextures"/>), so this counts exactly what shows grey.
         /// </summary>
         public static (int Materials, int Undressed, List<Missing> Names) MapTextures(MapFile map, string packPath)
+            => MapTextures(map, packPath == null ? null : ArchiveMembers.ReadOrNull(packPath));
+
+        public static (int Materials, int Undressed, List<Missing> Names) MapTextures(MapFile map, byte[] pack)
         {
             NSBMD copy = ParseModel(map);
             if (copy == null) return (0, 0, new List<Missing>());
             List<NSBMDTexture> textures = new List<NSBMDTexture>();
             List<NSBMDPalette> palettes = new List<NSBMDPalette>();
-            if (packPath != null && File.Exists(packPath)) ReadPack(packPath, out textures, out palettes);
-            return Match(copy, textures, palettes);
+            if (pack != null) ReadPack(pack, out textures, out palettes);
+            return Match(copy, textures, palettes, Drawn(copy));
         }
 
         /// <summary>Every map texture pack with how many of the model's materials it would leave grey, best first.</summary>
-        public static List<(int Pack, int Undressed)> RankPacks(MapFile map)
+        public static List<(int Pack, int Undressed)> RankPacks(MapFile map, Func<int, byte[]> packBytes, int packs)
         {
             List<(int Pack, int Undressed)> ranked = new List<(int Pack, int Undressed)>();
             NSBMD copy = ParseModel(map);
             if (copy == null) return ranked;
-            string dir = GameDirs[DirNames.MapTextures].unpackedDir;
-            foreach (string file in Directory.GetFiles(dir))
+            HashSet<int> drawn = Drawn(copy);
+            for (int pack = 0; pack < packs; pack++)
             {
-                if (!int.TryParse(Path.GetFileName(file), out int pack)) continue;
                 try
                 {
-                    ReadPack(file, out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes);
-                    ranked.Add((pack, Match(copy, textures, palettes).Undressed));
+                    if (packBytes(pack) is not byte[] bytes) continue;
+                    ReadPack(bytes, out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes);
+                    ranked.Add((pack, Match(copy, textures, palettes, drawn).Undressed));
                 }
                 catch (Exception ex) when (ex is IOException || ex is EndOfStreamException || ex is ArgumentException || ex is IndexOutOfRangeException) { }   // a pack that can't be read is left out of the ranking
             }
@@ -68,10 +71,10 @@ namespace DSPRE.ROMFiles
         }
 
         /// <summary>A short line saying how many materials the pack leaves grey, or null when it dresses them all.</summary>
-        public static string Note(MapFile map, int pack)
+        public static string Note(MapFile map, int pack, byte[] packBytes = null)
         {
             (int Materials, int Undressed, List<Missing> Names) found;
-            try { found = MapTextures(map, MapPackPath(pack)); }
+            try { found = packBytes != null ? MapTextures(map, packBytes) : MapTextures(map, MapPackPath(pack)); }
             catch (Exception ex) when (ex is IOException || ex is EndOfStreamException || ex is ArgumentException || ex is IndexOutOfRangeException) { return null; }
             if (found.Undressed == 0) return null;
             return $"Map textures {pack} have nothing for {found.Undressed} of this model's {found.Materials} materials"
@@ -95,7 +98,7 @@ namespace DSPRE.ROMFiles
             HashSet<string> have = new HashSet<string>(StringComparer.Ordinal);
             if (hasPack)
             {
-                ReadPack(packPath, out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes);
+                ReadPack(File.ReadAllBytes(packPath), out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes);
                 foreach (NSBMDTexture t in textures) have.Add(t.Texname.TrimEnd('\0'));
                 foreach (NSBMDPalette p in palettes) have.Add(p.Palname.TrimEnd('\0'));
             }
@@ -125,14 +128,18 @@ namespace DSPRE.ROMFiles
             return copy?.Models == null || copy.Models.Length == 0 ? null : copy;
         }
 
-        private static void ReadPack(string path, out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes)
+        // A material no face draws with can't show grey.
+        private static HashSet<int> Drawn(NSBMD model) => model.Models[0].Polygons.Where(p => p.PolyData?.Length > 0).Select(p => p.MatId).ToHashSet();
+
+        private static void ReadPack(byte[] pack, out List<NSBMDTexture> textures, out List<NSBMDPalette> palettes)
         {
-            NSBTXLoader.LoadNsbtx(new MemoryStream(File.ReadAllBytes(path)), out textures, out palettes);
+            NSBTXLoader.LoadNsbtx(new MemoryStream(pack), out textures, out palettes);
             textures ??= new List<NSBMDTexture>();
             palettes ??= new List<NSBMDPalette>();
         }
 
-        private static (int Materials, int Undressed, List<Missing> Names) Match(NSBMD copy, List<NSBMDTexture> textures, List<NSBMDPalette> palettes)
+        private static (int Materials, int Undressed, List<Missing> Names) Match(NSBMD copy, List<NSBMDTexture> textures, List<NSBMDPalette> palettes,
+                                                                                 HashSet<int> drawn)
         {
             copy.Textures = textures;
             copy.Palettes = palettes;
@@ -143,7 +150,7 @@ namespace DSPRE.ROMFiles
             for (int i = 0; i < model.Materials.Count; i++)
             {
                 NSBMDTexture wanted = model.Textures.Find(t => t.Texmatid.Contains((uint)i));
-                if (wanted == null) continue;
+                if (wanted == null || drawn?.Contains(i) == false) continue;
                 materials++;
                 if (!model.Materials[i].MissingExternalTexture) continue;
                 undressed++;

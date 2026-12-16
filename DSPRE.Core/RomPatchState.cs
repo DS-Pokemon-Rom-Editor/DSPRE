@@ -28,6 +28,15 @@ namespace DSPRE
         public static bool FlagArm9Expanded { get; set; } = false;
         public static bool FlagBDHCamPatchApplied { get; set; } = false;
         public static bool FlagBuildingRotationPatchApplied { get; set; } = false;
+
+        private static readonly PerLoad<bool> RotationInFiles = new PerLoad<bool>(() =>
+        {
+            try { return PatchToolboxLogic.CheckFilesBuildingRotationPatchApplied(); }
+            catch (System.Exception ex) when (AppLogger.Noted("RomPatchState.BuildingsTurn", ex)) { return false; }
+        });
+
+        /// <summary>Unpatched games ignore building rotation.</summary>
+        public static bool BuildingsTurn => FlagBuildingRotationPatchApplied || RotationInFiles.Value;
         public static bool FlagDynamicHeadersPatchApplied { get; set; } = false;
         public static bool FlagMatrixExpansionApplied { get; set; } = false;
 

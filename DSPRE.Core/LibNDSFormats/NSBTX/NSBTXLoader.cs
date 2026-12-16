@@ -132,7 +132,7 @@ namespace LibNDSFormats.NSBTX
                 mat.Palname = p.Name;
                 mat.Paloffset = (uint)p.DataAt;
                 mat.Palsize = (uint)p.DataSize;
-                RGBA[] colours = new RGBA[p.DataSize / 2];
+                RGBA[] colours = new RGBA[Math.Min(p.Reach, DSPRE.ROMFiles.Tex0Block.Palette.MostBytes) / 2];
                 for (int j = 0; j < colours.Length && p.DataAt + j * 2 + 2 <= data.Length; j++)
                 {
                     ushort c = (ushort)(data[p.DataAt + j * 2] | data[p.DataAt + j * 2 + 1] << 8);

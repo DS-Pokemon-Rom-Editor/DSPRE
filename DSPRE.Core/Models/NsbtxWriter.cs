@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DSPRE.ROMFiles;
 
 namespace DSPRE.Models
 {
@@ -32,32 +33,12 @@ namespace DSPRE.Models
 
         public static Contents Read(byte[] nsbtx)
         {
-            try
-            {
-                int tex = BitConverter.ToInt32(nsbtx, 16);
-                if (tex <= 0 || tex + 60 > nsbtx.Length || nsbtx[tex] != 'T' || nsbtx[tex + 3] != '0') return null;
-                int U16(int at) => nsbtx[tex + at] | (nsbtx[tex + at + 1] << 8);
-                int U32(int at) => BitConverter.ToInt32(nsbtx, tex + at);
-                Contents c = new Contents
-                {
-                    TextureBytes = (U16(0x0C) << 3) + (U16(0x1C) << 3) * 3 / 2,
-                    PaletteBytes = U16(0x30) << 3,
-                };
-                c.Textures.AddRange(NitroDictionary.Read(nsbtx, tex + U16(0x0E)).Select(t => t.name));
-                List<(string name, int at)> pals = NitroDictionary.Read(nsbtx, tex + U32(0x34))
-                    .Select(p => (p.name, at: (p.entry[0] | (p.entry[1] << 8)) << 3)).OrderBy(p => p.at).ToList();
-                int palAt = U32(0x38);
-                for (int i = 0; i < pals.Count; i++)
-                {
-                    int end = i + 1 < pals.Count ? pals[i + 1].at : c.PaletteBytes;
-                    int from = Math.Min(pals[i].at, c.PaletteBytes), length = Math.Max(0, Math.Min(end, c.PaletteBytes) - from);
-                    byte[] bytes = new byte[length];
-                    Array.Copy(nsbtx, tex + palAt + from, bytes, 0, length);
-                    c.Palettes[pals[i].name] = bytes;
-                }
-                return c;
-            }
-            catch (Exception ex) { AppLogger.WarnOnce("NsbtxWriter.Read", ex); return null; }
+            Tex0Block block = nsbtx == null ? null : Tex0Block.ReadBtx0(nsbtx, out _);
+            if (block == null) return null;
+            Contents c = new Contents { TextureBytes = block.TextureDataSize + block.CompressedDataSize * 3 / 2, PaletteBytes = block.PaletteDataSize };
+            c.Textures.AddRange(block.Textures.Select(t => t.Name));
+            foreach (Tex0Block.Palette p in block.Palettes) c.Palettes[p.Name] = nsbtx.AsSpan(p.DataAt, p.DataSize).ToArray();
+            return c;
         }
 
         /// <summary>Adds pictures to an existing pack, keeping every texture and palette it had byte for byte.</summary>
@@ -69,32 +50,28 @@ namespace DSPRE.Models
             Result r = new Result();
             try
             {
-                int tex = BitConverter.ToInt32(nsbtx, 16);
-                if (tex <= 0 || tex + 60 > nsbtx.Length || nsbtx[tex] != 'T' || nsbtx[tex + 3] != '0')
-                { r.Whynot = "Not a texture pack."; return r; }
+                Tex0Block block = Tex0Block.ReadBtx0(nsbtx, out _);
+                if (block == null) { r.Whynot = "Not a texture pack."; return r; }
+                byte[] Slice(int from, int length) => nsbtx.AsSpan(from, length).ToArray();
 
-                int U16(int at) => nsbtx[tex + at] | (nsbtx[tex + at + 1] << 8);
-                int U32(int at) => BitConverter.ToInt32(nsbtx, tex + at);
-                byte[] Slice(int from, int length) { byte[] b = new byte[length]; Array.Copy(nsbtx, tex + from, b, 0, length); return b; }
-
-                List<(string name, byte[] entry)> texDict = NitroDictionary.Read(nsbtx, tex + U16(0x0E));
-                List<(string name, byte[] entry)> palDict = NitroDictionary.Read(nsbtx, tex + U32(0x34));
-                byte[] texData = Slice(U32(0x14), U16(0x0C) << 3);
-                int packed = U16(0x1C) << 3;
-                byte[] packedData = Slice(U32(0x24), packed);
-                byte[] packedIndex = Slice(U32(0x28), packed / 2);
-                byte[] palData = Slice(U32(0x38), U16(0x30) << 3);
+                List<(string name, byte[] entry)> texDict = block.Textures.Select(t => (t.Name, Entry(
+                    (ushort)(t.RelativeOffset >> 3), t.Parameters, t.DictionaryData))).ToList();
+                List<(string name, byte[] entry)> palDict = block.Palettes.Select(p => (p.Name, Entry((ushort)(p.RelativeOffset >> 3), p.Flags))).ToList();
+                byte[] texData = Slice(block.TextureDataAt, block.TextureDataSize);
+                byte[] packedData = Slice(block.CompressedDataAt, block.CompressedDataSize);
+                byte[] packedIndex = Slice(block.CompressedIndexAt, block.CompressedDataSize / 2);
+                byte[] palData = Slice(block.PaletteDataAt, block.PaletteDataSize);
 
                 replace ??= new HashSet<string>();
                 HashSet<string> had = new HashSet<string>(texDict.Select(t => t.name), StringComparer.OrdinalIgnoreCase);
-                List<DsTexture> adding = more.Where(t => !had.Contains(t.Name) || replace.Contains(t.Name)).ToList();
-                r.AlreadyThere.UnionWith(more.Where(t => had.Contains(t.Name) && !replace.Contains(t.Name)).Select(t => t.Name));
-                texDict = texDict.Where(t => !adding.Any(a => string.Equals(a.Name, t.name, StringComparison.OrdinalIgnoreCase))).ToList();
+                List<DsTexture> adding = more.Where(t => t.Pixels == null || !had.Contains(t.Name) || replace.Contains(t.Name)).ToList();
+                r.AlreadyThere.UnionWith(more.Where(t => t.Pixels != null && had.Contains(t.Name) && !replace.Contains(t.Name)).Select(t => t.Name));
+                texDict = texDict.Where(t => !adding.Any(a => a.Pixels != null && string.Equals(a.Name, t.name, StringComparison.OrdinalIgnoreCase))).ToList();
                 HashSet<string> replacedPalettes = new HashSet<string>(adding.Where(t => replace.Contains(t.Name))
                     .SelectMany(t => t.PaletteNames != null && t.PaletteNames.Count > 0 ? t.PaletteNames : new List<string> { t.Name }));
                 palDict = palDict.Where(p => !replacedPalettes.Contains(p.name)).ToList();
-                if (texDict.Count + adding.Count > MostPictures)
-                { r.Whynot = $"{texDict.Count + adding.Count} textures; a texture pack holds {MostPictures}."; return r; }
+                if (texDict.Count + adding.Count(t => t.Pixels != null) > MostPictures)
+                { r.Whynot = $"{texDict.Count + adding.Count(t => t.Pixels != null)} textures, but a texture pack holds {MostPictures}."; return r; }
 
                 List<string> texNames = texDict.Select(t => t.name).ToList();
                 List<byte[]> texEntries = texDict.Select(t => t.entry).ToList();
@@ -102,28 +79,7 @@ namespace DSPRE.Models
                 List<byte[]> palEntries = palDict.Select(p => p.entry).ToList();
                 List<byte> newTex = new List<byte>(texData);
                 List<byte> newPal = new List<byte>(palData);
-                foreach (DsTexture t in adding)
-                {
-                    while (newTex.Count % 8 != 0) newTex.Add(0);
-                    while (newPal.Count % 8 != 0) newPal.Add(0);
-                    byte[] e = new byte[8];
-                    BitConverter.GetBytes(t.ImageParam(newTex.Count)).CopyTo(e, 0);
-                    BitConverter.GetBytes((t.Width & 0x7FF) | ((t.Height & 0x7FF) << 11)).CopyTo(e, 4);
-                    texNames.Add(t.Name); texEntries.Add(e);
-                    newTex.AddRange(t.Pixels);
-
-                    List<string> called = t.PaletteNames != null && t.PaletteNames.Count > 0 ? t.PaletteNames : new List<string> { t.Name };
-                    foreach (string name in called)
-                    {
-                        if (string.IsNullOrEmpty(name) || palNames.Contains(name)) continue;
-                        byte[] pe = new byte[4];
-                        pe[0] = (byte)(newPal.Count >> 3); pe[1] = (byte)(newPal.Count >> 11);
-                        pe[2] = 0;
-                        palNames.Add(name); palEntries.Add(pe);
-                    }
-                    foreach (ushort c in t.Colours) { newPal.Add((byte)c); newPal.Add((byte)(c >> 8)); }
-                    r.Notes.AddRange(t.Notes);
-                }
+                foreach (DsTexture t in adding) Append(t, texNames, texEntries, newTex, palNames, palEntries, newPal, r);
                 while (newTex.Count % 8 != 0) newTex.Add(0);
                 while (newPal.Count % 8 != 0) newPal.Add(0);
                 if (newTex.Count >> 3 > 0xFFFF || newPal.Count >> 3 > 0xFFFF)
@@ -159,6 +115,45 @@ namespace DSPRE.Models
             return r;
         }
 
+        private static byte[] Entry(ushort offset, ushort high, uint? second = null)
+        {
+            byte[] e = new byte[second == null ? 4 : 8];
+            BitConverter.GetBytes(offset).CopyTo(e, 0);
+            BitConverter.GetBytes(high).CopyTo(e, 2);
+            if (second is uint more) BitConverter.GetBytes(more).CopyTo(e, 4);
+            return e;
+        }
+
+        private static void Append(DsTexture t, List<string> texNames, List<byte[]> texEntries, List<byte> newTex,
+                                   List<string> palNames, List<byte[]> palEntries, List<byte> newPal, Result r)
+        {
+            while (newTex.Count % 8 != 0) newTex.Add(0);
+            if (t.Pixels != null)
+            {
+                byte[] e = new byte[8];
+                BitConverter.GetBytes(t.ImageParam(newTex.Count)).CopyTo(e, 0);
+                BitConverter.GetBytes(t.Copied is (ushort _, uint second) ? second : (uint)((t.Width & 0x7FF) | ((t.Height & 0x7FF) << 11))).CopyTo(e, 4);
+                texNames.Add(t.Name); texEntries.Add(e);
+                newTex.AddRange(t.Pixels);
+            }
+
+            r.Notes.AddRange(t.Notes);
+            if (t.Colours == null || t.Colours.Length == 0) return;
+            List<string> called = t.PaletteNames != null && t.PaletteNames.Count > 0 ? t.PaletteNames : new List<string> { t.Name };
+            List<string> fresh = called.Where(n => !string.IsNullOrEmpty(n) && !palNames.Contains(n)).Distinct().ToList();
+            if (fresh.Count == 0) return;
+            // The DS finds colours for all but 4-colour pictures in 16-byte steps.
+            while (newPal.Count % 16 != 0) newPal.Add(0);
+            foreach (string name in fresh)
+            {
+                byte[] pe = new byte[4];
+                pe[0] = (byte)(newPal.Count >> 3); pe[1] = (byte)(newPal.Count >> 11);
+                pe[2] = (byte)(t.Format == DsTexture.Kind.FourColours ? 1 : 0);
+                palNames.Add(name); palEntries.Add(pe);
+            }
+            foreach (ushort c in t.Colours) { newPal.Add((byte)c); newPal.Add((byte)(c >> 8)); }
+        }
+
         public static Result Build(IReadOnlyList<DsTexture> pictures)
         {
             Result r = new Result();
@@ -166,7 +161,7 @@ namespace DSPRE.Models
             { r.Whynot = "No textures."; return r; }
 
             if (pictures.Count > MostPictures)
-            { r.Whynot = $"{pictures.Count} textures; a texture pack holds {MostPictures}."; return r; }
+            { r.Whynot = $"{pictures.Count} textures, but a texture pack holds {MostPictures}."; return r; }
 
             HashSet<string> named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DsTexture picture in pictures)

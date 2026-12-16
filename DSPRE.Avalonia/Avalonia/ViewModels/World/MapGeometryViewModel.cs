@@ -32,6 +32,8 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private byte _areaId;
 
+        public ITextureStore Textures { get; set; } = DiskTextureStore.Instance;
+
         private int _wasBytes, _wasTriangles;
 
         private readonly List<(byte[] model, byte[] terrain)> _before = new List<(byte[], byte[])>();
@@ -121,7 +123,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 Model3D = MatrixSceneBuilder.BuildFromPlaced(family,
                     new[] { (0, 0, map, areaId, 0f, 0f, 0f) },
-                    NsbmdGeometry.MatrixStitchMode.Grid);
+                    areaOf: Textures.Area, mapPack: Textures.Pack);
             }
             catch (Exception ex) { AppLogger.Error("MapGeometry.Scene: " + ex.Message); }
 
@@ -150,12 +152,10 @@ namespace DSPRE.Avalonia.ViewModels.World
             _pictureFacts.Clear();
             try
             {
-                AreaData area = new AreaData(areaId);
-                string path = Path.Combine(GameDirs[DirNames.MapTextures].unpackedDir,
-                                           area.MapTileset.ToString("D4"));
-                if (!PlainFiles.Exists(path)) return;
+                byte[] pack = Textures.Pack(Textures.PackOf(areaId));
+                if (pack == null) return;
 
-                NSBTXLoader.LoadNsbtx(new MemoryStream(PlainFiles.ReadBytes(path)),
+                NSBTXLoader.LoadNsbtx(new MemoryStream(pack),
                                       out List<NSBMDTexture> pictures, out List<NSBMDPalette> colours);
                 if (pictures != null)
                     foreach (NSBMDTexture t in pictures)
@@ -571,7 +571,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             _plates = _proposal;
             _proposal = null;
             _pickedPlate = -1;
-            WritePlates($"Terrain: {_plates.Count} plates.");
+            WritePlates($"Walking heights: {Plural.Of(_plates.Count, "plate")}.");
         }
 
         public void DiscardProposal()
@@ -718,7 +718,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
             if (!BdhcFile.TryParse(_map.Bdhc, out BdhcFile walking))
             {
-                TerrainNote = "Terrain can't be read.";
+                TerrainNote = "The walking heights can't be read.";
                 return;
             }
 
@@ -757,8 +757,8 @@ namespace DSPRE.Avalonia.ViewModels.World
             string within = (near > 0 ? $", {near} within 1/4 tile" : "") + (underKept > 0 ? $", {underKept} under kept plates" : "")
                           + (kept > 0 ? $", {kept} already different when opened" : "");
             TerrainNote = apart == 0
-                ? $"Terrain matches the model ({looked} tiles{within})."
-                : $"Terrain differs from the model at {apart} of {looked} tiles{within}.";
+                ? $"The walking heights match the model ({looked} tiles{within})."
+                : $"The walking heights differ from the model at {apart} of {looked} tiles{within}.";
         }
 
         public void RebuildTerrain()
@@ -771,7 +771,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             Remember();
             _map.ImportTerrain(made);
             int blocked = BdhcBuild.BlockUngrounded(_map.Bdhc, _map.Collisions);
-            if (blocked > 0) Note = $"Terrain rebuilt, blocked {Plural.Of(blocked, "square")} with no ground.";
+            if (blocked > 0) Note = $"Walking heights rebuilt, blocked {Plural.Of(blocked, "square")} with no ground.";
             Dirty = true;
             Warning = null;
             CheckTerrain();
@@ -901,7 +901,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 Model3D = MatrixSceneBuilder.BuildFromPlaced(_family,
                     new[] { (0, 0, _map, _areaId, 0f, 0f, 0f) },
-                    NsbmdGeometry.MatrixStitchMode.Grid);
+                    areaOf: Textures.Area, mapPack: Textures.Pack);
                 float modelScale = _map.MapModel?.Models?.FirstOrDefault()?.ModelScale ?? 1f;
                 _toScene = Model3D?.CellToScene(0, 0, modelScale);
             }

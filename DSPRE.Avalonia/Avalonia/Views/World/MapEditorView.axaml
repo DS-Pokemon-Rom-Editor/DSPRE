@@ -13,6 +13,31 @@
   </Design.DataContext>
 
   <UserControl.Styles>
+    <Style Selector="Border.meter">
+      <Setter Property="Width" Value="64"/>
+      <Setter Property="Height" Value="7"/>
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Background" Value="{DynamicResource Editor.Track}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.fill">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Background" Value="{DynamicResource Editor.Accent}"/>
+    </Style>
+    <Style Selector="Border.chip">
+      <Setter Property="BorderBrush" Value="{DynamicResource Editor.Border}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="7,1"/>
+      <Setter Property="Margin" Value="0,0,4,2"/>
+    </Style>
+    <Style Selector="Border.chip > TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+    </Style>
+    <Style Selector="TextBlock.over">
+      <Setter Property="Foreground" Value="{DynamicResource Editor.Warn}"/>
+    </Style>
     <Style Selector=":is(ToggleButton).pick:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderBrush" Value="{DynamicResource TextBox.Selection}"/>
       <Setter Property="BorderThickness" Value="2"/>
@@ -39,7 +64,7 @@
           <Button controls:EditorToolbar.Slot="Extra" Content="Animate" controls:Icon.Key="play" Click="AnimatedPreview_Click" gating:Gate.Key="Beta.AnimatedPreview"
                   ToolTip.Tip="Plays the map with moving water"/>
           <Button x:Name="EditModelButton" Content="Modify map model" controls:Icon.Key="pencil" Click="EditModel_Click" IsEnabled="{Binding CanEditModel}"
-                  ToolTip.Tip="Build, edit or import the model"/>
+                  ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding EditModelTip}"/>
           <Button x:Name="SaveButton" Content="Save" controls:Icon.Key="saveButton"     Click="Save_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
           <Button Content="Discard" controls:Icon.Key="resetIcon" Click="Discard_Click" IsEnabled="{Binding HasUnsavedChanges}"/>
           <controls:UndoRedoButtons/>
@@ -54,7 +79,7 @@
         <TextBlock Text="{Binding NoHeaderNote}" TextWrapping="Wrap" Margin="8,2" Foreground="{DynamicResource Editor.Warn}"
                    IsVisible="{Binding NoHeaderNote, Converter={x:Static ObjectConverters.IsNotNull}}"/>
         <!-- Row 2: textures + overlay -->
-        <WrapPanel Classes="toolbar">
+        <WrapPanel x:Name="OverlayBar" Classes="toolbar">
           <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding NoHeaderNote, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="Area data" VerticalAlignment="Center"/>
             <NumericUpDown Width="110" Minimum="0" Maximum="{Binding MaxPreviewArea}" Increment="1" FormatString="0" Value="{Binding PreviewArea}"
@@ -62,10 +87,10 @@
           </StackPanel>
           <TextBlock Text="Map textures" VerticalAlignment="Center"/>
           <ComboBox Width="130" ItemsSource="{Binding MapTilesets}" SelectedIndex="{Binding MapTilesetIndex}" IsEnabled="{Binding HasArea}"
-                    ToolTip.Tip="{Binding AreaLabel, StringFormat='Saved to {0}, with the map'}"/>
+                    ToolTip.Tip="{Binding AreaTip}" ToolTip.ShowOnDisabled="True"/>
           <TextBlock Text="Building textures" VerticalAlignment="Center"/>
           <ComboBox Width="130" ItemsSource="{Binding BuildingTilesets}" SelectedIndex="{Binding BuildingTilesetIndex}" IsEnabled="{Binding HasArea}"
-                    ToolTip.Tip="{Binding AreaLabel, StringFormat='Saved to {0}, with the map'}"/>
+                    ToolTip.Tip="{Binding AreaTip}" ToolTip.ShowOnDisabled="True"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="Show" VerticalAlignment="Center"/>
@@ -73,6 +98,7 @@
           </StackPanel>
           <CheckBox Content="Mesh" IsChecked="{Binding OverlayAsMesh}" IsEnabled="{Binding MeshToggleEnabled}" VerticalAlignment="Center"
                     ToolTip.Tip="Paint on the surface itself"/>
+          <TextBlock Text="Blue low, red high" VerticalAlignment="Center" Opacity="0.75" IsVisible="{Binding ShowHeights}"/>
           <TextBlock Text="Opacity" VerticalAlignment="Center" IsVisible="{Binding ShowOverlayOpacity}"/>
           <Slider Width="100" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding OverlayOpacity}"
                   VerticalAlignment="Center" IsVisible="{Binding ShowOverlayOpacity}"
@@ -88,13 +114,13 @@
           <CheckBox Content="Gizmos" IsChecked="False" VerticalAlignment="Center" gating:Gate.Key="Beta.TileBoundaries"
                     IsCheckedChanged="Gizmos_Toggled"
                     ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
-          <CheckBox Content="Grid layout" IsChecked="{Binding StitchGrid}" IsEnabled="{Binding IsStitchedView}" VerticalAlignment="Center"
-                    ToolTip.Tip="The game's 32-tile grid"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <ToggleButton Content="Move buildings" controls:Icon.Key="move" IsChecked="{Binding EditMode3D}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
-                        ToolTip.Tip="Drag handles or use arrow keys"/>
-          <ToggleButton Content="Paint" controls:Icon.Key="brush" IsChecked="{Binding PaintMode}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
-                        ToolTip.Tip="Click or drag to paint tiles"/>
+                        ToolTip.Tip="{Binding MoveBuildingsTip}" ToolTip.ShowOnDisabled="True"/>
+          <ToggleButton Content="Permissions" controls:Icon.Key="brush" IsChecked="{Binding PaintPermissions}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding PermissionsTip}" ToolTip.ShowOnDisabled="True"/>
+          <ToggleButton x:Name="TerrainButton" gating:Gate.Key="Beta.MapPainting" Content="Terrain" controls:Icon.Key="brush" IsChecked="{Binding TerrainMode}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding TerrainTip}" ToolTip.ShowOnDisabled="True"/>
           <CheckBox Content="Snap to tile" IsChecked="{Binding SnapToTile}" VerticalAlignment="Center"
                     ToolTip.Tip="Snap dragged buildings to whole tiles"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
@@ -102,18 +128,56 @@
             <TextBlock Text="View" VerticalAlignment="Center"/>
             <ToggleButton Content="2D" IsChecked="{Binding Flat2D}" VerticalAlignment="Center" Padding="6,2"
                           ToolTip.Tip="Top-down, easier to paint accurately"/>
+            <Button Content="Game" Click="CamGame_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="The header's game camera"/>
+            <ToggleButton Content="Original" gating:Gate.Key="Beta.MapPainting" IsChecked="{Binding ShowOriginal}" VerticalAlignment="Center" Padding="6,2"
+                          ToolTip.Tip="The map as opened (hold O)"/>
             <Button Content="Top" Click="CamTop_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Top-down camera" IsEnabled="{Binding !Flat2D}"/>
             <Button Content="Iso" Click="CamIso_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Isometric (3/4) camera" IsEnabled="{Binding !Flat2D}"/>
             <Button Content="Front" Click="CamFront_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Front camera" IsEnabled="{Binding !Flat2D}"/>
             <Button Content="Side" Click="CamSide_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Side camera" IsEnabled="{Binding !Flat2D}"/>
             <Button controls:Icon.Key="resetIcon" Click="CamReset_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Reset camera"/>
+            <Button Content="Trace image…" gating:Gate.Key="Beta.MapPainting" Click="TraceImage_Click" VerticalAlignment="Center" Padding="6,2" Margin="8,0,0,0"
+                    ToolTip.Tip="PNG to trace over the map"/>
+            <TextBlock Text="Trace" VerticalAlignment="Center" IsVisible="{Binding HasTraceImage}"/>
+            <Slider Value="{Binding TraceOpacity}" Minimum="5" Maximum="100" Width="90" VerticalAlignment="Center"
+                    IsVisible="{Binding HasTraceImage}" ToolTip.Tip="{Binding TraceOpacity, StringFormat='{}{0}%'}"/>
+            <Button Content="Remove" Click="ClearTrace_Click" VerticalAlignment="Center" Padding="6,2" IsVisible="{Binding HasTraceImage}"
+                    ToolTip.Tip="Remove the trace image"/>
           </StackPanel>
         </WrapPanel>
       </StackPanel>
     </Border>
 
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Editor.StatusBg}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,1,0,0" Padding="8,3">
-      <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" VerticalAlignment="Center"/>
+      <Panel>
+        <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" VerticalAlignment="Center" IsVisible="{Binding !TerrainMode}"/>
+        <DockPanel x:Name="TerrainStatus" IsVisible="{Binding TerrainMode}">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTip.Tip="Room for this map's model">
+              <TextBlock Text="Model" FontSize="12" VerticalAlignment="Center"/>
+              <Border Classes="meter"><Border Classes="fill" Width="{Binding ModelBar}"/></Border>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTip.Tip="Field texture memory">
+              <TextBlock Text="Textures" FontSize="12" VerticalAlignment="Center" Classes.over="{Binding TexturesTooBig}"/>
+              <Border Classes="meter"><Border Classes="fill" Width="{Binding TexturesBar}"/></Border>
+              <TextBlock Text="{Binding TexturesText}" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTip.Tip="Field palette memory">
+              <TextBlock Text="Palettes" FontSize="12" VerticalAlignment="Center"/>
+              <Border Classes="meter"><Border Classes="fill" Width="{Binding PalettesBar}"/></Border>
+              <TextBlock Text="{Binding PalettesText}" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </StackPanel>
+          <DockPanel VerticalAlignment="Center" Margin="0,0,14,0">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding HoverWhere}" FontSize="12" MinWidth="170" Margin="0,0,14,0"/>
+            <TextBlock DockPanel.Dock="Left" Text="{Binding MapCounts}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" Margin="0,0,14,0"/>
+            <TextBlock DockPanel.Dock="Left" Text="{Binding GroundNote}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" MaxWidth="560" Margin="0,0,14,0"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GroundNote}"/>
+            <TextBlock Text="{Binding HoverWhat}" FontSize="12"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HoverWhat}"/>
+          </DockPanel>
+        </DockPanel>
+      </Panel>
     </Border>
 
     <Grid x:Name="SplitGrid">
@@ -122,13 +186,85 @@
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="480" MinWidth="380"/>
       </Grid.ColumnDefinitions>
-      <Border x:Name="GlHost" Grid.Column="0" Background="Transparent" Margin="4">
-        <gl:NsbmdGlControl x:Name="GlView"/>
-      </Border>
+      <DockPanel Grid.Column="0">
+        <Border DockPanel.Dock="Left" IsVisible="{Binding TerrainMode}" Background="{DynamicResource Editor.PanelBg}"
+                BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,0,1,0" Padding="3,4" Margin="4,4,0,4">
+          <StackPanel Spacing="2">
+            <ListBox x:Name="TerrainToolList" ItemsSource="{Binding TerrainTools}" SelectedIndex="{Binding TerrainToolIndex}" Background="Transparent"
+                     AutomationProperties.Name="Terrain tools">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TerrainToolRow">
+                  <Panel Width="30" Height="28" ToolTip.Tip="{Binding Tip}">
+                    <controls:IconImage Key="{Binding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Key}" FontSize="9" FontWeight="SemiBold" Opacity="0.75"
+                               HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                  </Panel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Rectangle Height="1" Fill="{DynamicResource Editor.Separator}" Margin="2,4"/>
+            <ToggleButton Content="W" IsChecked="{Binding Wireframe}" ToolTip.Tip="Wireframe (W)" AutomationProperties.Name="Wireframe" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <ToggleButton Content="B" IsChecked="{Binding MapEdges}" ToolTip.Tip="Map border (B)" AutomationProperties.Name="Map border" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <Border DockPanel.Dock="Left" IsVisible="{Binding TerrainMode}" Background="{DynamicResource Editor.PanelBg}" Width="150"
+                BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,0,1,0" Padding="4" Margin="0,4,0,4">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Layers" FontWeight="SemiBold" Margin="2,0,0,4"/>
+            <CheckBox DockPanel.Dock="Bottom" Content="Dim other layers" IsChecked="{Binding DimLayers}" Margin="2,4,0,0"/>
+            <ListBox x:Name="LayerList" ItemsSource="{Binding LayerRows}" SelectedIndex="{Binding PaintLayer}" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Layers">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LayerRow">
+                  <Grid ColumnDefinitions="24,28,*" ToolTip.Tip="{Binding Pictures}">
+                    <ToggleButton IsChecked="{Binding Shown}" IsVisible="{Binding CanHide}" Padding="2" Background="Transparent"
+                                  AutomationProperties.Name="Show layer" ToolTip.Tip="Show layer" VerticalAlignment="Center">
+                      <ToggleButton.Styles>
+                        <Style Selector="ToggleButton:not(:checked) PathIcon"><Setter Property="Opacity" Value="0.3"/></Style>
+                      </ToggleButton.Styles>
+                      <PathIcon Width="16" Height="12" Data="M1,8 C4,2 12,2 15,8 C12,14 4,14 1,8 Z M8,5.5 A2.5,2.5 0 1 1 8,10.5 A2.5,2.5 0 1 1 8,5.5 Z"/>
+                    </ToggleButton>
+                    <Image Grid.Column="1" Source="{Binding Thumbnail}" Width="24" Height="24" Margin="2,0" VerticalAlignment="Center"
+                           RenderOptions.BitmapInterpolationMode="None"/>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding Pictures}" FontSize="11" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Right" IsVisible="{Binding ShowLevel}" Background="{DynamicResource Editor.PanelBg}" Width="44" Padding="2">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Level" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+            <ListBox ItemsSource="{Binding LevelColumn}" SelectedIndex="{Binding LevelColumnIndex}" Background="Transparent"
+                     ToolTip.Tip="Level for Raise and Lower ground" AutomationProperties.Name="Level"/>
+          </DockPanel>
+        </Border>
+        <Border x:Name="GlHost" Background="Transparent" Margin="4">
+          <Panel>
+            <gl:NsbmdGlControl x:Name="GlView"/>
+            <Border x:Name="GameScreenBox" IsHitTestVisible="False" IsVisible="{Binding GameView}" BorderBrush="{DynamicResource Editor.GameFrame}"
+                    BorderThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Padding="8,4" CornerRadius="4"
+                      Background="{DynamicResource Editor.PanelBg}" ToolTip.Tip="Estimate: polygons this camera would draw">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock Text="In view" FontSize="12" VerticalAlignment="Center" Classes.over="{Binding InViewTooMany}"/>
+                  <Border Classes="meter"><Border Classes="fill" Width="{Binding InViewBar}"/></Border>
+                  <TextBlock Text="{Binding InViewText}" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </Border>
+          </Panel>
+        </Border>
+      </DockPanel>
 
       <!-- Editing panels (single map + "This header" view; Full matrix is render-only) -->
       <GridSplitter Grid.Column="1" Width="5" ResizeDirection="Columns" Background="Transparent"/>
-      <TabControl x:Name="MapTabs" Grid.Column="2" Margin="0,4,4,4" IsEnabled="{Binding CanEdit}">
+      <TabControl x:Name="MapTabs" Grid.Column="2" Margin="0,4,4,4" IsEnabled="{Binding CanEdit}" SelectedIndex="{Binding SideTabIndex}">
         <TabItem Header="Permissions">
           <ScrollViewer>
           <StackPanel Margin="4,4,14,4" Spacing="6">
@@ -157,7 +293,8 @@
 
             <Grid ColumnDefinitions="Auto,8,*,4,Auto" IsVisible="{Binding PermissionShowsFootsteps}">
               <TextBlock Text="Sound" VerticalAlignment="Center"/>
-              <ComboBox Grid.Column="2" ItemsSource="{Binding FootstepChoices}" SelectedIndex="{Binding FootstepSound}" HorizontalAlignment="Stretch"/>
+              <ComboBox Grid.Column="2" ItemsSource="{Binding FootstepChoices}" SelectedIndex="{Binding FootstepSound}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Sound"/>
               <Button Grid.Column="4" controls:Icon.Key="play" Click="PlayFootstep_Click" IsEnabled="{Binding CanPlayFootstep}" ToolTip.Tip="{Binding PlayFootstepTip}"/>
             </Grid>
             <ItemsControl ItemsSource="{Binding PermissionLegend}">
@@ -179,7 +316,7 @@
             <controls:IdNameSelector Maximum="255" Value="{Binding TypeValue}" Names="{Binding TypeNames}" Keys="{Binding TypeKeys}"
                                      ToolTip.Tip="Unnamed numbers paint as they are" IsVisible="{Binding PermissionShowsType}"/>
 
-            <TextBlock Text="Pick a map above." IsVisible="{Binding NeedsPermissionMapPick}"/>
+            <TextBlock Text="{Binding PermissionPickNote}" IsVisible="{Binding NeedsPermissionMapPick}"/>
             <StackPanel Spacing="4" IsVisible="{Binding HasPermissionGrid}">
               <gl:PermissionGridControl x:Name="PermGrid" MinHeight="180"/>
               <TextBlock TextWrapping="Wrap" MinHeight="16" Foreground="{DynamicResource Editor.Subtle}" Text="{Binding PermissionHover}"/>
@@ -298,7 +435,7 @@
                   <Button Content="Export GLB…" controls:Icon.Key="export"   Click="ExportGlb_Click"/>
                 </StackPanel>
               </GroupBox>
-              <GroupBox Header="Terrain">
+              <GroupBox Header="Walking heights">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <Button Content="Import…" controls:Icon.Key="import" Click="ImportTerrain_Click"/>
                   <Button Content="Export…" controls:Icon.Key="export" Click="ExportTerrain_Click"/>
@@ -319,6 +456,298 @@
               </GroupBox>
             </StackPanel>
           </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Terrain" IsVisible="{Binding TerrainMode}">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Padding="8" IsVisible="{Binding DetailsTool}" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,0,0,1">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="Auto,8,*,4,Auto">
+                  <TextBlock Text="Shape details" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <ComboBox Grid.Column="2" ItemsSource="{Binding DetailKinds}" SelectedIndex="{Binding DetailKind}" HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Shape details"/>
+                  <controls:HelpTip Grid.Column="4" Text="Click cycles versions, Shift+click goes back, Ctrl+click resets, drag repeats."/>
+                </Grid>
+                <TextBlock Text="{Binding DetailNote}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"/>
+                <ListBox ItemsSource="{Binding DetailVersions}" SelectedIndex="{Binding DetailVersion}" Background="Transparent"
+                         AutomationProperties.Name="Versions">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VersionRow">
+                      <Image Source="{Binding Picture}" Width="64" Height="64" ToolTip.Tip="{Binding Tip}" RenderOptions.BitmapInterpolationMode="None"/>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </Border>
+            <Border x:Name="BrushCard" DockPanel.Dock="Top" Padding="8" BorderBrush="{DynamicResource Editor.Border}" BorderThickness="0,0,0,1">
+              <Grid ColumnDefinitions="96,10,*">
+                <Border Width="96" Height="96" Background="{DynamicResource Editor.PictureBg}" CornerRadius="4">
+                  <Image Source="{Binding Card.Picture}" Stretch="Uniform" Margin="4" RenderOptions.BitmapInterpolationMode="None"/>
+                </Border>
+                <StackPanel Grid.Column="2" Spacing="4">
+                  <TextBlock Text="{Binding Card.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Card.Title}"/>
+                  <TextBlock Text="{Binding Card.Detail}" Opacity="0.75" TextWrapping="Wrap" FontSize="12"/>
+                  <WrapPanel>
+                    <Border Classes="chip" IsVisible="{Binding Card.HasWalk}"><TextBlock Text="{Binding Card.Walk}"/></Border>
+                    <Border Classes="chip" IsVisible="{Binding Card.HasType}"><TextBlock Text="{Binding Card.Type}"/></Border>
+                    <Border Classes="chip" IsVisible="{Binding Card.Animated}"><TextBlock Text="Animated"/></Border>
+                  </WrapPanel>
+                  <WrapPanel>
+                    <ComboBox ItemsSource="{Binding BrushSizes}" SelectedIndex="{Binding BrushSize}" IsVisible="{Binding ShowBrushSize}" MinWidth="80"
+                              Margin="0,0,6,4" ToolTip.Tip="Brush size"/>
+                    <CheckBox Content="On top" IsChecked="{Binding OnTop}" IsVisible="{Binding HasTileset}" Margin="0,0,6,4"
+                              ToolTip.Tip="Keep what is already there"/>
+                    <Button Content="{Binding Tileset.TurnText}" Click="TurnStamp_Click" IsVisible="{Binding HasTileset}"
+                            Margin="0,0,6,4" ToolTip.Tip="Turn a quarter (R)"/>
+                    <CheckBox Content="Copy permissions" IsChecked="{Binding CopyPermissions}" IsVisible="{Binding ShowsCopyPermissions}" Margin="0,0,6,4"
+                              ToolTip.Tip="Off: only the look changes"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <StackPanel x:Name="PiecesPanel" DockPanel.Dock="Top" Spacing="2" Margin="8,6" IsVisible="{Binding HasTilePieces}">
+              <TextBlock Text="{Binding TilePiecesTitle}" FontWeight="SemiBold" ToolTip.Tip="Ctrl+right-click a tile to list it"/>
+              <ItemsControl ItemsSource="{Binding TilePieces}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TilePieceRow">
+                    <DockPanel Margin="0,0,0,2">
+                      <Button DockPanel.Dock="Right" controls:Icon.Key="deleteIcon" Click="RemovePiece_Click" ToolTip.Tip="Remove from this tile"/>
+                      <TextBlock Text="{Binding Picture}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="8,2" IsVisible="{Binding ShowThumbSize}">
+              <TextBlock Text="Size" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <Slider Minimum="32" Maximum="96" Value="{Binding ThumbSize}" Width="140" HorizontalAlignment="Left" AutomationProperties.Name="Size"/>
+            </DockPanel>
+            <TabControl x:Name="PaletteTabs" SelectedIndex="{Binding PaletteTab}" Margin="0,4,0,0">
+              <TabItem Header="Edges">
+                <ScrollViewer>
+                  <StackPanel Margin="8" Spacing="8">
+                    <ItemsControl ItemsSource="{Binding TerrainKinds}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TerrainRow">
+                          <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" Margin="0,0,3,3" Padding="2" IsChecked="{Binding Picked}" Classes="pick" ToolTip.Tip="{Binding Tip}">
+                            <StackPanel Spacing="2" Width="62">
+                              <Image Source="{Binding Picture}" Width="48" Height="48" RenderOptions.BitmapInterpolationMode="None"/>
+                              <TextBlock Text="{Binding Name}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                          </RadioButton>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel>
+                      <ComboBox ItemsSource="{Binding TopNames}" SelectedIndex="{Binding TopIndex}" IsVisible="{Binding ShowTop}" MinWidth="100" Margin="0,0,6,4"
+                                AutomationProperties.Name="Top"/>
+                      <ComboBox ItemsSource="{Binding RampNames}" SelectedIndex="{Binding RampIndex}" IsVisible="{Binding ShowRamp}" MinWidth="90" Margin="0,0,6,4"
+                                AutomationProperties.Name="Ramp"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="This map">
+                <ScrollViewer>
+                  <StackPanel Margin="8">
+                <ItemsControl ItemsSource="{Binding TerrainGround}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TerrainRow">
+                      <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" Margin="0,0,3,3" Padding="1" IsChecked="{Binding Picked}" Classes="pick"
+                                   ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Label}">
+                        <Image Source="{Binding Picture}" Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" RenderOptions.BitmapInterpolationMode="None"/>
+                      </RadioButton>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="Tileset">
+                <DockPanel Margin="8">
+                  <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
+                    <WrapPanel>
+                      <Button Content="Import…" controls:Icon.Key="import" Click="ImportTileset_Click" Margin="0,0,4,4" ToolTip.Tip=".pdsts, .pdsmap or .obj"/>
+                      <Button Content="Append…" Click="AppendTiles_Click" IsEnabled="{Binding HasTileset}" Margin="0,0,4,4" ToolTip.Tip="{Binding AppendTip}" ToolTip.ShowOnDisabled="True"/>
+                      <Button x:Name="MapLibraryButton" Content="Map…" Margin="0,0,4,4" ToolTip.Tip="Add any map's tiles">
+                        <Button.Flyout>
+                          <Flyout>
+                            <StackPanel Spacing="6" Width="220">
+                              <controls:FusionAutoCompleteBox x:Name="LibraryMap" ItemsSource="{Binding MapNames}" AutomationProperties.Name="Map to take tiles from"/>
+                              <Button Content="Add its tiles" Click="AddMapTiles_Click" IsEnabled="{Binding #LibraryMap.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            </StackPanel>
+                          </Flyout>
+                        </Button.Flyout>
+                      </Button>
+                      <Button Content="From map" Click="TilesetFromMap_Click" Margin="0,0,4,4" ToolTip.Tip="Every tile of this map"/>
+                      <Button Content="Export…" controls:Icon.Key="export" Click="ExportTileset_Click" IsEnabled="{Binding HasTileset}" Margin="0,0,4,4"
+                              ToolTip.Tip="{Binding ExportTilesetTip}" ToolTip.ShowOnDisabled="True"/>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasPdsmsMap}">
+                      <TextBlock Text="PDSMS map" VerticalAlignment="Center"/>
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding Tileset.ProjectMaps}" SelectedIndex="{Binding Tileset.ProjectMap}"
+                                HorizontalAlignment="Stretch" Margin="6,0"/>
+                      <Button Grid.Column="2" Content="Build here" Click="BuildPdsmsMap_Click" IsEnabled="{Binding IsSingleMap}"
+                              ToolTip.Tip="{Binding BuildHereTip}" ToolTip.ShowOnDisabled="True"/>
+                    </Grid>
+                    <TextBox Text="{Binding Tileset.TileSearch}" PlaceholderText="Search tiles or textures" IsVisible="{Binding HasTileset}"/>
+                    <TextBlock Text="No tileset yet" ToolTip.Tip="Import one, or use From map" IsVisible="{Binding !HasTileset}"
+                               Opacity="0.7" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <StackPanel DockPanel.Dock="Bottom" Spacing="4" IsVisible="{Binding HasTileset}">
+                    <Expander Header="Edit tile" HorizontalAlignment="Stretch">
+                      <world:TileSettingsView DataContext="{Binding Tileset}" MaxHeight="420"/>
+                    </Expander>
+                    <Expander Header="Edit smart drawings" HorizontalAlignment="Stretch">
+                      <world:SmartDrawingsView DataContext="{Binding Tileset}"/>
+                    </Expander>
+                  </StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasTileset}">
+                    <ListBox ItemsSource="{Binding Tileset.ShownTiles}" SelectedItem="{Binding Tileset.ShownTile}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tiles">
+                      <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                      </ListBox.ItemsPanel>
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MapTilesViewModel+TileRow">
+                          <Border Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Background="{DynamicResource Editor.PictureBg}" CornerRadius="2">
+                            <ToolTip.Tip>
+                              <StackPanel Spacing="4">
+                                <Image Source="{Binding Big}" Width="160" Height="160" RenderOptions.BitmapInterpolationMode="None"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Size}"/>
+                                <TextBlock Text="{Binding Pictures}" TextWrapping="Wrap" MaxWidth="220"/>
+                                <TextBlock Text="Needs textures this area lacks" IsVisible="{Binding Lacks}"/>
+                              </StackPanel>
+                            </ToolTip.Tip>
+                            <Grid>
+                              <Image Source="{Binding Picture}" Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbInner}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbInner}" RenderOptions.BitmapInterpolationMode="None"/>
+                              <Border IsVisible="{Binding Lacks}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Editor.Accent}" CornerRadius="2" Padding="3,0">
+                                <PathIcon Width="7" Height="7" Margin="0,3" Data="M3,0 H4 V3 H7 V4 H4 V7 H3 V4 H0 V3 H3 Z" Foreground="{DynamicResource Editor.OnAccent}"/>
+                              </Border>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ListBox Grid.Column="1" ItemsSource="{Binding Tileset.SmartDrawings}" SelectedIndex="{Binding SmartPick}"
+                             SelectionChanged="SmartList_SelectionChanged" Width="118" Margin="6,0,0,0" IsVisible="{Binding HasSmartDrawings}"
+                             AutomationProperties.Name="Smart drawings" ToolTip.Tip="Right-drag paints inverted">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MapTilesViewModel+SmartRow">
+                          <Image Source="{Binding Picture}" Width="96" Height="58" RenderOptions.BitmapInterpolationMode="None"/>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </Grid>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="Trees">
+                <ScrollViewer>
+                  <StackPanel Margin="8" Spacing="6">
+                    <CheckBox Content="Mix the area's trees" IsChecked="{Binding MixTrees}" IsVisible="{Binding CanMixTrees}"
+                              ToolTip.Tip="Each tree picked at random"/>
+                <ItemsControl ItemsSource="{Binding TerrainTrees}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TerrainRow">
+                      <RadioButton Theme="{DynamicResource {x:Type ToggleButton}}" Margin="0,0,3,3" Padding="1" IsChecked="{Binding Picked}" Classes="pick"
+                                   ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Label}">
+                        <Image Source="{Binding Picture}" Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" RenderOptions.BitmapInterpolationMode="None"/>
+                      </RadioButton>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+              <TabItem Header="All maps">
+                <DockPanel Margin="0,6,0,0">
+                  <DockPanel.Resources>
+                    <DataTemplate x:Key="LibraryTile" x:DataType="vm:MapTilesViewModel+TileRow">
+                        <Border Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbSize}" Background="{DynamicResource Editor.PictureBg}" CornerRadius="2">
+                          <ToolTip.Tip>
+                            <StackPanel Spacing="4">
+                              <Image Source="{Binding Big}" Width="160" Height="160" RenderOptions.BitmapInterpolationMode="None"/>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Pictures}" TextWrapping="Wrap" MaxWidth="220"/>
+                              <TextBlock Text="{Binding Places}" TextWrapping="Wrap" MaxWidth="220" Opacity="0.75"/>
+                              <TextBlock Text="Needs textures this area lacks" IsVisible="{Binding Lacks}"/>
+                            </StackPanel>
+                          </ToolTip.Tip>
+                          <Grid>
+                            <Image Source="{Binding Picture}" Width="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbInner}" Height="{Binding $parent[TabControl].((vm:MapEditorViewModel)DataContext).ThumbInner}" RenderOptions.BitmapInterpolationMode="None"/>
+                            <Border IsVisible="{Binding Lacks}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Editor.Accent}" CornerRadius="2" Padding="3,0">
+                              <PathIcon Width="7" Height="7" Margin="0,3" Data="M3,0 H4 V3 H7 V4 H4 V7 H3 V4 H0 V3 H3 Z" Foreground="{DynamicResource Editor.OnAccent}"/>
+                            </Border>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                  </DockPanel.Resources>
+                  <StackPanel DockPanel.Dock="Top" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="Maps" VerticalAlignment="Center"/>
+                      <ComboBox ItemsSource="{Binding LibraryKinds}" SelectedIndex="{Binding LibraryKind}" Width="120"
+                                AutomationProperties.Name="Maps"/>
+                      <Button Content="Load" Click="LoadLibrary_Click" ToolTip.Tip="Read these maps' tiles"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding LibraryNote}" Opacity="0.75" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding LibrarySearch}" PlaceholderText="Search tiles, textures or places" IsVisible="{Binding HasLibrary}"
+                             AutomationProperties.Name="Search tiles"/>
+                    <Expander Header="Filter" IsVisible="{Binding HasLibrary}" HorizontalAlignment="Stretch">
+                      <WrapPanel>
+                        <CheckBox Content="Tiles in this map" IsChecked="{Binding ShowInMap}" Margin="0,0,12,0"/>
+                        <CheckBox Content="Textures in this area" IsChecked="{Binding ShowWithTextures}" Margin="0,0,12,0"/>
+                        <CheckBox Content="Textures not in this area" IsChecked="{Binding ShowWithoutTextures}" Margin="0,0,12,0"/>
+                        <CheckBox Content="Walkable" IsChecked="{Binding ShowWalkable}" Margin="0,0,12,0"/>
+                        <CheckBox Content="Blocked" IsChecked="{Binding ShowBlocked}" Margin="0,0,12,0"/>
+                        <CheckBox Content="Ground" IsChecked="{Binding ShowGround}" Margin="0,0,12,0" ToolTip.Tip="Flat or sloped floor"/>
+                        <CheckBox Content="Walls and objects" IsChecked="{Binding ShowObjects}" ToolTip.Tip="Anything rising over a tile"/>
+                      </WrapPanel>
+                    </Expander>
+                  </StackPanel>
+                  <ScrollViewer IsVisible="{Binding HasLibrary}" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding LibraryInMapTitle}" FontWeight="SemiBold" IsVisible="{Binding ShowInMap}"/>
+                      <ListBox ItemsSource="{Binding LibraryInMap}" SelectedItem="{Binding PickInMap}" IsVisible="{Binding ShowInMap}"
+                               ItemTemplate="{StaticResource LibraryTile}" AutomationProperties.Name="Tiles in this map"
+                               ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                      </ListBox>
+                      <TextBlock Text="{Binding LibraryWithTitle}" FontWeight="SemiBold" IsVisible="{Binding ShowWithTextures}"/>
+                      <ListBox ItemsSource="{Binding LibraryWithTextures}" SelectedItem="{Binding PickWithTextures}" IsVisible="{Binding ShowWithTextures}"
+                               ItemTemplate="{StaticResource LibraryTile}" AutomationProperties.Name="Tiles in other maps, textures in this area"
+                               ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                      </ListBox>
+                      <TextBlock Text="{Binding LibraryWithoutTitle}" FontWeight="SemiBold" IsVisible="{Binding ShowWithoutTextures}"/>
+                      <ListBox ItemsSource="{Binding LibraryWithoutTextures}" SelectedItem="{Binding PickWithoutTextures}" IsVisible="{Binding ShowWithoutTextures}"
+                               ItemTemplate="{StaticResource LibraryTile}" AutomationProperties.Name="Tiles in other maps, textures not in this area"
+                               ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                      </ListBox>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+            </TabControl>
+          </DockPanel>
         </TabItem>
       </TabControl>
     </Grid>

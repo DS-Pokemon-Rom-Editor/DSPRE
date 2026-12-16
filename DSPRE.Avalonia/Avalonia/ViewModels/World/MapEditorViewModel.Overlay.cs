@@ -22,17 +22,18 @@ namespace DSPRE.Avalonia.ViewModels.World
 {
     public partial class MapEditorViewModel
     {
-        public ObservableCollection<string> OverlayModes { get; } = new ObservableCollection<string> { "No overlay", "Collision", "Type" };
+        public ObservableCollection<string> OverlayModes { get; } = new ObservableCollection<string> { "No overlay", "Walking", "Type" };
 
         // On HGSS the Collision overlay shows only the blocked bit.
         private (float r, float g, float b) OverlayRgb(byte value, bool collision)
         {
+            if (_overlayModeIndex == HeightOverlay) return HeightRgb(value);
             if (!collision) return DSPRE.Avalonia.Gl.PermissionColors.Rgb(value, false);
             if (_overlayModeIndex == FootstepOverlay) return DSPRE.Avalonia.Gl.PermissionColors.Rgb(value, true, footsteps: true);
             return DSPRE.Avalonia.Gl.PermissionColors.Rgb(HasFootsteps ? (byte)(value & TilePermissions.BlockedBit) : value, true);
         }
         private int _overlayModeIndex;
-        public int OverlayModeIndex { get => _overlayModeIndex; set { if (Set(ref _overlayModeIndex, value)) { OnPropertyChanged(nameof(ShowOverlayHeight)); OnPropertyChanged(nameof(ShowOverlayOpacity)); OnPropertyChanged(nameof(MeshToggleEnabled)); RebuildOverlay(); } } }
+        public int OverlayModeIndex { get => _overlayModeIndex; set { if (Set(ref _overlayModeIndex, value)) { OnPropertyChanged(nameof(ShowOverlayHeight)); OnPropertyChanged(nameof(ShowOverlayOpacity)); OnPropertyChanged(nameof(MeshToggleEnabled)); OnPropertyChanged(nameof(ShowHeights)); RebuildOverlay(); } } }
 
         // Mesh recolours the real ground mesh. Plane is a flat grid raised by OverlayHeight.
         private bool _overlayAsMesh = true;
@@ -98,20 +99,20 @@ namespace DSPRE.Avalonia.ViewModels.World
                 foreach (HeaderMapCell cellData in _headerCells)
                 {
                     if (!Model3D.TryCellPlacement(cellData.CellX, cellData.CellY, out NsbmdRenderModel.CellPlacement cp)) continue;
-                    byte[,] grid = collision ? cellData.Map.Collisions : cellData.Map.Types;
+                    byte[,] grid = _overlayModeIndex == HeightOverlay ? HeightLevels(cellData.Map) : collision ? cellData.Map.Collisions : cellData.Map.Types;
                     AppendPlaneOverlay(v, cp, grid, collision, m, planeY + cp.Width * 0.0006f);
                     AppendCellOutline(v, m, cp, planeY + cp.Width * 0.0012f);
                 }
                 OverlayMesh = v.ToArray();
                 OverlayVertexCount = v.Count / 8;
-                OverlayChanged?.Invoke(this, EventArgs.Empty);
+                FinishOverlay();
                 return;
             }
 
             // A single map is cell (0,0), always 32 tiles, so small maps keep full-size tiles.
             if (_map != null && Model3D != null && _overlayModeIndex > 0 && Model3D.TryCellPlacement(0, 0, out NsbmdRenderModel.CellPlacement cell))
             {
-                byte[,] grid = collision ? _map.Collisions : _map.Types;
+                byte[,] grid = _overlayModeIndex == HeightOverlay ? HeightLevels(_map) : collision ? _map.Collisions : _map.Types;
                 int n = grid.GetLength(0);     // 32
                 NsbmdRenderModel m = Model3D;
                 float tsx = cell.Width / n, tsz = cell.Height / n;   // real tile size
@@ -148,15 +149,14 @@ namespace DSPRE.Avalonia.ViewModels.World
                         {
                             (float cr, float cg, float cb) = OverlayRgb(grid[row, col], collision);
                             float x0 = ox + col * tsx, x1 = x0 + tsx, z0 = oz + row * tsz, z1 = z0 + tsz;
-                            AddQuad(v, m.ToNormalized(x0, planeY, z0), m.ToNormalized(x1, planeY, z0),
-                                       m.ToNormalized(x1, planeY, z1), m.ToNormalized(x0, planeY, z1), cr, cg, cb);
+                            Flat(v, m, x0, z0, x1, z1, planeY, cr, cg, cb);
                         }
                     AppendCellOutline(v, m, cell, planeY + eps);
                     OverlayMesh = v.ToArray();
                     OverlayVertexCount = v.Count / 8;
                 }
             }
-            OverlayChanged?.Invoke(this, EventArgs.Empty);
+            FinishOverlay();
         }
 
         private void AppendPlaneOverlay(List<float> v, NsbmdRenderModel.CellPlacement cp, byte[,] grid,
@@ -170,8 +170,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 {
                     (float cr, float cg, float cb) = OverlayRgb(grid[row, col], collision);
                     float x0 = ox + col * tsx, x1 = x0 + tsx, z0 = oz + row * tsz, z1 = z0 + tsz;
-                    AddQuad(v, m.ToNormalized(x0, planeY, z0), m.ToNormalized(x1, planeY, z0),
-                               m.ToNormalized(x1, planeY, z1), m.ToNormalized(x0, planeY, z1), cr, cg, cb);
+                    Flat(v, m, x0, z0, x1, z1, planeY, cr, cg, cb);
                 }
         }
 
@@ -185,15 +184,17 @@ namespace DSPRE.Avalonia.ViewModels.World
             float z0 = cell.OriginZ, z1 = z0 + cell.Height;
             const float r = 1f, g = 1f, b = 1f;
 
-            void Bar(float ax, float az, float bx, float bz)
-                => AddQuad(v, m.ToNormalized(ax, y, az), m.ToNormalized(bx, y, az),
-                              m.ToNormalized(bx, y, bz), m.ToNormalized(ax, y, bz), r, g, b);
+            void Bar(float ax, float az, float bx, float bz) => Flat(v, m, ax, az, bx, bz, y, r, g, b);
 
             Bar(x0, z0, x1, z0 + w);        // top
             Bar(x0, z1 - w, x1, z1);        // bottom
             Bar(x0, z0, x0 + w, z1);        // left
             Bar(x1 - w, z0, x1, z1);        // right
         }
+
+        // A flat mark over a rectangle of the map at one height: tile marks, outlines and the cursor.
+        private static void Flat(List<float> v, NsbmdRenderModel m, float x0, float z0, float x1, float z1, float y, float r, float g, float b)
+            => AddQuad(v, m.ToNormalized(x0, y, z0), m.ToNormalized(x1, y, z0), m.ToNormalized(x1, y, z1), m.ToNormalized(x0, y, z1), r, g, b);
 
         private static void AddQuad(List<float> v, (float x, float y, float z) a, (float x, float y, float z) b,
             (float x, float y, float z) c, (float x, float y, float z) d, float r, float g, float bl)
