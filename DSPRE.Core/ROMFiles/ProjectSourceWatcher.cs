@@ -59,7 +59,7 @@ namespace DSPRE.ROMFiles
             watcher.Changed += (_, e) => Note(e.FullPath);
             watcher.Created += (_, e) => Note(e.FullPath);
             watcher.Renamed += (_, e) => Note(e.FullPath);
-            watcher.Error += (_, e) => AppLogger.Warn("Watching the project's sources stopped: " + e.GetException()?.Message);
+            watcher.Error += (_, e) => Failed(e.GetException());
             watcher.EnableRaisingEvents = true;
             lock (Gate) _watcher = watcher;
         }
@@ -94,6 +94,18 @@ namespace DSPRE.ROMFiles
         private static void ExpectArchive(int id)
         {
             if (_textDir != null) Expect(Path.Combine(_textDir, id.ToString("D4") + ".json"));
+        }
+
+        // An overflow keeps watching. During a rotom run the lost events were rotom's anyway.
+        private static void Failed(Exception ex)
+        {
+            if (ex is InternalBufferOverflowException)
+            {
+                lock (Gate) if (_holds > 0 || DateTime.UtcNow < _quietUntil) return;
+                AppLogger.Warn("Too many files changed at once, so some edits made outside DSPRE may be missed.");
+                return;
+            }
+            AppLogger.Warn("Watching the project's sources stopped: " + ex?.Message);
         }
 
         private static void Note(string path)
