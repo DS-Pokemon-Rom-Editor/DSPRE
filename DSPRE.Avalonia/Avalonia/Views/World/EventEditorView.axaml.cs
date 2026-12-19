@@ -127,7 +127,7 @@ namespace DSPRE.Avalonia.Views.World
             (int dx, int dz) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), Key.Down => (0, 1), _ => (0, 0) };
             e.Handled = true;
             if ((dx, dz) != (0, 0) && pan) GlView.PanByScreen(-dx * step, -dz * step);
-            else if ((dx, dz) != (0, 0)) VM.NudgeSelectedEventTiles(dx, dz);
+            else if ((dx, dz) != (0, 0) && GlView.GroundStep(dx, dz) is (int x, int z)) VM.NudgeSelectedEventTiles(x, z);
             else if (e.KeyModifiers != KeyModifiers.None) e.Handled = false;
             else if (e.Key == Key.G) VM.ShowTileGrid = !VM.ShowTileGrid;
             else if (e.Key == Key.M) VM.EditMode3D = !VM.EditMode3D;

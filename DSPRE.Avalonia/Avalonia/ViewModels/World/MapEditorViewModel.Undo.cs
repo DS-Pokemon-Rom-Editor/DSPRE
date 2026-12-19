@@ -181,6 +181,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void ApplyStep(MapStep step)
         {
+            _placed.Clear();
             _applyingStep = true;
             try
             {

@@ -80,18 +80,8 @@ namespace DSPRE.Models
                 foreach (Piece p in Read(terrainNow))
                 {
                     if (keep.Any(k => Same(k, p))) continue;
-                    List<(int c, int r)> under = SquaresUnder(p).ToList();
-                    if (!under.Any(s => changed(s.c, s.r))) { keep.Add(p); continue; }
                     // The plate stays over the squares nothing changed, cut into rectangles on its own plane.
-                    foreach ((int c, int r, int w, int d) in Rectangles(under.Where(s => !changed(s.c, s.r))))
-                    {
-                        Piece part = p.Copy();
-                        part.MinX = Math.Max(p.MinX, -HalfMap + c * SquareSize);
-                        part.MaxX = Math.Min(p.MaxX, -HalfMap + (c + w) * SquareSize);
-                        part.MinZ = Math.Max(p.MinZ, -HalfMap + r * SquareSize);
-                        part.MaxZ = Math.Min(p.MaxZ, -HalfMap + (r + d) * SquareSize);
-                        keep.Add(part);
-                    }
+                    keep.AddRange(Clip(p, (c, r) => !changed(c, r)));
                 }
             keptPlates = keep;
             Func<int, int, bool> blocked = collisions == null ? null : (c, r) => (collisions[r, c] & 0x80) != 0;
@@ -249,6 +239,21 @@ namespace DSPRE.Models
             Math.Abs(a.MinX - b.MinX) < 0.01f && Math.Abs(a.MaxX - b.MaxX) < 0.01f && Math.Abs(a.MinZ - b.MinZ) < 0.01f
             && Math.Abs(a.MaxZ - b.MaxZ) < 0.01f && Math.Abs(a.Height - b.Height) < 0.05f
             && Math.Abs(a.SlopeX - b.SlopeX) < 0.05f && Math.Abs(a.SlopeZ - b.SlopeZ) < 0.05f;
+
+        public static IEnumerable<Piece> Clip(Piece p, Func<int, int, bool> keep)
+        {
+            List<(int c, int r)> under = SquaresUnder(p).ToList();
+            if (under.All(s => keep(s.c, s.r))) { yield return p; yield break; }
+            foreach ((int c, int r, int w, int d) in Rectangles(under.Where(s => keep(s.c, s.r))))
+            {
+                Piece part = p.Copy();
+                part.MinX = Math.Max(p.MinX, -HalfMap + c * SquareSize);
+                part.MaxX = Math.Min(p.MaxX, -HalfMap + (c + w) * SquareSize);
+                part.MinZ = Math.Max(p.MinZ, -HalfMap + r * SquareSize);
+                part.MaxZ = Math.Min(p.MaxZ, -HalfMap + (r + d) * SquareSize);
+                yield return part;
+            }
+        }
 
         /// <summary>Covers a set of squares with as few rectangles as a greedy sweep finds.</summary>
         private static List<(int c, int r, int w, int d)> Rectangles(IEnumerable<(int c, int r)> squares)

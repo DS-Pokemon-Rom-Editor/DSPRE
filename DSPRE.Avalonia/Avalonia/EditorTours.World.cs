@@ -14,6 +14,10 @@ namespace DSPRE.Avalonia
                 S("tab:Files", "Files", "Import and export the map's model and other files."),
                 S("name:TerrainButton", "Terrain", "Paint ground, edges, cliffs and trees, or import a PDSMS tileset or map."),
                 S("name:EditModelButton", "Map model", "Build the map from tiles, or import a map or model."),
+                S(null, "Modes", "Shift+M moves buildings, Shift+P paints permissions, Shift+T paints terrain."),
+                S(null, "Cameras", "Shift+1 to 5 switch to the Game, Top, Iso, Front and Side cameras."),
+                S(null, "View keys", "Space switches to 2D, F resets the camera, Shift+G shows the grid."),
+                S(null, "Overlay keys", "V shows the next overlay. H shows heights, T turns textures on or off."),
                 S(null, "Shortcuts", "Arrow keys nudge a building, Ctrl+S saves, Ctrl+Z undoes and Ctrl+Y redoes."));
             AddTerrain();
             AddMapModel();
@@ -44,7 +48,11 @@ namespace DSPRE.Avalonia
                 S("name:PaletteTabs", "Brushes", "Edges, this map's tiles, a tileset, trees or tiles from other maps."),
                 S("name:LayerList", "Layers", "Paint or erase one layer only. The eye hides it."),
                 S("name:TerrainStatus", "Limits", "How full the map model, textures and palettes are."),
-                S(null, "Keys", "E draws, C erases, M selects, I picks. Ctrl+C, Ctrl+X, Ctrl+V copy, cut, paste."));
+                S(null, "Keys", "B draws, E erases, G fills, I picks, M selects, P paints walking and type."),
+                S(null, "Shape keys", "L line, U rectangle, O ellipse, Q lasso, W magic wand, D shape details."),
+                S(null, "Copy and paste", "Ctrl+C copies, Ctrl+X cuts and Ctrl+V pastes the selection."),
+                S(null, "View keys", "Shift+W wireframe, Shift+B map border. Hold Shift+O to see the map as opened."),
+                S(null, "Brush tabs", "1 to 5 open the brush tabs."));
         }
 
         static partial void RegisterWorld()

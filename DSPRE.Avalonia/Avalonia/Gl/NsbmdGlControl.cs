@@ -436,6 +436,15 @@ namespace DSPRE.Avalonia.Gl
         public void PanByScreen(float dx, float dy)
         {
             UserMoved?.Invoke(this, EventArgs.Empty);
+            // Ground follows the pointer at any camera angle.
+            if (GroundAxes() is { } a && Math.Abs(a.x.sx * a.z.sy - a.z.sx * a.x.sy) > 1e-3f)
+            {
+                float det = a.x.sx * a.z.sy - a.z.sx * a.x.sy;
+                _targetX += (-dx * a.z.sy + dy * a.z.sx) / det;
+                _targetZ += (-dy * a.x.sx + dx * a.x.sy) / det;
+                RequestNextFrameRendering();
+                return;
+            }
             float yaw = _yaw * (float)Math.PI / 180f;
             float rx = (float)Math.Cos(yaw), rz = (float)Math.Sin(yaw);   // screen-right on ground
             float fx = -(float)Math.Sin(yaw), fz = (float)Math.Cos(yaw);  // screen-up on ground
@@ -443,6 +452,31 @@ namespace DSPRE.Avalonia.Gl
             _targetX += (-dx * rx + dy * fx) * k;
             _targetZ += (-dx * rz + dy * fz) * k;
             RequestNextFrameRendering();
+        }
+
+        private ((float sx, float sy) x, (float sx, float sy) z)? GroundAxes()
+        {
+            const float Nudge = 0.01f;
+            Func<float, float, float, (bool ok, float sx, float sy)> project = Projector();
+            (bool ok, float sx, float sy) at = project(_targetX, _targetY, _targetZ);
+            (bool ok, float sx, float sy) alongX = project(_targetX + Nudge, _targetY, _targetZ);
+            (bool ok, float sx, float sy) alongZ = project(_targetX, _targetY, _targetZ + Nudge);
+            if (!at.ok || !alongX.ok || !alongZ.ok) return null;
+            return (((alongX.sx - at.sx) / Nudge, (alongX.sy - at.sy) / Nudge), ((alongZ.sx - at.sx) / Nudge, (alongZ.sy - at.sy) / Nudge));
+        }
+
+        /// <summary>The X or Z tile step that looks most like a screen direction.</summary>
+        public (int x, int z) GroundStep(float sx, float sy)
+        {
+            if (GroundAxes() is not { } a) return (Math.Sign(sx), Math.Sign(sy));
+            static float Facing((float sx, float sy) v, float dx, float dy)
+                => (v.sx * dx + v.sy * dy) / Math.Max(1e-6f, MathF.Sqrt(v.sx * v.sx + v.sy * v.sy));
+            (int x, int z, float score)[] steps =
+            {
+                (1, 0, Facing(a.x, sx, sy)), (-1, 0, -Facing(a.x, sx, sy)), (0, 1, Facing(a.z, sx, sy)), (0, -1, -Facing(a.z, sx, sy)),
+            };
+            (int x, int z, float score) best = steps.MaxBy(s => s.score);
+            return (best.x, best.z);
         }
 
         private (float Offset, float Step, (float r, float g, float b) Colour, float Near, float Far, float PerUnit, float[] Table)? _fog;

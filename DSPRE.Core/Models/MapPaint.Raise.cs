@@ -77,6 +77,10 @@ namespace DSPRE.Models
                 if (At(x, z) is not int lv) continue;
                 int to = step > 0 ? Math.Max(lv, stroke.Target) : Math.Min(lv, stroke.Target);
                 if (Set(x, z, to) is string whynot) return whynot;
+                // A lowered tile is a pit floor, walled like a raise.
+                if (step < 0)
+                    foreach ((int ax, int az) in MapFile.TileAndAround(x, z))
+                        if (At(ax, az) is int n && n > to && Set(ax, az, to) is string wall) return wall;
             }
             if (queue.Count == 0) return null;
             if (Terrace(queue, At, Set, step) is string refused) return refused;

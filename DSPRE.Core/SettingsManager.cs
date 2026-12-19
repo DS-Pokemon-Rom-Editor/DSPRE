@@ -83,7 +83,7 @@ namespace DSPRE
         public bool KeepFloorChanges { get; set; } = true;
         public bool KeepBuildingWalls { get; set; } = true;
         public bool ShowNeighbourHeaders { get; set; } = true;
-        public bool PaintNeighbourHeaders { get; set; } = true;
+        public bool PaintNeighbourHeaders { get; set; }
 
         public Answer SharedMapChoice { get; set; } = Answer.Ask;
         public Answer SharedPackTexturesChoice { get; set; } = Answer.Ask;

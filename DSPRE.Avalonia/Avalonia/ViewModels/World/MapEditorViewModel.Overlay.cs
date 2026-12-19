@@ -96,7 +96,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 NsbmdRenderModel m = Model3D;
                 float planeY = (m.HasMapBounds ? m.MapMaxY : m.RawMaxY) + (float)_overlayHeight * NsbmdGeometry.TileSize;
                 List<float> v = new List<float>();
-                foreach (HeaderMapCell cellData in _headerCells)
+                foreach (HeaderMapCell cellData in _headerCells.Where(c => !c.Neighbour))
                 {
                     if (!Model3D.TryCellPlacement(cellData.CellX, cellData.CellY, out NsbmdRenderModel.CellPlacement cp)) continue;
                     byte[,] grid = _overlayModeIndex == HeightOverlay ? HeightLevels(cellData.Map) : collision ? cellData.Map.Collisions : cellData.Map.Types;

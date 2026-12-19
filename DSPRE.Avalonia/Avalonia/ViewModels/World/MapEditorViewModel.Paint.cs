@@ -29,11 +29,12 @@ namespace DSPRE.Avalonia.ViewModels.World
             set
             {
                 if (!Set(ref _paintMode, value)) return;
-                if (!value) { GroundMode = false; TreeMode = false; KitMode = false; TerrainMode = false; }
+                if (!value) { GroundMode = false; TreeMode = false; KitMode = false; TerrainMode = false; OverlayModeIndex = _overlayBeforePaint; }
                 if (value)
                 {
                     EditMode3D = false;                      // paint and move-building can't both own the click
-                    if (_overlayModeIndex == 0 || _overlayModeIndex == HeightOverlay) OverlayModeIndex = 1;   // show Collision so painting is visible
+                    _overlayBeforePaint = _overlayModeIndex;
+                    if (_overlayModeIndex == 0 || _overlayModeIndex == HeightOverlay) OverlayModeIndex = OverlayOf(_permissionLayer);
                 }
                 PaintModeChanged?.Invoke(this, EventArgs.Empty);
                 OnPropertyChanged(nameof(PaintPermissions));
@@ -93,36 +94,111 @@ namespace DSPRE.Avalonia.ViewModels.World
             bool selecting = _terrainMode && CurrentTool is TerrainTool.Select or TerrainTool.Lasso or TerrainTool.Wand or TerrainTool.Pick;
             if (Model3D != null && !selecting && HoldForSharing(cellIndex)) return;
             if (Model3D != null && UseTool(cellIndex, col, row)) return;
+            if (Model3D != null && _paintWalls) { PaintWallTiles(cellIndex, Footprint(col, row)); return; }
             if (Model3D != null && (_groundMode || _treeMode || _kitMode)) { PaintGround(cellIndex, col, row); return; }
-            if (Model3D == null || _overlayModeIndex <= 0 || _overlayModeIndex == HeightOverlay) return;
-            if (col < 0 || col >= 32 || row < 0 || row >= 32) return;
-            bool collision = _overlayModeIndex == 1 || _overlayModeIndex == FootstepOverlay;
+            PaintWallTiles(cellIndex, new[] { (col, row) });
+        }
 
-            byte[,] grid;
-            Action markDirty;
-            if (IsHeaderView)
-            {
-                if (cellIndex < 0 || cellIndex >= _headerCells.Count) return;
-                HeaderMapCell cell = _headerCells[cellIndex];
-                SelectedHeaderMapIndex = cellIndex;
-                grid = collision ? cell.Map.Collisions : cell.Map.Types;
-                markDirty = () => { cell.Dirty = true; MarkDirty(); };
-            }
-            else
-            {
-                if (_map == null) return;
-                grid = collision ? _map.Collisions : _map.Types;
-                markDirty = MarkDirty;
-            }
+        private int _overlayBeforePaint, _overlayBeforeWalls;
 
-            byte val = !collision ? TypePaintValue : _overlayModeIndex == FootstepOverlay
-                ? TilePermissions.WithCollision(grid[row, col], null, _footstepSound)
-                : TilePermissions.WithCollision(grid[row, col], _paintBlocked, -1);
-            if (grid[row, col] == val) return;
-            grid[row, col] = val;
-            markDirty();
+        private int OverlayOf(PermissionLayer layer) => layer == PermissionLayer.Type ? 2 : layer == PermissionLayer.Footsteps ? FootstepOverlay : 1;
+
+        private bool _paintWalls;
+        // Terrain's tools paint walking and type while this is on.
+        public bool PaintWalls
+        {
+            get => _paintWalls;
+            set
+            {
+                if (value && !_terrainMode || !Set(ref _paintWalls, value)) return;
+                if (value)
+                {
+                    _overlayBeforeWalls = _overlayModeIndex;
+                    OverlayModeIndex = OverlayOf(_permissionLayer);
+                    SideTabIndex = 0;
+                    GroundNote = "Painting walking and type, P to stop";
+                }
+                else
+                {
+                    OverlayModeIndex = _overlayBeforeWalls;
+                    if (SideTabIndex == 0 && _terrainMode) SideTabIndex = TerrainTab;
+                    GroundNote = "";
+                }
+                OnPropertyChanged(nameof(PaintPermissions));
+                BuildMarks();
+            }
+        }
+
+        private bool WallsShown => _overlayModeIndex > 0 && _overlayModeIndex != HeightOverlay;
+        private bool CollisionShown => _overlayModeIndex == 1 || _overlayModeIndex == FootstepOverlay;
+
+        private void PaintWallTiles(int cellIndex, IEnumerable<(int x, int z)> tiles, Func<int, int, byte, byte> valueAt = null)
+        {
+            if (Model3D == null || !WallsShown) return;
+            HeaderMapCell cell = IsHeaderView && cellIndex >= 0 && cellIndex < _headerCells.Count ? _headerCells[cellIndex] : null;
+            MapFile map = IsHeaderView ? cell?.Map : _map;
+            if (map == null) return;
+            bool collision = CollisionShown;
+            byte[,] grid = collision ? map.Collisions : map.Types;
+            valueAt ??= (_, _, old) => !collision ? TypePaintValue : _overlayModeIndex == FootstepOverlay
+                ? TilePermissions.WithCollision(old, null, _footstepSound) : TilePermissions.WithCollision(old, _paintBlocked, -1);
+            bool changed = false;
+            foreach ((int col, int row) in tiles.Where(t => MapFile.OnMap(t.x, t.z)))
+            {
+                byte value = valueAt(col, row, grid[row, col]);
+                changed |= grid[row, col] != value;
+                grid[row, col] = value;
+            }
+            if (cell != null) SelectedHeaderMapIndex = cellIndex;
+            if (!changed) return;
+            if (cell != null) cell.Dirty = true;
+            MarkDirty();
             RebuildOverlay();
             PaintedTile?.Invoke(this, EventArgs.Empty);
+        }
+
+        // Erase restores the walls as opened.
+        private bool WallTool(int cellIndex, int col, int row)
+        {
+            MapFile map = MapAt(cellIndex).map;
+            if (map == null || !WallsShown) return true;
+            byte[,] grid = CollisionShown ? map.Collisions : map.Types;
+            switch (CurrentTool)
+            {
+                case TerrainTool.Pick:
+                    PickPermission(grid[row, col]);
+                    return true;
+                case TerrainTool.Fill:
+                    if (_shapeFrom != null) return true;
+                    _shapeFrom = (cellIndex, col, row);
+                    PaintWallTiles(cellIndex, SameWall(grid, col, row));
+                    return true;
+                case TerrainTool.Erase:
+                    RestoreWalls(cellIndex, Footprint(col, row));
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void RestoreWalls(int cellIndex, IEnumerable<(int x, int z)> tiles)
+        {
+            if (MapAt(cellIndex).map is MapFile map && _originalWalls.TryGetValue(map, out (byte[,] collisions, byte[,] types) was))
+                PaintWallTiles(cellIndex, tiles, (x, z, _) => (CollisionShown ? was.collisions : was.types)[z, x]);
+        }
+
+        private static HashSet<(int x, int z)> SameWall(byte[,] grid, int col, int row)
+        {
+            HashSet<(int x, int z)> found = new HashSet<(int x, int z)>();
+            Queue<(int x, int z)> todo = new Queue<(int x, int z)>();
+            todo.Enqueue((col, row));
+            while (todo.Count > 0)
+            {
+                (int x, int z) = todo.Dequeue();
+                if (!MapFile.OnMap(x, z) || grid[z, x] != grid[row, col] || !found.Add((x, z))) continue;
+                todo.Enqueue((x + 1, z)); todo.Enqueue((x - 1, z)); todo.Enqueue((x, z + 1)); todo.Enqueue((x, z - 1));
+            }
+            return found;
         }
 
         public int BuildingCount => IsHeaderView ? _headerBuildingIndex.Count : (_map?.Buildings?.Count ?? 0);

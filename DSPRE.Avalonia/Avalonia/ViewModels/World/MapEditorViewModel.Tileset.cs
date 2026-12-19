@@ -223,6 +223,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             CardForStamp(set, key.tile, stamp);
             GroundMode = true;
             GroundNote = $"{set.Tiles[key.tile].Name}: click or drag to place it.";
+            if (offer) DrawAfterPick();
             if (offer) Run(() => OfferTilePicturesAsync(set.Tiles[key.tile].Name, new[] { stamp }, (key.tile, _mapTilesetIndex)), "Copying the textures failed.");
         }
 
@@ -308,6 +309,9 @@ namespace DSPRE.Avalonia.ViewModels.World
             => stamp.Squares.SelectMany(q => q.Brush.Pieces).Concat(stamp.Trees.SelectMany(t => t.Tree.Pieces))
                 .Where(p => !string.IsNullOrEmpty(p.Picture)).Select(p => (p.Picture, p.Colours ?? "")).Distinct();
 
+        private sealed record PlacedTile(MapFile Map, int X0, int Z0, int X1, int Z1, HashSet<string> Pictures, bool OnTop);
+        private readonly List<PlacedTile> _placed = new List<PlacedTile>();
+
         private void StampAt(int cellIndex, int col, int row)
         {
             if (_stampFrom is (int c0, int x0, int z0) && c0 == cellIndex)
@@ -353,6 +357,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 if (_copyPermissions) SetWalls(cellIndex, map, x, z, collision, type);
                 _strokePainted.Add((cellIndex, x, z));
             }
+            _placed.Add(new PlacedTile(map, ox, oz, ox + _stamp.Across - 1, oz + _stamp.Down - 1, StampPictures(_stamp).Select(p => p.picture).ToHashSet(), _onTop));
             Painted(cellIndex, cell, map, _onTop ? null : filled);
         }
     }

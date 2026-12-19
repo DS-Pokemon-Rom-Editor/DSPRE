@@ -66,16 +66,16 @@ namespace DSPRE.Avalonia.ViewModels.World
         }
         public IReadOnlyList<TerrainToolRow> TerrainTools { get; } = new[]
         {
-            new TerrainToolRow { Tool = TerrainTool.Paint, Icon = "pencil", Tip = "Draw (E)", Key = "E" },
-            new TerrainToolRow { Tool = TerrainTool.Erase, Icon = "eraser", Tip = "Erase (C)", Key = "C" },
-            new TerrainToolRow { Tool = TerrainTool.Fill, Icon = "bucket", Tip = "Fill (K, middle-click)", Key = "K" },
-            new TerrainToolRow { Tool = TerrainTool.Line, Icon = "line", Tip = "Line" },
-            new TerrainToolRow { Tool = TerrainTool.Rectangle, Icon = "rectangle", Tip = "Rectangle" },
-            new TerrainToolRow { Tool = TerrainTool.Ellipse, Icon = "ellipse", Tip = "Ellipse" },
+            new TerrainToolRow { Tool = TerrainTool.Paint, Icon = "pencil", Tip = "Draw (B)", Key = "B" },
+            new TerrainToolRow { Tool = TerrainTool.Erase, Icon = "eraser", Tip = "Erase (E)", Key = "E" },
+            new TerrainToolRow { Tool = TerrainTool.Fill, Icon = "bucket", Tip = "Fill (G, middle-click)", Key = "G" },
+            new TerrainToolRow { Tool = TerrainTool.Line, Icon = "line", Tip = "Line (L)", Key = "L" },
+            new TerrainToolRow { Tool = TerrainTool.Rectangle, Icon = "rectangle", Tip = "Rectangle (U)", Key = "U" },
+            new TerrainToolRow { Tool = TerrainTool.Ellipse, Icon = "ellipse", Tip = "Ellipse (O)", Key = "O" },
             new TerrainToolRow { Tool = TerrainTool.Select, Icon = "select", Tip = "Select (M, Shift+drag)", Key = "M" },
-            new TerrainToolRow { Tool = TerrainTool.Lasso, Icon = "lasso", Tip = "Lasso" },
-            new TerrainToolRow { Tool = TerrainTool.Wand, Icon = "wand", Tip = "Magic wand" },
-            new TerrainToolRow { Tool = TerrainTool.Details, Icon = "target", Tip = "Shape details" },
+            new TerrainToolRow { Tool = TerrainTool.Lasso, Icon = "lasso", Tip = "Lasso (Q)", Key = "Q" },
+            new TerrainToolRow { Tool = TerrainTool.Wand, Icon = "wand", Tip = "Magic wand (W)", Key = "W" },
+            new TerrainToolRow { Tool = TerrainTool.Details, Icon = "target", Tip = "Shape details (D)", Key = "D" },
             new TerrainToolRow { Tool = TerrainTool.Pick, Icon = "picker", Tip = "Pick from map (I, right-click)", Key = "I" },
         };
 
@@ -109,11 +109,25 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private TerrainTool CurrentTool => _strokeTool ?? TerrainTools[_terrainToolIndex].Tool;
 
+        private void DrawAfterPick()
+        {
+            if (TerrainTools[_terrainToolIndex].Tool == TerrainTool.Erase) TerrainToolIndex = 0;
+            PaintWalls = false;
+        }
+
+        private IEnumerable<(int x, int z)> Footprint(int col, int row)
+        {
+            (int start, int size) = Square;
+            return Enumerable.Range(0, size * size).Select(i => (col + start + i % size, row + start + i / size));
+        }
+
         public event EventHandler ResetCameraAsked;
 
-        // Terrain's keys, in PDSMS's layout. True when the key did something.
-        public bool PressTerrainKey(string key, bool ctrl)
+        // Tool keys match the Map model editor. Toggles that clash take Shift.
+        public bool PressMapKey(string key, bool ctrl, bool shift)
         {
+            if (!ctrl && PressViewKey(key, shift)) return true;
+            if (!_terrainMode) return false;
             switch (key)
             {
                 case "C" when ctrl: CopySelection(); return true;
@@ -124,16 +138,30 @@ namespace DSPRE.Avalonia.ViewModels.World
                 case "F" when ctrl: FillSelection(); return true;
                 case "Delete": DeleteSelection(); return true;
                 case "Escape": StepBack(); return true;
-                case "R" when !ctrl && HasTileStamp: Tileset.Turn++; return true;
-                case "G" when !ctrl: ShowTileGrid = !ShowTileGrid; return true;
-                case "W" when !ctrl: Wireframe = !Wireframe; return true;
-                case "H" when !ctrl: ToggleHeights(); return true;
-                case "B" when !ctrl: MapEdges = !MapEdges; return true;
-                case "F" when !ctrl: ResetCameraAsked?.Invoke(this, EventArgs.Empty); return true;
-                case "S" when !ctrl: PickSmartByKey(); return true;
-                case "Space": Flat2D = !Flat2D; return true;
-                case "D1" or "D2" or "D3" or "D4" or "D5" when !ctrl: PaletteTab = key[1] - '1'; return true;
-                default: return !ctrl && PickToolByKey(key);
+                case "W" when shift && !ctrl: Wireframe = !Wireframe; return true;
+                case "B" when shift && !ctrl: MapEdges = !MapEdges; return true;
+                case "R" when !ctrl && !shift && HasTileStamp: Tileset.Turn++; return true;
+                case "P" when !ctrl && !shift: PaintWalls = !_paintWalls; return true;
+                case "S" when !ctrl && !shift: PickSmartByKey(); return true;
+                case "D1" or "D2" or "D3" or "D4" or "D5" when !ctrl && !shift: PaletteTab = key[1] - '1'; return true;
+                default: return !ctrl && !shift && PickToolByKey(key);
+            }
+        }
+
+        private bool PressViewKey(string key, bool shift)
+        {
+            switch (key)
+            {
+                case "G" when shift: ShowTileGrid = !ShowTileGrid; return true;
+                case "V" when !shift && OverlayModes.Count > 0: OverlayModeIndex = (OverlayModeIndex + 1) % OverlayModes.Count; return true;
+                case "M" when shift && CanEdit: EditMode3D = !EditMode3D; return true;
+                case "P" when shift && CanEdit: PaintPermissions = !PaintPermissions; return true;
+                case "T" when shift && CanEdit && Gating.Gates.Shows("Beta.MapPainting"): TerrainMode = !TerrainMode; return true;
+                case "H" when !shift: ToggleHeights(); return true;
+                case "T" when !shift: ShowTextures = !ShowTextures; return true;
+                case "F" when !shift: ResetCameraAsked?.Invoke(this, EventArgs.Empty); return true;
+                case "Space" when !shift: Flat2D = !Flat2D; return true;
+                default: return false;
             }
         }
 
@@ -161,6 +189,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             _kept.Clear();
             _strokeStart = _lastStep;
             (_inStroke, _strokeCaptured) = (true, false);
+            _eraseKind = null;
             if (_showOriginal) ShowOriginal = false;
             if (DetailsTool && !middle && !right)
             {
@@ -209,11 +238,11 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             if (!_terrainMode || CurrentTool == TerrainTool.Paint) return false;
             if (!MapFile.OnMap(col, row)) return true;
+            if (_paintWalls && WallTool(cellIndex, col, row)) return true;
             switch (CurrentTool)
             {
                 case TerrainTool.Erase:
-                    (int start, int size) = Square;
-                    EraseTiles(cellIndex, Enumerable.Range(0, size * size).Select(i => (col + start + i % size, row + start + i / size)).ToList());
+                    EraseTiles(cellIndex, Footprint(col, row).ToList());
                     break;
                 case TerrainTool.Fill:
                     if (_shapeFrom != null) break;
@@ -321,6 +350,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             List<(int col, int row)> list = tiles.Where(t => MapFile.OnMap(t.x, t.z)).ToList();
             if (list.Count == 0) return;
+            if (_paintWalls) { PaintWallTiles(cellIndex, list); return; }
             if (_treeMode) { foreach ((int c, int r) in list.Where(t => t.col % 2 == 0 && t.row % 2 == 0)) PlantTreeAt(cellIndex, c, r); return; }
             if (_kitMode) { PaintKitAt(cellIndex, list); return; }
             if (_smart != null) { SmartAt(cellIndex, list); return; }
@@ -334,21 +364,25 @@ namespace DSPRE.Avalonia.ViewModels.World
             PaintGroundTiles(cellIndex, list);
         }
 
-        // Erasing lays the map's plain ground, so nothing is left open to the void below the map.
-        private void EraseTiles(int cellIndex, IEnumerable<(int x, int z)> tiles)
+        // The first tile picks the erase for the whole stroke.
+        private enum EraseKind { Restore, Lift, Dig }
+        private EraseKind? _eraseKind;
+
+        private void EraseTiles(int cellIndex, IEnumerable<(int x, int z)> tiles, bool everything = false)
         {
             (MapFile map, HeaderMapCell cell) = MapAt(cellIndex);
             MapPaint paint = Layered(map);
             List<(int x, int z)> list = tiles.Where(t => MapFile.OnMap(t.x, t.z) && _strokeTiles.Add((cellIndex, t.x, t.z))).ToList();
             if (paint == null || list.Count == 0) return;
-            if (_paintLayer == 0 && (list = EraseOnWater(cellIndex, map, paint, list)).Count == 0) return;
+            Dictionary<string, int> layers = LayersOf(map, paint);
+            if (everything && _paintLayer <= 1) { Dig(cellIndex, cell, map, paint, list, layers); return; }
             if (_paintLayer > 1)
             {
-                Dictionary<string, int> layers = LayersOf(map, paint);
                 paint.TreesTaken.Clear();
                 paint.CanopyTaken.Clear();
+                paint.ObjectsTaken.Clear();
                 Dictionary<(int x, int z), float?> floorAt = list.ToDictionary(t => t, t => paint.GroundAt(t.x, t.z));
-                List<(int x, int z)> cleared = list.Where(t => paint.ClearLayer(t.x, t.z, _paintLayer, layers) > 0).ToList();
+                List<(int x, int z)> cleared = list.Where(t => paint.ClearLayer(t.x, t.z, _paintLayer, layers, whole: true) > 0).ToList();
                 if (cleared.Count == 0) return;
                 MapPaint.Brush plain = _kits == null ? null : paint.UsualGround(map.PermissionAt, _kits);
                 List<(int x, int z)> freed = paint.TreesTaken.Where(t => plain != null && !paint.TreeStands(t.x, t.z)).ToList();
@@ -368,68 +402,212 @@ namespace DSPRE.Avalonia.ViewModels.World
                 paint.OnLayer = null;
                 if (!KeepPainted(map, paint)) return;
                 foreach ((int x, int z) in freed) SetWalls(cellIndex, map, x, z, plain.Collision, plain.Type);
-                LikeTheirLooks(cellIndex, map, paint, cleared.Except(freed).ToList());
+                LikeTheirLooks(cellIndex, map, paint, cleared.Union(paint.ObjectsTaken).Except(freed).ToList());
                 foreach ((int x, int z) in list.Concat(freed)) _strokePainted.Add((cellIndex, x, z));
                 Painted(cellIndex, cell, map);
                 return;
             }
-            bool Near(int x, int z) => list.Any(t => Math.Abs(t.x - x) <= 3 && Math.Abs(t.z - z) <= 3);
-            MapPaint.Brush ground = _kits == null ? null : paint.UsualGround(map.PermissionAt, _kits, near: Near) ?? paint.UsualGround(map.PermissionAt, _kits)
-                ?? paint.UsualGround(map.PermissionAt, _kits, anyKind: true);
-            List<(int x, int z)> filled = new List<(int x, int z)>();
-            List<(int x, int z, byte collision, byte type)> trimmed = new List<(int x, int z, byte collision, byte type)>();
-            string refused = null;
-            HashSet<(int x, int z)> gap = new HashSet<(int x, int z)>(list);
-            float? levelAround = _paintLayer != 0 ? null : MapPaint.Median(gap.SelectMany(t => MapFile.TileAndAround(t.x, t.z)).Distinct()
-                .Where(t => MapFile.OnMap(t.x, t.z) && !gap.Contains(t)).Select(t => paint.GroundAt(t.x, t.z)).OfType<float>());
-            HashSet<string>[,] before = paint.PicturesByTile();
-            if (ground == null && _paintLayer == 1) foreach ((int x, int z) in list) paint.ClearLayer(x, z, 1, LayersOf(map, paint), false);
-            else if (ground == null) paint.Clear(list);
-            else foreach ((int x, int z) in list) if ((refused = paint.Put(ground, x, z, filled, levelAround)) != null) break;
-            if (refused == null && ground != null && _paintLayer == 0)
-                refused = paint.Retrim(_kits, filled, trimmed, (x, z) => filled.Contains((x, z)) ? ground.Type : map.Types[z, x], ground,
-                                       before, (x, z) => map.Types[z, x]);
-            if (refused != null) { _painters.Remove(map); GroundNote = refused; return; }
-            if (!KeepPainted(map, paint)) return;
-            foreach ((int x, int z) in filled) { SetWalls(cellIndex, map, x, z, ground.Collision, ground.Type); _strokePainted.Add((cellIndex, x, z)); }
-            foreach ((int x, int z, byte collision, byte type) in trimmed) { SetWalls(cellIndex, map, x, z, collision, type); _strokePainted.Add((cellIndex, x, z)); }
-            Painted(cellIndex, cell, map, filled.Concat(trimmed.Select(t => (t.x, t.z))));
-        }
-
-        // Erasing water clears what lies on it. Land in water comes from a ground brush.
-        private List<(int x, int z)> EraseOnWater(int cellIndex, MapFile map, MapPaint paint, List<(int x, int z)> list)
-        {
-            if (_kits == null) return list;
-            HashSet<string> water = _kits.Where(k => k.Types != null && k.Types.Any(t => TilePermissions.IsSurfWater(t, RomInfo.GameFamily)))
+            MapPaint was = OriginalPaint(map, out HashSet<MapMesh.Face> wasObjects);
+            HashSet<MapMesh.Face> nowObjects = was == null ? null : paint.ObjectFaces();
+            // Kit pieces count as ground however small, so erasing one restores ground.
+            HashSet<string> shaped = _kits == null ? new HashSet<string>() : _kits.SelectMany(k => k.Edges.Concat(k.Core)).ToHashSet();
+            nowObjects?.RemoveWhere(f => shaped.Contains(paint.PictureOf(f)));
+            if (wasObjects != null) wasObjects = wasObjects.Where(f => !shaped.Contains(was.PictureOf(f))).ToHashSet();
+            bool Changed(int x, int z) => _placed.Any(q => ReferenceEquals(q.Map, map) && x >= q.X0 && x <= q.X1 && z >= q.Z0 && z <= q.Z1)
+                || was != null && !paint.PiecePrints(x, z, nowObjects).IsSubsetOf(was.PiecePrints(x, z, wasObjects));
+            HashSet<string> water = _kits == null ? new HashSet<string>() : _kits.Where(k => k.Types != null && k.Types.Any(w => TilePermissions.IsSurfWater(w, RomInfo.GameFamily)))
                 .SelectMany(k => k.Core).ToHashSet();
-            HashSet<string>[,] pictures = paint.PicturesByTile();
-            List<(int x, int z)> wet = list.Where(t => pictures[t.x, t.z].Overlaps(water)).ToList();
-            if (wet.Count == 0) return list;
-            Dictionary<string, int> layers = LayersOf(map, paint);
-            int surface = water.Where(layers.ContainsKey).Select(p => layers[p]).DefaultIfEmpty(1).Max();
-            int top = layers.Count == 0 ? 1 : layers.Values.Max();
-            List<(int x, int z)> cleared = wet.Where(t => Enumerable.Range(surface + 1, Math.Max(0, top - surface))
-                .Sum(n => paint.ClearLayer(t.x, t.z, n, layers)) > 0).ToList();
-            if (cleared.Count > 0 && KeepPainted(map, paint))
+            HashSet<string>[,] seen = paint.PicturesByTile();
+            int surface = layers == null ? 1 : water.Where(layers.ContainsKey).Select(q => layers[q]).DefaultIfEmpty(1).Max();
+            int Floor(int x, int z) => seen[x, z].Overlaps(water) ? surface : 1;
+            bool Raised(int x, int z) => _paintLayer == 0 && layers != null && paint.HasAbove(x, z, Floor(x, z), layers);
+            List<(int x, int z)> painted = list.Where(q => Changed(q.x, q.z)).ToList();
+            List<(int x, int z)> untouched = list.Except(painted).ToList();
+            _eraseKind ??= painted.Count > 0 ? EraseKind.Restore : untouched.Any(q => Raised(q.x, q.z)) ? EraseKind.Lift : EraseKind.Dig;
+            if (_eraseKind == EraseKind.Restore)
             {
-                LikeTheirLooks(cellIndex, map, paint, cleared);
-                foreach ((int x, int z) in cleared) _strokePainted.Add((cellIndex, x, z));
-                Painted(cellIndex, MapAt(cellIndex).cell, map);
+                Restore(cellIndex, cell, map, paint, painted, was, wasObjects, Changed);
+                ReSmartAround(cellIndex, painted, Changed);
             }
-            return list.Except(wet).ToList();
+            else if (_eraseKind == EraseKind.Lift) LiftObjects(cellIndex, map, paint, untouched.Where(q => Raised(q.x, q.z)).ToList(), layers, Floor);
+            else Dig(cellIndex, cell, map, paint, untouched.Where(q => !Raised(q.x, q.z)).ToList(), layers);
         }
 
-        // A cleared tile takes the walls and type of tiles that look the same: a rock gone leaves sea.
+        private void LiftObjects(int cellIndex, MapFile map, MapPaint paint, List<(int x, int z)> tiles, Dictionary<string, int> layers, Func<int, int, int> floor)
+        {
+            if (tiles.Count == 0 || layers == null || layers.Count == 0) return;
+            int top = layers.Values.Max();
+            paint.ObjectsTaken.Clear();
+            paint.TreesTaken.Clear();
+            paint.CanopyTaken.Clear();
+            List<(int x, int z)> lifted = new List<(int x, int z)>();
+            foreach ((int x, int z) in tiles)
+                for (int n = top; n > floor(x, z); n--)
+                    if (paint.ClearLayer(x, z, n, layers, whole: true) > 0) { lifted.Add((x, z)); break; }
+            if (lifted.Count == 0 || !KeepPainted(map, paint)) return;
+            List<(int x, int z)> freed = lifted.Union(paint.ObjectsTaken).Union(paint.TreesTaken).Distinct().Where(t => !paint.TreeStands(t.x, t.z)).ToList();
+            LikeTheirLooks(cellIndex, map, paint, freed);
+            foreach ((int x, int z) in freed) { _strokeTiles.Add((cellIndex, x, z)); _strokePainted.Add((cellIndex, x, z)); }
+            Painted(cellIndex, MapAt(cellIndex).cell, map);
+        }
+
+        private void Restore(int cellIndex, HeaderMapCell cell, MapFile map, MapPaint paint, List<(int x, int z)> painted, MapPaint was,
+                             HashSet<MapMesh.Face> wasObjects, Func<int, int, bool> changed)
+        {
+            if (was == null || painted.Count == 0) return;
+            List<PlacedTile> placedBefore = _placed.ToList();
+            void Refuse(string why)
+            {
+                _painters.Remove(map);
+                _placed.Clear();
+                _placed.AddRange(placedBefore);
+                GroundNote = why;
+            }
+            List<(int x, int z)> lifted = TakePlaced(map, paint, painted);
+            painted = painted.Where(t => changed(t.x, t.z)).ToList();
+            // A lifted stamp may take the map's own faces of its pictures, so those tiles go back too.
+            painted.AddRange(lifted.Where(t => !painted.Contains(t) && !was.PiecePrints(t.x, t.z, wasObjects).IsSubsetOf(paint.PiecePrints(t.x, t.z))));
+            painted.AddRange(ShapedAround(map, paint, was, painted));
+            painted.AddRange(BanksBeside(map, paint, painted, changed));
+            List<(int x, int z)> restored = new List<(int x, int z)>(), holes = new List<(int x, int z)>();
+            HashSet<string>[,] before = paint.PicturesByTile();
+            paint.OnLayer = null;
+            foreach ((int x, int z) in painted)
+            {
+                MapPaint.Brush back = was.Take(x, z, wasObjects);
+                if (back.Pieces.Count == 0) { holes.Add((x, z)); continue; }
+                if (paint.Put(back, x, z, at: back.Ground, fillTrees: false) is string whynot) { Refuse(whynot); return; }
+                restored.Add((x, z));
+            }
+            if (holes.Count > 0) paint.Clear(holes);
+            bool hasWalls = _originalWalls.TryGetValue(map, out (byte[,] collisions, byte[,] types) walls);
+            // Painted water left beside the erased tiles gets its bank back.
+            List<(int x, int z, byte collision, byte type)> banks = new List<(int x, int z, byte collision, byte type)>();
+            if (_kits != null && hasWalls && restored.Count > 0
+                && paint.Retrim(_kits, restored, banks, (x, z) => restored.Contains((x, z)) ? walls.types[z, x] : map.Types[z, x], before: before,
+                                typeBefore: (x, z) => map.Types[z, x],
+                                mayRedo: (x, z) => changed(x, z) || _strokeTiles.Contains((cellIndex, x, z))) is string refused)
+            { Refuse(refused); return; }
+            if (hasWalls && ReEndLedges(map, paint, restored, (x, z) => restored.Contains((x, z)) ? walls.types[z, x] : map.Types[z, x], banks) is string unended)
+            { Refuse(unended); return; }
+            List<BdhcBuild.Piece> platesBefore = map.KeptPlates?.ToList();
+            RestorePlates(map, restored.Concat(holes).ToList());
+            if (painted.Count + lifted.Count == 0 || !KeepPainted(map, paint))
+            {
+                map.KeptPlates = platesBefore;
+                _placed.Clear();
+                _placed.AddRange(placedBefore);
+                return;
+            }
+            List<(int x, int z)> underObjects = restored.Where(t => was.PiecePrints(t.x, t.z).Except(was.PiecePrints(t.x, t.z, wasObjects))
+                .Any(p => !paint.PiecePrints(t.x, t.z).Contains(p))).ToList();
+            if (hasWalls)
+                foreach ((int x, int z) in restored.Except(underObjects)) SetWalls(cellIndex, map, x, z, walls.collisions[z, x], walls.types[z, x]);
+            foreach ((int x, int z, byte collision, byte type) in banks) { SetWalls(cellIndex, map, x, z, collision, type); _strokePainted.Add((cellIndex, x, z)); }
+            LikeTheirLooks(cellIndex, map, paint, underObjects.Union(lifted.Except(restored)).ToList());
+            foreach ((int x, int z) in painted.Union(lifted)) { _strokeTiles.Add((cellIndex, x, z)); _strokePainted.Add((cellIndex, x, z)); }
+            Painted(cellIndex, cell, map, painted);
+        }
+
+        private IEnumerable<EdgeKit> Ledges() => _kits.Where(k => k.Core.Count == 0 && k.Raises == 0 && k.Edges.Count > 0 && k.Types != null);
+
+        private string ReEndLedges(MapFile map, MapPaint paint, List<(int x, int z)> restored, Func<int, int, byte> typeAt,
+                                   List<(int x, int z, byte collision, byte type)> set)
+        {
+            if (_kits == null) return null;
+            foreach (EdgeKit ledge in Ledges().ToList())
+            {
+                HashSet<string>[,] pictures = paint.PicturesByTile();
+                List<(int x, int z)> ends = restored.SelectMany(t => MapFile.TileAndAround(t.x, t.z)).Distinct()
+                    .Where(n => MapFile.OnMap(n.x, n.z) && !restored.Contains(n) && ledge.IsKind(pictures[n.x, n.z], typeAt(n.x, n.z))).ToList();
+                float? rim = null;
+                if (ends.Count > 0 && paint.PaintKind(ledge, ends, set, typeAt, ref rim) is string refused) return refused;
+            }
+            return null;
+        }
+
+        // Raised or lowered ground goes back whole with its walls, or a wall would stand open.
+        private static List<(int x, int z)> ShapedAround(MapFile map, MapPaint paint, MapPaint was, List<(int x, int z)> tiles)
+        {
+            bool Shaped(int x, int z) => MapFile.OnMap(x, z) && was.GroundAt(x, z) is float w && (paint.GroundAt(x, z) is float g
+                ? Math.Abs(g - w) > 0.01f && !TilePermissions.IsSurfWater(map.Types[z, x], RomInfo.GameFamily)
+                : paint.Take(x, z).Pieces.Count > 0);
+            HashSet<(int x, int z)> found = new HashSet<(int x, int z)>(tiles);
+            Queue<(int x, int z)> todo = new Queue<(int x, int z)>(tiles.Where(t => Shaped(t.x, t.z)));
+            List<(int x, int z)> added = new List<(int x, int z)>();
+            while (todo.Count > 0)
+            {
+                (int x, int z) = todo.Dequeue();
+                foreach ((int x, int z) n in MapFile.TileAndAround(x, z))
+                    if (Shaped(n.x, n.z) && found.Add(n)) { added.Add(n); todo.Enqueue(n); }
+            }
+            return added;
+        }
+
+        // A painted bank goes back once no water is beside it, or a learned bank fits what is left.
+        private List<(int x, int z)> BanksBeside(MapFile map, MapPaint paint, List<(int x, int z)> tiles, Func<int, int, bool> changed)
+        {
+            if (_kits == null) return new List<(int x, int z)>();
+            HashSet<string>[,] pictures = paint.PicturesByTile();
+            List<EdgeKit> waters = _kits.Where(k => k.Core.Count > 0 && k.Types != null && k.Types.Any(w => TilePermissions.IsSurfWater(w, RomInfo.GameFamily)))
+                .Concat(Ledges()).ToList();
+            bool Water(EdgeKit k, int x, int z) => !MapFile.OnMap(x, z) || !tiles.Contains((x, z)) && k.IsKind(pictures[x, z], map.Types[z, x]);
+            bool Bank(int x, int z) => !TilePermissions.IsSurfWater(map.Types[z, x], RomInfo.GameFamily) && !waters.Any(k => k.IsKind(pictures[x, z], map.Types[z, x]))
+                && waters.Any(k => pictures[x, z].Overlaps(k.Edges.Concat(k.Core)));
+            bool Goes(int x, int z) => waters.All(k => !pictures[x, z].Overlaps(k.Edges.Concat(k.Core))
+                || MapFile.TileAndAround(x, z).All(t => t == (x, z) || !MapFile.OnMap(t.x, t.z) || !Water(k, t.x, t.z))
+                || k.Core.Count > 0 && k.RingFor(EdgeKit.Mask((dx, dz) => Water(k, x + dx, z + dz))) != null);
+            return tiles.SelectMany(t => MapFile.TileAndAround(t.x, t.z)).Distinct()
+                .Where(n => MapFile.OnMap(n.x, n.z) && !tiles.Contains(n) && changed(n.x, n.z) && Bank(n.x, n.z) && Goes(n.x, n.z)).ToList();
+        }
+
+        private void Dig(int cellIndex, HeaderMapCell cell, MapFile map, MapPaint paint, List<(int x, int z)> tiles, Dictionary<string, int> layers)
+        {
+            if (tiles.Count == 0) return;
+            paint.OnLayer = null;
+            if (_paintLayer == 1) foreach ((int x, int z) in tiles) paint.ClearLayer(x, z, 1, layers, false);
+            else paint.Clear(tiles);
+            if (!KeepPainted(map, paint)) return;
+            foreach ((int x, int z) in tiles) _strokePainted.Add((cellIndex, x, z));
+            GroundNote = "No ground is left here, so the game shows a hole.";
+            Painted(cellIndex, cell, map, tiles);
+        }
+
+        // Walls copy nearby look-alikes (sea where a rock was), else walkable.
         private void LikeTheirLooks(int cellIndex, MapFile map, MapPaint paint, List<(int x, int z)> cleared)
         {
             HashSet<string>[,] pictures = paint.PicturesByTile();
-            string Look(int x, int z) => MapPaint.PictureKey(pictures[x, z]);
             HashSet<(int x, int z)> skip = new HashSet<(int x, int z)>(cleared);
-            Dictionary<string, (byte collision, byte type)> usual = Enumerable.Range(0, MapFile.MapSize * MapFile.MapSize).Select(i => (x: i % MapFile.MapSize, z: i / MapFile.MapSize))
-                .Where(t => !skip.Contains(t)).GroupBy(t => Look(t.x, t.z))
-                .ToDictionary(g => g.Key, g => g.GroupBy(t => (map.Collisions[t.z, t.x], map.Types[t.z, t.x])).OrderByDescending(h => h.Count()).First().Key);
             foreach ((int x, int z) in cleared)
-                if (usual.TryGetValue(Look(x, z), out (byte collision, byte type) walls)) SetWalls(cellIndex, map, x, z, walls.collision, walls.type);
+            {
+                string look = MapPaint.PictureKey(pictures[x, z]);
+                List<(byte collision, byte type)> around = new List<(byte collision, byte type)>();
+                for (int nz = z - 2; nz <= z + 2; nz++)
+                    for (int nx = x - 2; nx <= x + 2; nx++)
+                        if (MapFile.OnMap(nx, nz) && !skip.Contains((nx, nz)) && !pictures[nx, nz].Any(MapPaint.IsTreePicture)
+                            && MapPaint.PictureKey(pictures[nx, nz]) == look)
+                            around.Add((map.Collisions[nz, nx], map.Types[nz, nx]));
+                if (around.Count > 0)
+                {
+                    (byte collision, byte type) usual = around.GroupBy(w => w).OrderByDescending(g => g.Count()).First().Key;
+                    SetWalls(cellIndex, map, x, z, usual.collision, usual.type);
+                }
+                else SetWalls(cellIndex, map, x, z, TilePermissions.WithCollision(map.Collisions[z, x], false, -1), null);
+            }
+        }
+
+        // A tile placed this session goes whole: on top it lifts off, as ground it goes back.
+        private List<(int x, int z)> TakePlaced(MapFile map, MapPaint paint, List<(int x, int z)> tiles)
+        {
+            paint.ObjectsTaken.Clear();
+            foreach (PlacedTile p in _placed.Where(p => ReferenceEquals(p.Map, map) && tiles.Any(t => t.x >= p.X0 && t.x <= p.X1 && t.z >= p.Z0 && t.z <= p.Z1)).ToList())
+            {
+                _placed.Remove(p);
+                if (p.OnTop) paint.ClearBox(p.X0, p.Z0, p.X1, p.Z1, p.Pictures);
+                else tiles.AddRange(Enumerable.Range(p.X0, p.X1 - p.X0 + 1).SelectMany(x => Enumerable.Range(p.Z0, p.Z1 - p.Z0 + 1).Select(z => (x, z)))
+                    .Where(t => MapFile.OnMap(t.x, t.z) && !tiles.Contains(t)).ToList());
+            }
+            return paint.ObjectsTaken.ToList();
         }
 
         private void Select(int cellIndex, HashSet<(int x, int z)> tiles)
@@ -485,7 +663,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         private async Task DeleteSelectionAsync()
         {
             if (_selection is not (int cellIndex, HashSet<(int x, int z)> tiles) || !await MayChangeAsync(cellIndex)) return;
-            EraseTiles(cellIndex, tiles);
+            if (_paintWalls) RestoreWalls(cellIndex, tiles);
+            else EraseTiles(cellIndex, tiles, everything: true);
             EndGroundStroke();
         }
 
@@ -532,7 +711,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (selected == null) return;
             int x0 = tiles.Min(t => t.x), z0 = tiles.Min(t => t.z);
             TileBrush.Stamp turned = Transformed(selected, how);
-            EraseTiles(cellIndex, tiles);
+            EraseTiles(cellIndex, tiles, everything: true);
             _strokeTiles.Clear();
             TileBrush.Stamp keep = _stamp;
             _stamp = turned;

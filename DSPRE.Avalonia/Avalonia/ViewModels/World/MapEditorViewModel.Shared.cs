@@ -100,7 +100,12 @@ namespace DSPRE.Avalonia.ViewModels.World
             byte[] bytes = cell.Map.ToByteArray();
             int made = _archive.Add(bytes);
             bool split = _headerCells.Any(c => c != cell && ReferenceEquals(c.Map, cell.Map));
-            if (split) cell.Map = new MapFile(new MemoryStream(bytes), GameFamily, discardMoveperms: false) { KeptPlates = cell.Map.KeptPlates.ToList() };
+            if (split)
+            {
+                MapFile shared = cell.Map;
+                cell.Map = new MapFile(new MemoryStream(bytes), GameFamily, discardMoveperms: false) { KeptPlates = shared.KeptPlates.ToList() };
+                CarryOriginals(shared, cell.Map);
+            }
             MapNames.Add("Map " + made);
             cell.MapIndex = made;
             cell.Dirty = true;

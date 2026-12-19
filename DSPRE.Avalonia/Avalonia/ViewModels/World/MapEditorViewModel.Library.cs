@@ -24,7 +24,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 if (!Set(ref _libraryKind, value)) return;
                 if (_libraryRead.TryGetValue(value, out LibraryRead had)) ShowLibrary(had);
-                else { HasLibrary = false; LibraryNote = "Press Load to read these maps."; }
+                else { HasLibrary = false; ReadLibraryAhead(retry: true); }
                 SortLibrary();
             }
         }
@@ -33,7 +33,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                                           Dictionary<string, HashSet<int>> MapsOfLook, Dictionary<MapTileset.Tile, int> Packs, int Maps);
         private readonly Dictionary<int, LibraryRead> _libraryRead = new Dictionary<int, LibraryRead>();
 
-        private string _libraryNote = "Press Load to read these maps.";
+        private string _libraryNote = "";
         public string LibraryNote { get => _libraryNote; set => Set(ref _libraryNote, value); }
 
         private bool _hasLibrary;
@@ -196,27 +196,36 @@ namespace DSPRE.Avalonia.ViewModels.World
             RaiseSectionPicks();
         }
 
-        public async Task LoadLibraryAsync()
+        private readonly HashSet<int> _libraryReading = new HashSet<int>(), _libraryFailed = new HashSet<int>();
+        private int _libraryGeneration;
+
+        private void ReadLibraryAhead(bool retry = false)
         {
-            if (_map == null && !IsHeaderView) return;
-            int kind = _libraryKind;
-            if (_libraryRead.TryGetValue(kind, out LibraryRead had)) { ShowLibrary(had); return; }
+            int kind = _libraryKind, generation = _libraryGeneration;
+            if (retry) _libraryFailed.Remove(kind);
+            if ((_map == null && !IsHeaderView) || _libraryRead.ContainsKey(kind) || _libraryFailed.Contains(kind) || !_libraryReading.Add(kind)) return;
+            LibraryNote = "Reading these maps' tiles…";
             Dictionary<int, byte> areas = _mapToArea ?? new Dictionary<int, byte>();
-            LibraryRead read = null;
-            await BusyOverlay.RunAsync("Reading the maps' tiles…", null,
-                () =>
+            _ = Task.Run(() =>
+            {
+                List<int> maps = MapKinds().Where(kv => kv.Value == kind).Select(kv => kv.Key).OrderBy(m => m).ToList();
+                LibraryRead made = new LibraryRead(new MapTileset(), new Dictionary<string, (byte[] rgba, int w, int h)>(),
+                    new Dictionary<string, HashSet<int>>(), new Dictionary<MapTileset.Tile, int>(), 0);
+                return made with { Maps = GatherLibrary(maps, areas, made.Tiles, made.Pictures, made.MapsOfLook, made.Packs) };
+            }).ContinueWith(done => global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (generation != _libraryGeneration) return;
+                _libraryReading.Remove(kind);
+                if (done.IsFaulted)
                 {
-                    using IDisposable reading = PreviewFileGate.Reading();
-                    List<int> maps = MapKinds().Where(kv => kv.Value == kind).Select(kv => kv.Key).OrderBy(m => m).ToList();
-                    LibraryRead made = new LibraryRead(new MapTileset(), new Dictionary<string, (byte[] rgba, int w, int h)>(),
-                        new Dictionary<string, HashSet<int>>(), new Dictionary<MapTileset.Tile, int>(), 0);
-                    read = made with { Maps = GatherLibrary(maps, areas, made.Tiles, made.Pictures, made.MapsOfLook, made.Packs) };
-                },
-                () =>
-                {
-                    _libraryRead[kind] = read;
-                    if (_libraryKind == kind) ShowLibrary(read);
-                }, _owner as global::Avalonia.Controls.Window);
+                    _libraryFailed.Add(kind);
+                    AppLogger.Noted("MapEditorViewModel.ReadLibraryAhead", done.Exception?.InnerException);
+                    if (_libraryKind == kind) LibraryNote = "These maps' tiles couldn't be read.";
+                    return;
+                }
+                _libraryRead[kind] = done.Result;
+                if (_libraryKind == kind) ShowLibrary(done.Result);
+            }));
         }
 
         private void ShowLibrary(LibraryRead read)
@@ -247,6 +256,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 try
                 {
+                    using IDisposable gate = PreviewFileGate.Reading();
                     byte[] bytes = ArchiveMembers.ReadOrNull(DirNames.Maps, index);
                     if (bytes == null) continue;
                     MapTileset set = CutMap(new MapFile(new MemoryStream(bytes), GameFamily, false, false));

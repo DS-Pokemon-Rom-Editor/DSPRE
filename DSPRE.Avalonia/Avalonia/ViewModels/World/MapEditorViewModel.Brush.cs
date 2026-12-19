@@ -40,7 +40,12 @@ namespace DSPRE.Avalonia.ViewModels.World
         public int PaletteTab
         {
             get => _paletteTab;
-            set { if (Set(ref _paletteTab, Math.Clamp(value, 0, 4))) OnPropertyChanged(nameof(ShowThumbSize)); }
+            set
+            {
+                if (!Set(ref _paletteTab, Math.Clamp(value, 0, 4))) return;
+                OnPropertyChanged(nameof(ShowThumbSize));
+                if (_paletteTab == 4 && !HasLibrary) ReadLibraryAhead(retry: true);
+            }
         }
 
         private static string WalkName(byte collision) => TilePermissions.IsBlocked(collision) ? "Blocked" : "Walkable";

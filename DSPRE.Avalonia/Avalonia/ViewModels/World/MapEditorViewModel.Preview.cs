@@ -29,7 +29,9 @@ namespace DSPRE.Avalonia.ViewModels.World
             try
             {
                 _map = new MapFile(new MemoryStream(_archive.Read(index) ?? throw new FileNotFoundException($"Map {index} is missing.")), GameFamily);
+                if (IsSingleMap) { _originalWalls.Clear(); _originalPlates.Clear(); }
                 _map.KeptPlates = _platesToClear.Contains(index) ? new List<BdhcBuild.Piece>() : KeptPlatesFile.Load(index);
+                RememberWalls(_map);
                 ResolveTilesetForMap(index);
                 RefreshBuildings();
 
@@ -67,7 +69,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             SameScene = true;
             try { MapLoaded?.Invoke(this, EventArgs.Empty); }
             finally { SameScene = false; }
-            if (_terrainMode) CountMap();
+            if (_terrainMode) { CountMap(); ReadLibraryAhead(); }
         }
 
         public bool SameScene { get; private set; }
@@ -96,6 +98,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         {
             Model3D = null;
             _headerCells.Clear();
+            _originalWalls.Clear();
+            _originalPlates.Clear();
             ForgetShownMaps();
             SelectedBuildingIndex = -1;
             try
@@ -170,6 +174,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (_headerCells.FirstOrDefault(c => c.MapIndex == mapIndex)?.Map is MapFile shown) return shown;
             MapFile map = new MapFile(mapIndex, GameFamily, discardMoveperms: false);
             map.KeptPlates = _platesToClear.Contains(mapIndex) ? new List<BdhcBuild.Piece>() : KeptPlatesFile.Load(mapIndex);
+            RememberWalls(map);
             return map;
         }
 

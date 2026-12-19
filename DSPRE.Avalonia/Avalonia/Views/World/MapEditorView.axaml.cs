@@ -77,8 +77,8 @@ namespace DSPRE.Avalonia.Views.World
             // Tool keys work wherever focus is in the editor, except while typing.
             AddHandler(KeyDownEvent, (_, e) =>
             {
-                if (VM is not { TerrainMode: true } vm || e.Source is TextBox || e.Key is Key.Space or Key.Escape or Key.Delete) return;
-                if (vm.PressTerrainKey(e.Key.ToString(), (e.KeyModifiers & KeyModifiers.Control) != 0)) e.Handled = true;
+                if (VM is not MapEditorViewModel vm || e.Source is TextBox || e.Key is Key.Space or Key.Escape or Key.Delete) return;
+                if (vm.PressMapKey(e.Key.ToString(), (e.KeyModifiers & KeyModifiers.Control) != 0, (e.KeyModifiers & KeyModifiers.Shift) != 0) || CameraKey(e)) e.Handled = true;
             }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
             GlHost.KeyUp += (_, e) => { if (e.Key == Key.O) EndPeek(); };
             GlView.UserMoved += (_, _) => LeaveGameView();
@@ -90,8 +90,8 @@ namespace DSPRE.Avalonia.Views.World
 
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
-            if (VM != null && VM.TerrainMode && VM.PressTerrainKey(e.Key.ToString(), (e.KeyModifiers & KeyModifiers.Control) != 0)) { e.Handled = true; return; }
-            if (VM != null && e.Key == Key.O && e.KeyModifiers == KeyModifiers.None && !VM.ShowOriginal && Gating.Gates.Shows("Beta.MapPainting"))
+            if (VM != null && VM.PressMapKey(e.Key.ToString(), (e.KeyModifiers & KeyModifiers.Control) != 0, (e.KeyModifiers & KeyModifiers.Shift) != 0)) { e.Handled = true; return; }
+            if (VM != null && e.Key == Key.O && e.KeyModifiers == KeyModifiers.Shift && !VM.ShowOriginal && Gating.Gates.Shows("Beta.MapPainting"))
             {
                 _peeking = true;
                 VM.ShowOriginal = true;
@@ -102,21 +102,20 @@ namespace DSPRE.Avalonia.Views.World
             // X/Z (intuitive in the top-down view). Otherwise they pan the camera.
             if (VM != null && VM.EditMode3D && VM.HasBuildingSelected)
             {
-                switch (e.Key)
+                (int x, int z)? nudge = e.Key switch
                 {
-                    case Key.Left:  VM.NudgeSelectedBuildingTiles(-1, 0); e.Handled = true; return;
-                    case Key.Right: VM.NudgeSelectedBuildingTiles(1, 0);  e.Handled = true; return;
-                    case Key.Up:    VM.NudgeSelectedBuildingTiles(0, -1); e.Handled = true; return;
-                    case Key.Down:  VM.NudgeSelectedBuildingTiles(0, 1);  e.Handled = true; return;
-                }
+                    Key.Left => GlView.GroundStep(-1, 0), Key.Right => GlView.GroundStep(1, 0),
+                    Key.Up => GlView.GroundStep(0, -1), Key.Down => GlView.GroundStep(0, 1), _ => null,
+                };
+                if (nudge is (int x, int z)) { VM.NudgeSelectedBuildingTiles(x, z); e.Handled = true; return; }
             }
             const float step = 24f;
             switch (e.Key)
             {
-                case Key.Left:  GlView.PanByScreen(-step, 0); e.Handled = true; break;
-                case Key.Right: GlView.PanByScreen(step, 0); e.Handled = true; break;
-                case Key.Up:    GlView.PanByScreen(0, -step); e.Handled = true; break;
-                case Key.Down:  GlView.PanByScreen(0, step); e.Handled = true; break;
+                case Key.Left:  GlView.PanByScreen(step, 0); e.Handled = true; break;
+                case Key.Right: GlView.PanByScreen(-step, 0); e.Handled = true; break;
+                case Key.Up:    GlView.PanByScreen(0, step); e.Handled = true; break;
+                case Key.Down:  GlView.PanByScreen(0, -step); e.Handled = true; break;
             }
         }
 
@@ -131,6 +130,22 @@ namespace DSPRE.Avalonia.Views.World
 
         private float _gameFov;
         private bool _peeking;
+        private (float yaw, float pitch)? _beforePainting;
+
+        private void FollowPaintMode()
+        {
+            if (VM.PaintMode)
+            {
+                _beforePainting ??= (GlView.Yaw, GlView.Pitch);
+                LeaveGameView();
+                GlView.SetOrientation(0f, 89f);
+            }
+            else if (_beforePainting is (float yaw, float pitch))
+            {
+                _beforePainting = null;
+                if (!VM.Flat2D) GlView.SetOrientation(yaw, pitch);
+            }
+        }
 
         private void CamGame_Click(object sender, RoutedEventArgs e)
         {
@@ -181,6 +196,18 @@ namespace DSPRE.Avalonia.Views.World
         private void CamSide_Click(object sender, RoutedEventArgs e) { LeaveGameView(); GlView.SetOrientation(90f, 8f); }
         private void CamReset_Click(object sender, RoutedEventArgs e) { LeaveGameView(); GlView.ResetCamera(); }
 
+        private bool CameraKey(KeyEventArgs e)
+        {
+            if (e.KeyModifiers != KeyModifiers.Shift || VM == null) return false;
+            Action<object, RoutedEventArgs> press = e.Key switch
+            {
+                Key.D1 => CamGame_Click, Key.D2 => CamTop_Click, Key.D3 => CamIso_Click, Key.D4 => CamFront_Click, Key.D5 => CamSide_Click, _ => null,
+            };
+            if (press == null || (e.Key != Key.D1 && VM.Flat2D)) return false;
+            press(this, new RoutedEventArgs());
+            return true;
+        }
+
         public MapEditorView(MapEditorViewModel vm) : this()
         {
             DataContext = vm;
@@ -214,7 +241,7 @@ namespace DSPRE.Avalonia.Views.World
                     GlView.OverlayAlpha = VM.TintStrength;
                     GlView.SetTileTint(VM.TintOn, VM.TintStrength, VM.TintOx, VM.TintOz, VM.TintSx, VM.TintSz, VM.TintRgba);
                 };
-                vm.PaintModeChanged += (_, _) => { if (VM.PaintMode) { LeaveGameView(); GlView.SetOrientation(0f, 89f); } };   // lock to Top
+                vm.PaintModeChanged += (_, _) => FollowPaintMode();
                 vm.CursorChanged += (_, _) => GlView.SetCursor(VM.CursorMesh, VM.CursorVertexCount);
                 vm.ViewModeChanged += (_, _) => ApplyViewMode();
                 vm.PaintedTile += (_, _) => ShowPermissions();
@@ -362,8 +389,20 @@ namespace DSPRE.Avalonia.Views.World
             else if (e.PropertyName == nameof(MapEditorViewModel.ShowTextures)) GlView.ShowTextures = VM.ShowTextures;
             else if (e.PropertyName == nameof(MapEditorViewModel.TilePiecesTitle)) global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PiecesPanel.BringIntoView());
             else if (e.PropertyName == nameof(MapEditorViewModel.ShowTileGrid)) GlView.ShowTileGrid = VM.ShowTileGrid;
+            else if (e.PropertyName == nameof(MapEditorViewModel.TerrainMode) && VM.TerrainMode)
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(FrameOwnMaps, global::Avalonia.Threading.DispatcherPriority.Background);
             else if (e.PropertyName == nameof(MapEditorViewModel.TourKey) && VM.TourKey is string tour)
                 EditorTours.OfferOnce(this, tour);
+        }
+
+        // Fit the header's own maps after layout gives the side panels their width.
+        private void FrameOwnMaps()
+        {
+            if (VM?.OwnMapsArea() is not (float x, float y, float z, float wide, float deep) || GlView.Bounds.Height <= 0) return;
+            float slope = MathF.Tan(GlView.VerticalFieldOfViewDegrees * MathF.PI / 360f);
+            float aspect = (float)(GlView.Bounds.Width / GlView.Bounds.Height);
+            GlView.LookAt(x, y, z);
+            GlView.Distance = 1.05f * Math.Max(deep / 2f / slope, wide / 2f / (slope * aspect));
         }
 
         private void Gizmos_Toggled(object sender, RoutedEventArgs e)
@@ -454,7 +493,6 @@ namespace DSPRE.Avalonia.Views.World
         private void ExportDae_Click(object sender, RoutedEventArgs e) => VM?.ExportDae();
         private async void TraceImage_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.LoadTraceImageAsync() ?? Task.CompletedTask, "The image wasn't loaded.", ErrorTitle);
         private void ClearTrace_Click(object sender, RoutedEventArgs e) => VM?.ClearTraceImage();
-        private async void LoadLibrary_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.LoadLibraryAsync() ?? Task.CompletedTask, "The tile library wasn't read.", ErrorTitle);
         private void ExportGlb_Click(object sender, RoutedEventArgs e) => VM?.ExportGlb();
         // A reloaded list drops its selection; the binding keeps the old value, so it is put back here.
         private void SmartList_SelectionChanged(object sender, SelectionChangedEventArgs e)

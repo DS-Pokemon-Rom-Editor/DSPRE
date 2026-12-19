@@ -32,6 +32,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             {
                 if (value == PermissionLayer.Footsteps && !HasFootsteps) value = PermissionLayer.Walking;
                 if (!Set(ref _permissionLayer, value)) return;
+                if (_paintWalls || PaintPermissions) OverlayModeIndex = OverlayOf(value);
                 OnPropertyChanged(nameof(PermissionShowsWalking));
                 OnPropertyChanged(nameof(PermissionShowsFootsteps));
                 OnPropertyChanged(nameof(PermissionShowsType));

@@ -198,6 +198,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         // Only a standalone popup closing calls this. The Maps workspace instance never does.
         public void Detach()
         {
+            _standalone = false;
             AppEvents.RomPatchStateChanged -= OnRomPatchStateChanged;
             AppEvents.MapSaved -= OnMapSavedElsewhere;
             AppEvents.AreaDataSaved -= OnAreaSavedElsewhere;
@@ -549,8 +550,9 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (resolved == null || HeldForSharing(resolved.Value.map)) return;
             Building b = resolved.Value.building;
             Carried before = BeforeCarry(resolved.Value);
-            if (dx != 0) { b.XPosition = (short)(b.XPosition + dx); b.XFraction = 0; }
-            if (dz != 0) { b.ZPosition = (short)(b.ZPosition + dz); b.ZFraction = 0; }
+            // A building between tiles goes to the next whole tile, not one and a half.
+            if (dx != 0) { b.XPosition = (short)NextTile(Exact(b.XPosition, b.XFraction), dx); b.XFraction = 0; }
+            if (dz != 0) { b.ZPosition = (short)NextTile(Exact(b.ZPosition, b.ZFraction), dz); b.ZFraction = 0; }
             Carry(resolved.Value, before);
             AfterBuildingMoved(b);
         }
@@ -566,6 +568,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         internal static string FixturesText(int fixtures) => fixtures switch { 0 => null, 1 => "1 sign or mailbox", _ => $"{fixtures} signs and mailboxes" };
 
         private static double Exact(short position, ushort fraction) => position + fraction / 65536.0;
+
+        private static double NextTile(double at, int step) => step < 0 ? Math.Ceiling(at) - 1 : Math.Floor(at) + 1;
 
         private static int Crossed(double from, double to) => (int)(Math.Floor(to) - Math.Floor(from));
 

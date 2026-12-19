@@ -20,6 +20,8 @@ namespace DSPRE.Models
         /// <summary>A tile beside water holding its bank (Pt ponds), ground only, or null.</summary>
         public MapPaint.Brush RingFor(int mask) => mask != 0 && _rings.TryGetValue(mask, out MapPaint.Brush b) ? b : null;
 
+        public bool RingsCarry(string picture) => _rings.Values.Any(b => b.Pieces.Any(p => p.Picture == picture));
+
         public IReadOnlyDictionary<int, (int seen, int share)> Patterns => _patterns;
         private readonly Dictionary<int, (int seen, int share)> _patterns = new Dictionary<int, (int seen, int share)>();
         private readonly Dictionary<int, List<(MapPaint.Brush brush, int seen)>> _variants = new Dictionary<int, List<(MapPaint.Brush brush, int seen)>>();
@@ -320,11 +322,13 @@ namespace DSPRE.Models
                 _patterns[kv.Key] = (total, 100 * top.count / total);
             }
             string under = chosen.Rings.Values.SelectMany(d => d.Values).SelectMany(v => v.brush.Pieces.Select(p => p.Picture).Where(p => !own.Contains(p)).Distinct()
-                .Select(p => (p, v.count))).GroupBy(t => t.p).OrderByDescending(g => g.Sum(t => t.count)).Select(g => g.Key).FirstOrDefault();
+                .Select(p => (p, v.count))).GroupBy(t => t.p).OrderByDescending(g => g.Sum(t => t.count)).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).FirstOrDefault();
             bool Bare(MapPaint.Brush b) => b.Pieces.All(p => own.Contains(p.Picture) || p.Picture == under);
             foreach (KeyValuePair<int, Dictionary<string, (int count, MapPaint.Brush brush)>> kv in chosen.Rings)
-                _rings[kv.Key] = kv.Value.Values.OrderByDescending(v => _common(v.brush)).ThenByDescending(v => Bare(v.brush))
-                    .ThenByDescending(v => v.count).First().brush;
+                if (kv.Value.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => v.Value).Where(v => !water || Hugs(kv.Key, v.brush, Edges))
+                        .OrderByDescending(v => _common(v.brush)).ThenByDescending(v => Bare(v.brush))
+                        .ThenByDescending(v => v.count).FirstOrDefault().brush is MapPaint.Brush ring) _rings[kv.Key] = ring;
+            if (water) Lend();
             foreach (Depth other in shores.Select(d => d.Value).Where(d => d != chosen).OrderByDescending(d => d.Dressed))
                 foreach (KeyValuePair<int, Dictionary<string, (int count, MapPaint.Brush brush)>> kv in other.Seen.Where(kv => !_edges.ContainsKey(kv.Key)))
                     if (Commonest(kv.Value, null).brush is MapPaint.Brush lent && lent.Pieces.Any(p => Edges.Contains(p.Picture))) _edges[kv.Key] = lent;
@@ -382,6 +386,26 @@ namespace DSPRE.Models
                 if (score > bestScore) { bestScore = score; best = kv.Value; }
             }
             return best ?? Built(mask) ?? Middle;
+        }
+
+        private void Lend()
+        {
+            const int Sides = 0x55;
+            static int Bits(int v) => System.Numerics.BitOperations.PopCount((uint)v);
+            Dictionary<int, MapPaint.Brush> lent = new Dictionary<int, MapPaint.Brush>();
+            for (int mask = 1; mask < 256; mask++)
+                if (!_rings.ContainsKey(mask) && _rings.Where(r => (r.Key & Sides) == (mask & Sides) && Hugs(mask, r.Value, Edges))
+                        .OrderBy(r => Bits(r.Key ^ mask)).ThenBy(r => r.Key).FirstOrDefault().Value is MapPaint.Brush near) lent[mask] = near;
+            foreach (KeyValuePair<int, MapPaint.Brush> kv in lent) _rings[kv.Key] = kv.Value;
+        }
+
+        // Shore pieces stay within 3/4 tile of the water: a whole-side bank juts past a corner.
+        private static bool Hugs(int mask, MapPaint.Brush ring, IReadOnlyList<string> banks)
+        {
+            const float Slack = 0.001f;
+            float half = MapTileset.TileWidth / 2, reach = MapTileset.TileWidth / 4 + Slack;
+            bool On(int k, float x, float z) => (mask & (1 << k)) != 0 && Dx[k] * (x - half) >= -reach && Dz[k] * (z - half) >= -reach;
+            return ring.Pieces.Where(p => banks.Contains(p.Picture)).All(p => p.Corners.All(c => Enumerable.Range(0, 8).Any(k => On(k, c.x, c.z))));
         }
 
         private static readonly (int bit, int straight, int dx, int dz)[] OpenSides = { (0, 0x7C, 0, -1), (2, 0xF1, 1, 0), (4, 0xC7, 0, 1), (6, 0x1F, -1, 0) };

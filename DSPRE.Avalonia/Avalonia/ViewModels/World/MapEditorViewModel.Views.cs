@@ -9,6 +9,19 @@ namespace DSPRE.Avalonia.ViewModels.World
 {
     public partial class MapEditorViewModel
     {
+        public (float x, float y, float z, float wide, float deep)? OwnMapsArea()
+        {
+            if (!IsHeaderView || Model3D == null) return null;
+            List<NsbmdRenderModel.CellPlacement> own = _headerCells.Where(c => !c.Neighbour)
+                .Select(c => Model3D.TryCellPlacement(c.CellX, c.CellY, out NsbmdRenderModel.CellPlacement p) ? p : (NsbmdRenderModel.CellPlacement?)null)
+                .OfType<NsbmdRenderModel.CellPlacement>().ToList();
+            if (own.Count == 0) return null;
+            float x0 = own.Min(p => p.OriginX), x1 = own.Max(p => p.OriginX + p.Width), z0 = own.Min(p => p.OriginZ), z1 = own.Max(p => p.OriginZ + p.Height);
+            float mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+            (float lowX, float y, float lowZ) = Model3D.ToNormalized(x0, Model3D.SurfaceY(mx, mz), z0);
+            (float highX, float _, float highZ) = Model3D.ToNormalized(x1, Model3D.SurfaceY(mx, mz), z1);
+            return ((lowX + highX) / 2, y, (lowZ + highZ) / 2, Math.Abs(highX - lowX), Math.Abs(highZ - lowZ));
+        }
         private int HeightOverlay
         {
             get { int at = OverlayModes.IndexOf("Ground height"); return at >= 0 ? at : -2; }

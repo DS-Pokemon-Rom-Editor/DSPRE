@@ -108,11 +108,13 @@ namespace DSPRE.Avalonia.ViewModels.World
                     WatchTileset();
                     if (Tileset.Tileset != null) AimTileset();
                     Run(FillTerrainAsync, "Reading the terrain list failed.");
+                    ReadLibraryAhead();
                 }
                 AnimateThumbs(value);
                 RefreshLayers();
                 if (!value)
                 {
+                    PaintWalls = false;
                     PaintMode = false;
                     if (SideTabIndex == TerrainTab) SideTabIndex = 0;
                 }
@@ -124,11 +126,11 @@ namespace DSPRE.Avalonia.ViewModels.World
         // Permissions paints permissions only; Terrain paints in paint mode too.
         public bool PaintPermissions
         {
-            get => PaintMode && !_terrainMode;
+            get => _terrainMode ? _paintWalls : PaintMode;
             set
             {
-                if (value) { TerrainMode = false; PaintMode = true; }
-                else PaintMode = false;
+                if (_terrainMode) PaintWalls = value;
+                else PaintMode = value;
             }
         }
 
@@ -278,6 +280,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             if (row == null) return;
             DropStamp();
             DropSmart();
+            DrawAfterPick();
             _terrainPick = (row.Part, row.Key);
             CardForRow(row);
             switch (row.Part)

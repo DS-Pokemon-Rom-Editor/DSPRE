@@ -132,13 +132,19 @@ namespace DSPRE.Models
         private static float BlockEdge(int block, int last) => block <= 0 ? float.NegativeInfinity
             : block > last ? float.PositiveInfinity : -MapTileset.HalfMap + block * 2 * MapTileset.TileWidth;
 
-        private bool ClearTree(MapMesh.Face face, HashSet<int> now)
+        private (bool alongX, int bx, int bz, int from, int to) RowBlocks(MapMesh.Face face)
         {
             float minX = face.Corners.Min(c => Mesh.Vertices[c].X), maxX = face.Corners.Max(c => Mesh.Vertices[c].X);
             float minZ = face.Corners.Min(c => Mesh.Vertices[c].Z), maxZ = face.Corners.Max(c => Mesh.Vertices[c].Z);
-            int bx = TileOf((minX + maxX) / 2) / 2, bz = TileOf((minZ + maxZ) / 2) / 2, last = Size / 2 - 1;
             bool alongX = maxX - minX >= maxZ - minZ;
-            int from = TileOf(alongX ? minX : minZ) / 2, to = TileOf((alongX ? maxX : maxZ) - 1e-5f) / 2;
+            return (alongX, TileOf((minX + maxX) / 2) / 2, TileOf((minZ + maxZ) / 2) / 2,
+                    TileOf(alongX ? minX : minZ) / 2, TileOf((alongX ? maxX : maxZ) - 1e-5f) / 2);
+        }
+
+        private bool ClearTree(MapMesh.Face face, HashSet<int> now)
+        {
+            (bool alongX, int bx, int bz, int from, int to) = RowBlocks(face);
+            int last = Size / 2 - 1;
             bool Gone(int b, Func<int, bool> painted) => alongX ? BlockPainted(b, bz, painted) : BlockPainted(bx, b, painted);
             if (!Enumerable.Range(from, to - from + 1).Any(b => Gone(b, now.Contains))) return false;
             List<MapMesh.Face> parts = new List<MapMesh.Face>();
@@ -482,10 +488,10 @@ namespace DSPRE.Models
             return null;
         }
 
-        // A freed tile under another tree stays, or refilling would take it too. Rows go by 2x2 block.
+        // A freed tile under another tree stays, or refilling takes it. Rows use ClearTree's blocks.
         public bool TreeStands(int x, int z) => SingleTrees().Any(t => t.Footing.Contains((x, z)))
-            || Mesh.Faces.Any(f => IsTreeRow(f) && TilesUnder(f) is (int x0, int x1, int z0, int z1)
-                && x / 2 * 2 <= x1 && x / 2 * 2 + 1 >= x0 && z / 2 * 2 <= z1 && z / 2 * 2 + 1 >= z0);
+            || Mesh.Faces.Any(f => IsTreeRow(f) && RowBlocks(f) is (bool alongX, int bx, int bz, int from, int to)
+                && (alongX ? z / 2 == bz && x / 2 >= from && x / 2 <= to : x / 2 == bx && z / 2 >= from && z / 2 <= to));
 
         private static bool Flush(Brush brush) => brush.Pieces.Any(p => p.Corners.All(c => Math.Abs(c.y) < 0.001f));
 
@@ -524,10 +530,18 @@ namespace DSPRE.Models
                 Brush brush = kit.For(EdgeKit.Mask((dx, dz) => Kind(x + dx, z + dz)));
                 if (brush == null) continue;
                 List<(int x, int z)> filled = new List<(int x, int z)>();
-                if (Put(brush, x, z, filled, at + kit.LevelWithMiddle(brush)) is string whynot) return whynot;
+                // A ledge sits on the ground with no banks. Turns bring their own.
+                bool ledge = kit.Core.Count == 0;
+                if (ledge)
+                {
+                    foreach (string picture in kit.Edges) ClearPicture(x, z, picture);
+                    brush = new Brush { Pieces = brush.Pieces.Where(p => kit.Edges.Contains(p.Picture)).ToList(), Ground = brush.Ground,
+                                        Collision = brush.Collision, Type = brush.Type, X0 = brush.X0, Z0 = brush.Z0 };
+                }
+                if (Put(brush, x, z, filled, at + kit.LevelWithMiddle(brush), clear: !ledge) is string whynot) return whynot;
                 painted.AddRange(filled.Select(f => (f.x, f.z, brush.Collision, brush.Type)));
             }
-            return Ring(kit, touched.Where(t => !kind[t.x, t.z]), pictures, Kind, null, painted);
+            return kit.Core.Count == 0 ? null : Ring(kit, touched.Where(t => !kind[t.x, t.z]), pictures, Kind, null, painted);
         }
 
         // Keeps only bank pieces, since a learned ring can carry a bridge or whatever stood there.
@@ -558,14 +572,13 @@ namespace DSPRE.Models
                         ClearPicture(x, z, bank);
                     continue;
                 }
-                // Water typed otherwise (a waterfall row) still shows the kit's surface: it is no shore.
-                if (pictures[x, z].Overlaps(kit.Core) || GroundAt(x, z) is not float floor || TreeStands(x, z)) continue;
                 Brush ring = learned ?? (pictures[x, z].Any(kit.Edges.Contains) ? plain : null);
-                if (ring == null) continue;
-                if (learned == null)
-                    foreach (string own in pictures[x, z].Where(p => (kit.Core.Contains(p) || kit.Edges.Contains(p)) && keep?.Invoke(x, z, p) != true
-                                 && ring.Pieces.All(q => q.Picture != p)).ToList())
-                        ClearPicture(x, z, own);
+                // Water typed otherwise (a waterfall row) still shows the kit's surface: it is no shore.
+                if (ring == null || pictures[x, z].Any(p => kit.Core.Contains(p) && !kit.RingsCarry(p) && ring.Pieces.All(q => q.Picture != p))
+                    || GroundAt(x, z) is not float floor || TreeStands(x, z)) continue;
+                foreach (string own in pictures[x, z].Where(p => (kit.Core.Contains(p) || kit.Edges.Contains(p)) && keep?.Invoke(x, z, p) != true
+                             && (learned != null || ring.Pieces.All(q => q.Picture != p))).ToList())
+                    ClearPicture(x, z, own);
                 HashSet<string> fits = new HashSet<string>(kit.Core.Concat(kit.Edges).Concat(ring.Pieces.Select(p => p.Picture))
                     .Concat(plain?.Pieces.Select(p => p.Picture) ?? Enumerable.Empty<string>()));
                 List<Brush.Piece> here = Take(x, z).Pieces;
@@ -585,7 +598,7 @@ namespace DSPRE.Models
 
         public string Retrim(IEnumerable<EdgeKit> kits, IReadOnlyCollection<(int x, int z)> tiles, List<(int x, int z, byte collision, byte type)> painted,
                              Func<int, int, byte> typeAt, Brush plain = null, HashSet<string>[,] before = null, Func<int, int, byte> typeBefore = null,
-                             bool keepTiles = false)
+                             bool keepTiles = false, Func<int, int, bool> mayRedo = null)
         {
             HashSet<string>[,] pictures = PicturesByTile();
             foreach (EdgeKit kit in kits.Where(k => k.Core.Count > 0 && k.Raises == 0))
@@ -597,7 +610,8 @@ namespace DSPRE.Models
                 foreach ((int x, int z) in cut)
                     for (int dz = -1; dz <= 1; dz++)
                         for (int dx = -1; dx <= 1; dx++)
-                            if (MapFile.OnMap(x + dx, z + dz) && Kind(x + dx, z + dz) && !tiles.Contains((x + dx, z + dz)))
+                            if (MapFile.OnMap(x + dx, z + dz) && Kind(x + dx, z + dz) && !tiles.Contains((x + dx, z + dz))
+                                && (mayRedo == null || mayRedo(x + dx, z + dz)))
                                 redo.Add((x + dx, z + dz));
                 if (!cut.Any(t => GroundAt(t.x, t.z) != null)) continue;
                 foreach ((int x, int z) in redo)
@@ -617,6 +631,7 @@ namespace DSPRE.Models
                 bool SharedBesideItsKind(int x, int z, string p) => kits.Any(k => k != kit && (k.Core.Contains(p) || k.Edges.Contains(p))
                     && MapFile.TileAndAround(x, z)
                         .Any(t => MapFile.OnMap(t.x, t.z) && pictures[t.x, t.z].Overlaps(k.Core)));
+                if (mayRedo != null) beside = beside.Where(t => tiles.Contains(t) || mayRedo(t.x, t.z));
                 if (!keepTiles && Ring(kit, beside, pictures, Kind, plain, painted, SharedBesideItsKind) is string refused) return refused;
                 pictures = PicturesByTile();
             }

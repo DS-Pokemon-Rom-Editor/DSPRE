@@ -1111,7 +1111,7 @@ namespace DSPRE.Avalonia
         {
             if (Refused("MapEditorView")) return;
             if (BringForward<MapEditorView, MapEditorViewModel>(vm => { if (mapIndex >= 0) vm.SelectedMapIndex = mapIndex; })) return;
-            MapEditorViewModel vm = new MapEditorViewModel(true) { InitialMapIndex = mapIndex };
+            MapEditorViewModel vm = new MapEditorViewModel(true) { InitialMapIndex = mapIndex, RemembersPlace = true };
             EditorHostWindow window = new EditorHostWindow("Map editor", new MapEditorView(vm), 1200, 720);
             window.ShowManaged();
         }

@@ -166,16 +166,96 @@ namespace DSPRE.Models
             return high;
         }
 
-        public int ClearLayer(int x, int z, int layer, Dictionary<string, int> layers, bool trees = true)
+        public List<(int x, int z)> ObjectsTaken { get; } = new List<(int x, int z)>();
+
+        // A rock or a sign spans at most 2 by 2 tiles. Longer runs such as fences erase by tile.
+        private const int BiggestObject = 2;
+
+        public int ClearLayer(int x, int z, int layer, Dictionary<string, int> layers, bool trees = true, bool whole = false)
         {
             // Tree rows go by painted block; marking it for good drops other layers on later strokes
             bool was = _painted[z * Size + x];
             _painted[z * Size + x] = true;
-            try { return ClearLayerOn(x, z, layer, layers, trees); }
+            try { return ClearLayerOn(x, z, layer, layers, trees, whole); }
             finally { _painted[z * Size + x] = was; }
         }
 
-        private int ClearLayerOn(int x, int z, int layer, Dictionary<string, int> layers, bool takeTrees)
+        private List<MapMesh.Face> Joined(MapMesh.Face start, Func<MapMesh.Face, bool> on)
+        {
+            string picture = PictureOf(start);
+            float step = MapTileset.TileWidth / 256;
+            (int, int, int) Key(int c) => ((int)MathF.Round(Mesh.Vertices[c].X / step), (int)MathF.Round(Mesh.Vertices[c].Y / step), (int)MathF.Round(Mesh.Vertices[c].Z / step));
+            Dictionary<(int, int, int), List<MapMesh.Face>> at = new Dictionary<(int, int, int), List<MapMesh.Face>>();
+            foreach (MapMesh.Face face in Mesh.Faces.Where(f => on(f) && PictureOf(f) == picture))
+                foreach (int c in face.Corners)
+                {
+                    if (!at.TryGetValue(Key(c), out List<MapMesh.Face> list)) at[Key(c)] = list = new List<MapMesh.Face>();
+                    list.Add(face);
+                }
+            HashSet<MapMesh.Face> found = new HashSet<MapMesh.Face> { start };
+            Queue<MapMesh.Face> todo = new Queue<MapMesh.Face>(found);
+            while (todo.Count > 0)
+                foreach (int c in todo.Dequeue().Corners)
+                    foreach (MapMesh.Face next in at.GetValueOrDefault(Key(c)) ?? new List<MapMesh.Face>())
+                        if (found.Add(next)) todo.Enqueue(next);
+            return found.ToList();
+        }
+
+        public int ClearBox(int x0, int z0, int x1, int z1, ISet<string> pictures)
+        {
+            int changed = 0;
+            foreach (MapMesh.Face face in Mesh.Faces.Where(f => pictures.Contains(PictureOf(f))).ToList())
+            {
+                (int fx0, int fx1, int fz0, int fz1) = TilesUnder(face);
+                if (fx0 < x0 || fx1 > x1 || fz0 < z0 || fz1 > z1) continue;
+                Mesh.Replace(face, Array.Empty<MapMesh.Face>());
+                changed++;
+            }
+            for (int z = Math.Max(0, z0); changed > 0 && z <= Math.Min(Size - 1, z1); z++)
+                for (int x = Math.Max(0, x0); x <= Math.Min(Size - 1, x1); x++)
+                    if (!ObjectsTaken.Contains((x, z))) ObjectsTaken.Add((x, z));
+            return changed;
+        }
+
+        public HashSet<MapMesh.Face> ObjectFaces()
+        {
+            HashSet<MapMesh.Face> found = new HashSet<MapMesh.Face>(SingleTrees().SelectMany(t => t.Faces).Concat(Mesh.Faces.Where(IsTree)));
+            foreach (List<MapMesh.Face> one in JoinedGroups())
+                if (!one.All(found.Contains) && IsObject(one, out _)) found.UnionWith(one);
+            return found;
+        }
+
+        private List<List<MapMesh.Face>> JoinedGroups()
+        {
+            float step = MapTileset.TileWidth / 256;
+            int[] parent = Enumerable.Range(0, Mesh.Faces.Count).ToArray();
+            int Root(int n) { while (parent[n] != n) n = parent[n] = parent[parent[n]]; return n; }
+            Dictionary<(string, int, int, int), int> first = new Dictionary<(string, int, int, int), int>();
+            for (int i = 0; i < Mesh.Faces.Count; i++)
+            {
+                string picture = PictureOf(Mesh.Faces[i]);
+                foreach (int c in Mesh.Faces[i].Corners)
+                {
+                    MapMesh.Vertex v = Mesh.Vertices[c];
+                    (string, int, int, int) key = (picture, (int)MathF.Round(v.X / step), (int)MathF.Round(v.Y / step), (int)MathF.Round(v.Z / step));
+                    if (first.TryGetValue(key, out int j)) parent[Root(i)] = Root(j);
+                    else first[key] = i;
+                }
+            }
+            return Enumerable.Range(0, Mesh.Faces.Count).GroupBy(Root).Select(g => g.Select(n => Mesh.Faces[n]).ToList()).ToList();
+        }
+
+        // Flat decals such as flowers erase by tile, but a rock or a sign has height.
+        private bool IsObject(List<MapMesh.Face> faces, out (int x0, int x1, int z0, int z1) under)
+        {
+            List<(int x0, int x1, int z0, int z1)> spans = faces.Select(f => TilesUnder(f)).ToList();
+            under = (spans.Min(s => s.x0), spans.Max(s => s.x1), spans.Min(s => s.z0), spans.Max(s => s.z1));
+            IEnumerable<float> heights = faces.SelectMany(f => f.Corners).Select(c => Mesh.Vertices[c].Y);
+            return under.x1 - under.x0 < BiggestObject && under.z1 - under.z0 < BiggestObject
+                && heights.Max() - heights.Min() >= MapTileset.TileWidth / 16;
+        }
+
+        private int ClearLayerOn(int x, int z, int layer, Dictionary<string, int> layers, bool takeTrees, bool whole)
         {
             bool On(MapMesh.Face f) => layers.GetValueOrDefault(PictureOf(f), 1) == layer;
             HashSet<int> now = new HashSet<int> { z * Size + x };
@@ -201,13 +281,22 @@ namespace DSPRE.Models
                 TreesTaken.AddRange(tree.Footing.Where(f => !TreesTaken.Contains(f)));
                 changed++;
             }
+            HashSet<MapMesh.Face> gone = new HashSet<MapMesh.Face>();
             foreach (MapMesh.Face face in Mesh.Faces.ToList())
             {
-                if (!On(face)) continue;
+                if (!On(face) || gone.Contains(face)) continue;
                 (int x0, int x1, int z0, int z1) = TilesUnder(face);
                 if (x < x0 || x > x1 || z < z0 || z > z1) continue;
                 if (IsTree(face)) { if (takeTrees && IsTreeRow(face) && ClearTree(face, now)) changed++; continue; }
                 changed++;
+                if (whole && Joined(face, On) is List<MapMesh.Face> one && IsObject(one, out (int x0, int x1, int z0, int z1) span))
+                {
+                    foreach (MapMesh.Face part in one) { Mesh.Replace(part, Array.Empty<MapMesh.Face>()); gone.Add(part); }
+                    for (int tz = Math.Max(0, span.z0); tz <= Math.Min(Size - 1, span.z1); tz++)
+                        for (int tx = Math.Max(0, span.x0); tx <= Math.Min(Size - 1, span.x1); tx++)
+                            if (!ObjectsTaken.Contains((tx, tz))) ObjectsTaken.Add((tx, tz));
+                    continue;
+                }
                 List<MapMesh.Face> parts = new List<MapMesh.Face>();
                 foreach ((int rx0, int rx1, int rz0, int rz1) in Rectangles(x0, x1, z0, z1, (tx, tz) => tx != x || tz != z))
                     parts.AddRange(FaceCut.InsideBox(Mesh, face, LowEdge(rx0), HighEdge(rx1), LowEdge(rz0), HighEdge(rz1)));

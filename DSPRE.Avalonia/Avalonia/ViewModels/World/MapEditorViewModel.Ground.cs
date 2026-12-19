@@ -116,7 +116,8 @@ namespace DSPRE.Avalonia.ViewModels.World
                 OnPropertyChanged(nameof(ShowTop));
                 OnPropertyChanged(nameof(ShowLevel));
                 OnPropertyChanged(nameof(ShowRamp));
-                if (_brushSize == 0 && _kits != null && value >= 0 && value < _kits.Count && _kits[value].TwoWide) BrushSize = 1;
+                bool twoWide = _kits != null && value >= 0 && value < _kits.Count && _kits[value].TwoWide;
+                if (Set(ref _brushSize, twoWide && _chosenSize == 0 ? 1 : _chosenSize, nameof(BrushSize))) BuildMarks();
                 if (!_autoPick) _ = OfferPicturesAsync(picked: true);
             }
         }
@@ -480,11 +481,14 @@ namespace DSPRE.Avalonia.ViewModels.World
             _terrainPick = null;
             _lendFrom.Clear();
             _libraryRead.Clear();
+            _libraryReading.Clear();
+            _libraryFailed.Clear();
+            _libraryGeneration++;
             _libraryPacks = new Dictionary<MapTileset.Tile, int>();
             _libraryPictures = new Dictionary<string, (byte[] rgba, int w, int h)>();
             LibraryPick = null;
             HasLibrary = false;
-            LibraryNote = "Press Load to read these maps.";
+            LibraryNote = "";
             Library.Open(null, 0, GameFamily);
             Tileset.Open(null, 0, GameFamily);
             OnPropertyChanged(nameof(HasClipboard));
@@ -616,8 +620,9 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         public ObservableCollection<string> BrushSizes { get; } = new ObservableCollection<string> { "1×1", "2×2", "3×3", "5×5" };
 
-        private int _brushSize;
-        public int BrushSize { get => _brushSize; set { if (Set(ref _brushSize, value)) BuildMarks(); } }
+        // Two-wide paths need 2×2, so keep the picked size for the next brush.
+        private int _brushSize, _chosenSize;
+        public int BrushSize { get => _brushSize; set { _chosenSize = value; if (Set(ref _brushSize, value)) BuildMarks(); } }
 
         public bool ShowBrushSize => (_groundMode || _kitMode) && _stamp == null;
         public bool HasStamp => _stamp != null;

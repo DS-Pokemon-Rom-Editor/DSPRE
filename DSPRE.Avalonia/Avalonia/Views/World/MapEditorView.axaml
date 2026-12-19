@@ -94,7 +94,8 @@
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="Show" VerticalAlignment="Center"/>
-            <ComboBox Width="110" ItemsSource="{Binding OverlayModes}" SelectedIndex="{Binding OverlayModeIndex}"/>
+            <ComboBox Width="110" ItemsSource="{Binding OverlayModes}" SelectedIndex="{Binding OverlayModeIndex}"
+                      ToolTip.Tip="Next overlay (V), heights (H)"/>
           </StackPanel>
           <CheckBox Content="Mesh" IsChecked="{Binding OverlayAsMesh}" IsEnabled="{Binding MeshToggleEnabled}" VerticalAlignment="Center"
                     ToolTip.Tip="Paint on the surface itself"/>
@@ -109,8 +110,8 @@
                   ToolTip.Tip="Lifts the permission plane, in tiles"/>
           <Rectangle Width="1" Fill="{DynamicResource Editor.Separator}" Margin="3,1"/>
           <CheckBox Content="Textured" IsChecked="{Binding ShowTextures}" VerticalAlignment="Center"
-                    ToolTip.Tip="Off: one flat colour per material"/>
-          <CheckBox Content="Tile grid" IsChecked="{Binding ShowTileGrid}" VerticalAlignment="Center"/>
+                    ToolTip.Tip="Off: flat colour per material (T)"/>
+          <CheckBox Content="Tile grid" IsChecked="{Binding ShowTileGrid}" VerticalAlignment="Center" ToolTip.Tip="Shift+G"/>
           <CheckBox Content="Gizmos" IsChecked="False" VerticalAlignment="Center" gating:Gate.Key="Beta.TileBoundaries"
                     IsCheckedChanged="Gizmos_Toggled"
                     ToolTip.Tip="Cyan: tile cell. Yellow: model extent."/>
@@ -127,15 +128,15 @@
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="View" VerticalAlignment="Center"/>
             <ToggleButton Content="2D" IsChecked="{Binding Flat2D}" VerticalAlignment="Center" Padding="6,2"
-                          ToolTip.Tip="Top-down, easier to paint accurately"/>
-            <Button Content="Game" Click="CamGame_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="The header's game camera"/>
+                          ToolTip.Tip="Top-down, easier to paint (Space)"/>
+            <Button Content="Game" Click="CamGame_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="The header's game camera (Shift+1)"/>
             <ToggleButton Content="Original" gating:Gate.Key="Beta.MapPainting" IsChecked="{Binding ShowOriginal}" VerticalAlignment="Center" Padding="6,2"
-                          ToolTip.Tip="The map as opened (hold O)"/>
-            <Button Content="Top" Click="CamTop_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Top-down camera" IsEnabled="{Binding !Flat2D}"/>
-            <Button Content="Iso" Click="CamIso_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Isometric (3/4) camera" IsEnabled="{Binding !Flat2D}"/>
-            <Button Content="Front" Click="CamFront_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Front camera" IsEnabled="{Binding !Flat2D}"/>
-            <Button Content="Side" Click="CamSide_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Side camera" IsEnabled="{Binding !Flat2D}"/>
-            <Button controls:Icon.Key="resetIcon" Click="CamReset_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Reset camera"/>
+                          ToolTip.Tip="The map as opened (hold Shift+O)"/>
+            <Button Content="Top" Click="CamTop_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Top-down camera (Shift+2)" IsEnabled="{Binding !Flat2D}"/>
+            <Button Content="Iso" Click="CamIso_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Isometric camera (Shift+3)" IsEnabled="{Binding !Flat2D}"/>
+            <Button Content="Front" Click="CamFront_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Front camera (Shift+4)" IsEnabled="{Binding !Flat2D}"/>
+            <Button Content="Side" Click="CamSide_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Side camera (Shift+5)" IsEnabled="{Binding !Flat2D}"/>
+            <Button controls:Icon.Key="resetIcon" Click="CamReset_Click" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="Reset camera (F)"/>
             <Button Content="Trace image…" gating:Gate.Key="Beta.MapPainting" Click="TraceImage_Click" VerticalAlignment="Center" Padding="6,2" Margin="8,0,0,0"
                     ToolTip.Tip="PNG to trace over the map"/>
             <TextBlock Text="Trace" VerticalAlignment="Center" IsVisible="{Binding HasTraceImage}"/>
@@ -203,8 +204,9 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <Rectangle Height="1" Fill="{DynamicResource Editor.Separator}" Margin="2,4"/>
-            <ToggleButton Content="W" IsChecked="{Binding Wireframe}" ToolTip.Tip="Wireframe (W)" AutomationProperties.Name="Wireframe" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-            <ToggleButton Content="B" IsChecked="{Binding MapEdges}" ToolTip.Tip="Map border (B)" AutomationProperties.Name="Map border" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <ToggleButton Content="W" IsChecked="{Binding Wireframe}" ToolTip.Tip="Wireframe (Shift+W)" AutomationProperties.Name="Wireframe" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <ToggleButton Content="B" IsChecked="{Binding MapEdges}" ToolTip.Tip="Map border (Shift+B)" AutomationProperties.Name="Map border" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <ToggleButton Content="P" IsChecked="{Binding PaintWalls}" ToolTip.Tip="Paint walking and type (P)" AutomationProperties.Name="Walking and type" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
           </StackPanel>
         </Border>
         <Border DockPanel.Dock="Left" IsVisible="{Binding TerrainMode}" Background="{DynamicResource Editor.PanelBg}" Width="150"
@@ -525,7 +527,7 @@
               <Slider Minimum="32" Maximum="96" Value="{Binding ThumbSize}" Width="140" HorizontalAlignment="Left" AutomationProperties.Name="Size"/>
             </DockPanel>
             <TabControl x:Name="PaletteTabs" SelectedIndex="{Binding PaletteTab}" Margin="0,4,0,0">
-              <TabItem Header="Edges">
+              <TabItem Header="Edges" ToolTip.Tip="Edges (1)">
                 <ScrollViewer>
                   <StackPanel Margin="8" Spacing="8">
                     <ItemsControl ItemsSource="{Binding TerrainKinds}">
@@ -552,7 +554,7 @@
                   </StackPanel>
                 </ScrollViewer>
               </TabItem>
-              <TabItem Header="This map">
+              <TabItem Header="This map" ToolTip.Tip="This map (2)">
                 <ScrollViewer>
                   <StackPanel Margin="8">
                 <ItemsControl ItemsSource="{Binding TerrainGround}">
@@ -571,7 +573,7 @@
                   </StackPanel>
                 </ScrollViewer>
               </TabItem>
-              <TabItem Header="Tileset">
+              <TabItem Header="Tileset" ToolTip.Tip="Tileset (3)">
                 <DockPanel Margin="8">
                   <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
                     <WrapPanel>
@@ -640,7 +642,7 @@
                     </ListBox>
                     <ListBox Grid.Column="1" ItemsSource="{Binding Tileset.SmartDrawings}" SelectedIndex="{Binding SmartPick}"
                              SelectionChanged="SmartList_SelectionChanged" Width="118" Margin="6,0,0,0" IsVisible="{Binding HasSmartDrawings}"
-                             AutomationProperties.Name="Smart drawings" ToolTip.Tip="Right-drag paints inverted">
+                             AutomationProperties.Name="Smart drawings" ToolTip.Tip="S picks a drawing, right-drag inverts">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:MapTilesViewModel+SmartRow">
                           <Image Source="{Binding Picture}" Width="96" Height="58" RenderOptions.BitmapInterpolationMode="None"/>
@@ -650,7 +652,7 @@
                   </Grid>
                 </DockPanel>
               </TabItem>
-              <TabItem Header="Trees">
+              <TabItem Header="Trees" ToolTip.Tip="Trees (4)">
                 <ScrollViewer>
                   <StackPanel Margin="8" Spacing="6">
                     <CheckBox Content="Mix the area's trees" IsChecked="{Binding MixTrees}" IsVisible="{Binding CanMixTrees}"
@@ -671,7 +673,7 @@
                   </StackPanel>
                 </ScrollViewer>
               </TabItem>
-              <TabItem Header="All maps">
+              <TabItem Header="All maps" ToolTip.Tip="All maps (5)">
                 <DockPanel Margin="0,6,0,0">
                   <DockPanel.Resources>
                     <DataTemplate x:Key="LibraryTile" x:DataType="vm:MapTilesViewModel+TileRow">
@@ -690,6 +692,8 @@
                             <Border IsVisible="{Binding Lacks}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Editor.Accent}" CornerRadius="2" Padding="3,0">
                               <PathIcon Width="7" Height="7" Margin="0,3" Data="M3,0 H4 V3 H7 V4 H4 V7 H3 V4 H0 V3 H3 Z" Foreground="{DynamicResource Editor.OnAccent}"/>
                             </Border>
+                            <TextBlock Text="{Binding Name}" FontSize="10" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" TextAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Background="{DynamicResource Editor.PanelBg}" Opacity="0.85" Padding="1,0"/>
                           </Grid>
                         </Border>
                       </DataTemplate>
@@ -699,7 +703,6 @@
                       <TextBlock Text="Maps" VerticalAlignment="Center"/>
                       <ComboBox ItemsSource="{Binding LibraryKinds}" SelectedIndex="{Binding LibraryKind}" Width="120"
                                 AutomationProperties.Name="Maps"/>
-                      <Button Content="Load" Click="LoadLibrary_Click" ToolTip.Tip="Read these maps' tiles"/>
                     </StackPanel>
                     <TextBlock Text="{Binding LibraryNote}" Opacity="0.75" TextWrapping="Wrap"/>
                     <TextBox Text="{Binding LibrarySearch}" PlaceholderText="Search tiles, textures or places" IsVisible="{Binding HasLibrary}"

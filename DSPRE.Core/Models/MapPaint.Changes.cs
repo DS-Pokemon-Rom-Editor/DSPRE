@@ -18,19 +18,25 @@ namespace DSPRE.Models
             return changed;
         }
 
-        // What lies inside each tile, so a face cut next door or a picture moved on the tile both show.
         private string[,] TilePrints()
         {
             string[,] prints = new string[Size, Size];
             for (int z = 0; z < Size; z++)
                 for (int x = 0; x < Size; x++)
-                {
-                    Brush b = Take(x, z);
-                    prints[x, z] = string.Join("|", b.Pieces.Select(p => p.Picture + ":" + string.Join(";", p.Corners.Zip(p.PictureMovedBy(-b.X0, -b.Z0))
-                        .Select(k => $"{k.First.x:0.00},{k.First.y + b.Ground:0.00},{k.First.z:0.00},{k.Second.s:0},{k.Second.t:0}")
-                        .OrderBy(s => s, StringComparer.Ordinal))).OrderBy(s => s, StringComparer.Ordinal));
-                }
+                    prints[x, z] = PrintOf(x, z);
             return prints;
+        }
+
+        // A face cut next door or a picture moved on the tile both change its print.
+        public string PrintOf(int x, int z, ISet<MapMesh.Face> skip = null)
+            => string.Join("|", PiecePrints(x, z, skip).OrderBy(s => s, StringComparer.Ordinal));
+
+        public HashSet<string> PiecePrints(int x, int z, ISet<MapMesh.Face> skip = null)
+        {
+            Brush b = Take(x, z, skip);
+            return b.Pieces.Select(p => p.Picture + ":" + string.Join(";", p.Corners.Zip(p.PictureMovedBy(-b.X0, -b.Z0))
+                .Select(k => $"{k.First.x:0.00},{k.First.y + b.Ground:0.00},{k.First.z:0.00},{k.Second.s:0},{k.Second.t:0}")
+                .OrderBy(s => s, StringComparer.Ordinal))).ToHashSet();
         }
     }
 }

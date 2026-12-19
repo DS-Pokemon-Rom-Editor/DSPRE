@@ -103,6 +103,7 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
                 if (Set(ref _viewModeIndex, value))
                 {
+                    RememberPlace();
                     OnPropertyChanged(nameof(IsSingleMap)); OnPropertyChanged(nameof(BuildHereTip)); OnPropertyChanged(nameof(IsMatrixView)); OnPropertyChanged(nameof(NoHeaderNote));
                     OnPropertyChanged(nameof(IsHeaderView)); OnPropertyChanged(nameof(CanEdit));
                     foreach (string tip in new[] { nameof(MoveBuildingsTip), nameof(PermissionsTip), nameof(TerrainTip) }) OnPropertyChanged(tip);
@@ -116,13 +117,31 @@ namespace DSPRE.Avalonia.ViewModels.World
                 }
             }
         }
+        private static (string project, int view, int header)? _lastPlace;
+        private bool _standalone;
+
+        private void RememberPlace()
+        {
+            if (_standalone && _viewModeIndex >= 0 && _headerId >= 0) _lastPlace = (WorkDir, _viewModeIndex, _headerId);
+        }
+
+        private void ReturnToLastPlace()
+        {
+            if (RemembersPlace && InitialMapIndex < 0 && _lastPlace is (string project, int view, int header) && project == WorkDir && IsValidHeaderId(header))
+            {
+                HeaderId = header;
+                ViewModeIndex = view;
+            }
+            _standalone = RemembersPlace;
+        }
+
         public bool IsSingleMap => _viewModeIndex == 0;
         public bool IsMatrixView => _viewModeIndex == 1;
         public bool IsHeaderView => _viewModeIndex == 2;
         public bool CanEdit => IsSingleMap || IsHeaderView;
-        public string MoveBuildingsTip => CanEdit ? "Drag handles or use arrow keys" : "Not in the Full matrix view";
-        public string PermissionsTip => CanEdit ? "Click or drag to paint tiles" : "Not in the Full matrix view";
-        public string TerrainTip => CanEdit ? "Paint ground, edges, cliffs and trees" : "Not in the Full matrix view";
+        public string MoveBuildingsTip => CanEdit ? "Drag handles or arrow keys (Shift+M)" : "Not in the Full matrix view";
+        public string PermissionsTip => CanEdit ? "Click or drag to paint (Shift+P)" : "Not in the Full matrix view";
+        public string TerrainTip => CanEdit ? "Ground, edges, cliffs and trees (Shift+T)" : "Not in the Full matrix view";
         public bool IsStitchedView => IsMatrixView || IsHeaderView;
 
         /// <summary>Headers for a standalone window's This header picker, by header ID.</summary>
@@ -190,6 +209,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         private void ApplyHeaderId(int value)
         {
             _headerId = value;
+            RememberPlace();
             OnPropertyChanged(nameof(SelectedHeaderIndex));
             if (IsHeaderView) BuildHeaderPreview();
         }
@@ -371,6 +391,9 @@ namespace DSPRE.Avalonia.ViewModels.World
         /// <summary>Map a standalone window opens on; -1 opens on the first.</summary>
         public int InitialMapIndex { get; set; } = -1;
 
+        /// <summary>A Map editor window reopens on the last header it showed.</summary>
+        public bool RemembersPlace { get; init; }
+
         // SetupAsync runs on every ROM switch, so subscribe only once.
         private bool _romPatchHandlerSubscribed;
 
@@ -436,6 +459,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
                 StatusText = $"{Plural.Of(count, "map")}.";
                 if (count > 0) SelectedMapIndex = InitialMapIndex >= 0 && InitialMapIndex < count ? InitialMapIndex : 0;
+                ReturnToLastPlace();
                 // Learn edges in the background so the tool opens without waiting
                 _ = Task.Run(() =>
                 {

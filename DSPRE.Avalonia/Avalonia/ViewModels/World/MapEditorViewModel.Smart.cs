@@ -8,7 +8,9 @@ namespace DSPRE.Avalonia.ViewModels.World
 {
     public partial class MapEditorViewModel
     {
-        private SmartDrawing _smart;
+        private SmartDrawing _smart, _lastSmart;
+        private MapTileset _lastSmartSet;
+        private bool _lastSmartInverted;
         private readonly Dictionary<int, TileBrush.Stamp> _smartTiles = new Dictionary<int, TileBrush.Stamp>();
         private HashSet<string> _smartPrints = new HashSet<string>();
 
@@ -50,7 +52,9 @@ namespace DSPRE.Avalonia.ViewModels.World
             _smartPrints = new HashSet<string>(_smartTiles.Values.SelectMany(s => s.Squares).Select(q => MapPaint.PictureKey(q.Brush.Pieces.Select(p => p.Picture))).Where(p => p.Length > 0));
             Unpick();
             DropStamp();
-            _smart = drawing;
+            _smart = _lastSmart = drawing;
+            _lastSmartSet = set;
+            DrawAfterPick();
             OnTop = false;
             GroundMode = true;
             GroundNote = "Drag to paint with the smart drawing.";
@@ -80,17 +84,33 @@ namespace DSPRE.Avalonia.ViewModels.World
             HashSet<string>[,] pictures = paint.PicturesByTile();
             HashSet<(int x, int z)> stroke = new HashSet<(int x, int z)>(painted);
             bool Belongs(int x, int z) => MapFile.OnMap(x, z) && (stroke.Contains((x, z)) || _smartPrints.Contains(MapPaint.PictureKey(pictures[x, z])));
-            HashSet<(int x, int z)> redo = new HashSet<(int x, int z)>();
-            foreach ((int x, int z) in painted)
-                for (int dz = -1; dz <= 1; dz++)
-                    for (int dx = -1; dx <= 1; dx++)
-                        if (Belongs(x + dx, z + dz)) redo.Add((x + dx, z + dz));
+            HashSet<(int x, int z)> redo = painted.SelectMany(t => MapFile.TileAndAround(t.x, t.z)).Where(t => Belongs(t.x, t.z)).ToHashSet();
+            _lastSmartInverted = _smartInverted || _strokeInverted;
+            LaySmart(cellIndex, map, cell, paint, _smart, redo, Belongs, _lastSmartInverted);
+        }
 
+        // Redraw the drawing beside an erase so its edge closes again.
+        private void ReSmartAround(int cellIndex, List<(int x, int z)> erased, Func<int, int, bool> changed)
+        {
+            if (_lastSmart == null || !ReferenceEquals(_lastSmartSet, Tileset.Tileset) || erased.Count == 0) return;
+            (MapFile map, HeaderMapCell cell) = MapAt(cellIndex);
+            MapPaint paint = Layered(map);
+            if (paint == null) return;
+            HashSet<string>[,] pictures = paint.PicturesByTile();
+            bool Belongs(int x, int z) => MapFile.OnMap(x, z) && _smartPrints.Contains(MapPaint.PictureKey(pictures[x, z]));
+            HashSet<(int x, int z)> redo = erased.SelectMany(t => MapFile.TileAndAround(t.x, t.z))
+                .Where(t => !erased.Contains(t) && Belongs(t.x, t.z) && changed(t.x, t.z)).ToHashSet();
+            if (redo.Count > 0) LaySmart(cellIndex, map, cell, paint, _lastSmart, redo, Belongs, _lastSmartInverted);
+        }
+
+        private void LaySmart(int cellIndex, MapFile map, HeaderMapCell cell, MapPaint paint, SmartDrawing drawing,
+                              HashSet<(int x, int z)> redo, Func<int, int, bool> belongs, bool inverted)
+        {
             List<(int x, int z, byte? collision, byte? type)> laid = new List<(int x, int z, byte? collision, byte? type)>();
             string refused = null;
             foreach ((int x, int z) in redo)
             {
-                int tile = _smart.PieceAt(Belongs, x, z, _smartInverted || _strokeInverted);
+                int tile = drawing.PieceAt(belongs, x, z, inverted);
                 if (!_smartTiles.TryGetValue(tile, out TileBrush.Stamp stamp))
                 {
                     if (tile < 0 || TileBrush.Of(Tileset.Tileset, tile, 0, out _) is not TileBrush.Stamp made) continue;
