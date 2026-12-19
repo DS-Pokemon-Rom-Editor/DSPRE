@@ -86,7 +86,7 @@ copies through. The launcher still finds `DSPRE.Avalonia.dll` by name, so only t
   past its stamp or has local edits, and fails (DSPRE002) when a binary is missing. The bundled
   binaries are always used as they are; `dotnet build -p:RebuildNativeTools=true` rebuilds them from the
   submodules and updates the stamps, and fails (DSPRE003) naming anything missing from the toolchain:
-  cargo, the `x86_64-pc-windows-gnu` Rust target, MinGW `gcc` and `make`, or a POSIX `sh` on Windows.
+  cargo, the `x86_64-pc-windows-gnu` Rust target, or `gcc` (MinGW `gcc` on Windows).
 - `databases/` is a clone of https://github.com/DS-Pokemon-Rom-Editor/scrcmd-database. It is copied to
   the per-user data directory on first run. Without it and without network access, ROM loading still
   works but script editing is limited.

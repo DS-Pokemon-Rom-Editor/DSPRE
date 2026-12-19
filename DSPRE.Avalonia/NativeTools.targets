@@ -138,24 +138,13 @@ public class CheckDspreNativeTools : Microsoft.Build.Utilities.Task
         if (tool.GetMetadata("NeedsCCompiler") == "true")
         {
             string gcc = FindTool("gcc", CompilerDirs());
-            string make = FindTool("make", CompilerDirs());
-            if (gcc == null || make == null)
+            if (gcc == null)
             {
                 problems.Add(OnWindows
-                    ? name + " needs MinGW gcc and make: install MSYS2 with 'pacman -S mingw-w64-x86_64-gcc make', or 'scoop install mingw make'."
-                    : name + " needs gcc and make: install your distribution's build-essential package.");
+                    ? name + " needs MinGW gcc: install MSYS2 with 'pacman -S mingw-w64-x86_64-gcc', or 'scoop install mingw'."
+                    : name + " needs gcc: install your distribution's build-essential package.");
             }
             else compilerDir = Path.GetDirectoryName(gcc);
-
-            // The Makefile's recipes are POSIX shell; without sh, MinGW make falls back to cmd and fails.
-            if (OnWindows)
-            {
-                string sh = FindTool("sh", ShellDirs());
-                if (sh == null)
-                    problems.Add(name + " needs a POSIX sh for make, which Git for Windows and MSYS2 both provide: install either.");
-                else if (compilerDir != null)
-                    compilerDir += Path.PathSeparator + Path.GetDirectoryName(sh);
-            }
         }
 
         if (problems.Count > 0)
@@ -240,20 +229,6 @@ public class CheckDspreNativeTools : Microsoft.Build.Utilities.Task
         yield return Path.Combine(home, "scoop", "apps", "mingw", "current", "bin");
         yield return Path.Combine(home, "scoop", "shims");
         yield return @"C:\msys64\mingw64\bin";
-        yield return @"C:\msys64\usr\bin";
-    }
-
-    // Git for Windows keeps sh in usr\bin beside the cmd or mingw64\bin folder that holds git.
-    private static IEnumerable<string> ShellDirs()
-    {
-        string git = FindTool("git", new string[0]);
-        for (var dir = git == null ? null : Directory.GetParent(git); dir != null; dir = dir.Parent)
-        {
-            string candidate = Path.Combine(dir.FullName, "usr", "bin");
-            if (Directory.Exists(candidate)) { yield return candidate; break; }
-        }
-        yield return @"C:\Program Files\Git\usr\bin";
-        yield return @"C:\msys64\usr\bin";
     }
 
     private static string FindTool(string name, IEnumerable<string> extraDirs)
