@@ -113,7 +113,7 @@
 
   <!-- Windows only runs the .exe tools (DSUtils.ToolPath), so the Linux tool binaries are left out. -->
   <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win'))">
-    <Content Remove="../Tools/chatot;../Tools/dsrom;../Tools/rotom;../Tools/rotom-lsp;../Tools/libnitroarc_ffi.so" />
+    <Content Remove="../Tools/chatot;../Tools/dsrom;../Tools/rotom;../Tools/rotom-lsp" />
   </ItemGroup>
   <!-- The bundled binaries are for Windows and Linux; CI builds the macOS ones into the published Tools folder. -->
   <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx'))">

@@ -13,8 +13,8 @@
   <ItemGroup>
     <DspreNativeTool Include="rotom"
                      Submodule="Tools/rotom-src"
-                     WindowsFiles="rotom.exe;rotom-lsp.exe;nitroarc_ffi.dll"
-                     LinuxFiles="rotom;rotom-lsp;libnitroarc_ffi.so"
+                     WindowsFiles="rotom.exe;rotom-lsp.exe"
+                     LinuxFiles="rotom;rotom-lsp"
                      Workspace="true"
                      WindowsTarget="x86_64-pc-windows-gnu"
                      NeedsCCompiler="true" />

@@ -1,9 +1,9 @@
 name: Build rotom
-description: Build rotom's CLI, language server and nitroarc library from DSPRE's fork in Tools/rotom-src and copy them into a DSPRE Tools directory. macOS gets no nitroarc library.
+description: Build rotom's CLI and language server from DSPRE's fork in Tools/rotom-src and copy them into a DSPRE Tools directory.
 
 inputs:
   output-directory:
-    description: Repository-relative Tools directory that receives the rotom executables and nitroarc library.
+    description: Repository-relative Tools directory that receives the rotom executables.
     required: true
 
 runs:
@@ -14,7 +14,7 @@ runs:
       shell: bash
       run: git submodule update --init --remote Tools/rotom-src
 
-    # uxie builds nitroarc with make and gcc; on Windows that means MinGW and the GNU target, as rotom's own CI does.
+    # On Windows rotom builds for the GNU target, which links with MinGW gcc, as rotom's own CI does.
     - name: Set up MinGW
       if: runner.os == 'Windows'
       uses: msys2/setup-msys2@v2
@@ -37,7 +37,7 @@ runs:
 
         built=Tools/rotom-src/target/x86_64-pc-windows-gnu/release
         mkdir -p "$OUTPUT_DIRECTORY"
-        cp "$built/rotom.exe" "$built/rotom-lsp.exe" "$built/build/nitroarc_ffi.dll" "$OUTPUT_DIRECTORY/"
+        cp "$built/rotom.exe" "$built/rotom-lsp.exe" "$OUTPUT_DIRECTORY/"
 
     - name: Build rotom (Linux and macOS)
       if: runner.os != 'Windows'
@@ -48,24 +48,11 @@ runs:
         set -euo pipefail
         echo "Building rotom $(git -C Tools/rotom-src rev-parse HEAD)"
 
-        if [ "$RUNNER_OS" = "macOS" ]; then
-          echo '#ifndef __ASSEMBLER__' > /tmp/fix_strchrnul.h
-          echo '#include <string.h>' >> /tmp/fix_strchrnul.h
-          echo '#define strchrnul nitroarc_strchrnul' >> /tmp/fix_strchrnul.h
-          echo '#endif' >> /tmp/fix_strchrnul.h
-          CFLAGS="-include /tmp/fix_strchrnul.h" cargo build --release --locked --workspace --manifest-path Tools/rotom-src/Cargo.toml
-        else
-          cargo build --release --locked --workspace --manifest-path Tools/rotom-src/Cargo.toml
-        fi
+        cargo build --release --locked --workspace --manifest-path Tools/rotom-src/Cargo.toml
 
         built=Tools/rotom-src/target/release
         mkdir -p "$OUTPUT_DIRECTORY"
-        lib_file=$(find $built -name "libnitroarc_ffi.*" \( -name "*.dylib" -o -name "*.so" \) | head -n 1)
-        cp "$built/rotom" "$built/rotom-lsp" "$lib_file" "$OUTPUT_DIRECTORY/"
-
-        if [ "$RUNNER_OS" = "macOS" ]; then
-          install_name_tool -add_rpath "@executable_path" "$OUTPUT_DIRECTORY/rotom"
-        fi
+        cp "$built/rotom" "$built/rotom-lsp" "$OUTPUT_DIRECTORY/"
 
         chmod +x "$OUTPUT_DIRECTORY/rotom" "$OUTPUT_DIRECTORY/rotom-lsp"
 

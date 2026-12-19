@@ -65,14 +65,14 @@ copies through. The launcher still finds `DSPRE.Avalonia.dll` by name, so only t
 ### Runtime pieces beside the executable
 
 - `Tools/` contains the Windows helpers and the native helpers currently bundled for Linux.
-  Extensionless `chatot`, `dsrom`, `rotom`, and `rotom-lsp` binaries are present, together with
-  `libnitroarc_ffi.so`. `ndstool` and `blz` are currently `.exe`-only and require WSL interop or Wine
+  Extensionless `chatot`, `dsrom`, `rotom`, and `rotom-lsp` binaries are present. `ndstool` and
+  `blz` are currently `.exe`-only and require WSL interop or Wine
   outside Windows. `DSUtils.ToolPath()` resolves this directory from `AppContext.BaseDirectory` and
   prefers a native binary off Windows. CI builds `dsrom` from
   https://github.com/DS-Pokemon-Rom-Editor/ds-rom and builds the 0BSD-licensed `apicula` for Windows
   and Linux from https://github.com/scurest/apicula at pinned revision
-  `3d4e91e14045392a49c89e86dab8cb936225588c`. It also builds `rotom`, `rotom-lsp` and the
-  `nitroarc_ffi` library they load for Windows and Linux from the `Tools/rotom-src` submodule,
+  `3d4e91e14045392a49c89e86dab8cb936225588c`. It also builds `rotom` and `rotom-lsp` for
+  Windows and Linux from the `Tools/rotom-src` submodule,
   DSPRE's fork of rotom at https://github.com/DS-Pokemon-Rom-Editor/rotom (clone with
   `--recurse-submodules`, or run `git submodule update --init`). The Windows build uses MSYS2 MinGW
   and the `x86_64-pc-windows-gnu` target, as rotom's own CI does. `chatot` is built with plain cargo on
