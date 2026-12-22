@@ -15,11 +15,26 @@
     <vm:MainWindowViewModel/>
   </Design.DataContext>
 
+  <Window.Styles>
+    <!-- Favourites lie flat on the bar and get their frame on hover. -->
+    <Style Selector="controls|PinRow > Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style Selector="controls|PinRow > Button:not(:pointerover) /template/ Border#InnerContrast">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style Selector="controls|PinRow > Button:disabled /template/ Border#OuterBorder">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+  </Window.Styles>
+
   <Panel>
   <DockPanel>
 
     <!-- The game icon from the ROM's banner sits at the right of the menu bar. -->
-    <DockPanel DockPanel.Dock="Top">
+    <DockPanel DockPanel.Dock="Top" MinHeight="32">
       <Image x:Name="GameIconImage" DockPanel.Dock="Right" Width="28" Height="28" Margin="4,2,10,2"
              IsVisible="False" RenderOptions.BitmapInterpolationMode="None"
              DoubleTapped="GameIcon_DoubleTapped"/>
@@ -295,7 +310,8 @@
         <MenuItem Header="About" Click="About_Click"/>
       </MenuItem>
       </Menu>
-      <DockPanel VerticalAlignment="Center" Margin="12,0,0,0">
+      <Rectangle DockPanel.Dock="Left" Width="1" Margin="8,5,10,5" Fill="{DynamicResource Editor.Separator}"/>
+      <DockPanel VerticalAlignment="Center">
         <Image x:Name="FavouritesStar" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,6,0"
                ToolTip.Tip="Right-click a menu item to pin"/>
         <TextBlock Foreground="{DynamicResource Editor.Subtle}" x:Name="NoFavouritesText" DockPanel.Dock="Left" VerticalAlignment="Center" FontSize="12"
@@ -304,6 +320,7 @@
         <controls:PinRow x:Name="FavouritesBar"/>
       </DockPanel>
     </DockPanel>
+    <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Editor.Outline}"/>
 
     <shell:TrackingBar x:Name="TrackingBar" DockPanel.Dock="Top" DataContext="{Binding Changes}"/>
 
@@ -332,8 +349,7 @@
 
       <!-- Pre-ROM empty state: quick actions instead of a dead grey workspace
            (matters when the Welcome window is disabled). -->
-      <Border IsVisible="{Binding !IsRomLoaded}" Background="{DynamicResource Editor.Canvas}"
-              BorderBrush="{DynamicResource Editor.Outline}" BorderThickness="0,1,0,0">
+      <Border IsVisible="{Binding !IsRomLoaded}" Background="{DynamicResource Editor.Canvas}">
         <shell:LandingPanel DataContext="{Binding Recents}"/>
       </Border>
 
