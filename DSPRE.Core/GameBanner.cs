@@ -14,6 +14,8 @@ namespace DSPRE
     /// </summary>
     public static class GameBanner
     {
+        private const int RomBannerPointer = 0x68;    // .nds header: where the banner starts
+
         // banner.bin layout (Nintendo standard)
         private const int IconBitmapOffset = 0x20;    // 4bpp, 4×4 tiles of 8×8 px = 512 bytes
         private const int IconPaletteOffset = 0x220;  // 16 × BGR555 = 32 bytes
@@ -31,7 +33,24 @@ namespace DSPRE
         public static RawImage ReadNdstoolIcon(string bannerBinPath)
         {
             if (!File.Exists(bannerBinPath)) return null;
-            byte[] data = File.ReadAllBytes(bannerBinPath);
+            return DecodeIcon(File.ReadAllBytes(bannerBinPath));
+        }
+
+        /// <summary>Decodes the 32×32 icon straight from a .nds file, or null when it has none.</summary>
+        public static RawImage ReadRomIcon(string ndsPath)
+        {
+            using FileStream rom = File.OpenRead(ndsPath);
+            using BinaryReader reader = new(rom);
+            if (rom.Length < RomBannerPointer + 4) return null;
+            rom.Position = RomBannerPointer;
+            uint banner = reader.ReadUInt32();
+            if (banner == 0) return null;
+            rom.Position = banner;
+            return DecodeIcon(reader.ReadBytes(TitleOffset));
+        }
+
+        private static RawImage DecodeIcon(byte[] data)
+        {
             if (data.Length < IconPaletteOffset + 32) return null;
 
             (byte r, byte g, byte b)[] palette = new (byte r, byte g, byte b)[16];

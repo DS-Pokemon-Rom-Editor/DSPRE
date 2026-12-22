@@ -47,6 +47,13 @@
 					<!-- A nature's raised and lowered stat, as the summary screen colours them. -->
 					<SolidColorBrush x:Key="Stat.Up"           Color="#C22323"/>
 					<SolidColorBrush x:Key="Stat.Down"         Color="#1F5FBF"/>
+					<!-- A raised panel on a darker canvas, with sunken lists in it. -->
+					<SolidColorBrush x:Key="Editor.Canvas"     Color="#D2D2D2"/>
+					<SolidColorBrush x:Key="Editor.Raised"     Color="#F1F1F1"/>
+					<SolidColorBrush x:Key="Editor.Outline"    Color="#9A9A9A"/>
+					<SolidColorBrush x:Key="Editor.Sunken"     Color="#FFFFFF"/>
+					<SolidColorBrush x:Key="Editor.SunkenAlt"  Color="#F6F6F6"/>
+					<BoxShadows x:Key="Editor.RaisedShadow">0 8 28 0 #38000000, 0 2 5 0 #28000000</BoxShadows>
 				</ResourceDictionary>
 				<ResourceDictionary x:Key="Dark">
 					<SolidColorBrush x:Key="Editor.ToolbarBg"  Color="#323232"/>
@@ -70,6 +77,12 @@
 					<SolidColorBrush x:Key="Editor.GameFrame"  Color="#FFD23F"/>
 					<SolidColorBrush x:Key="Stat.Up"           Color="#FF7B72"/>
 					<SolidColorBrush x:Key="Stat.Down"         Color="#6CA8FF"/>
+					<SolidColorBrush x:Key="Editor.Canvas"     Color="#252525"/>
+					<SolidColorBrush x:Key="Editor.Raised"     Color="#373737"/>
+					<SolidColorBrush x:Key="Editor.Outline"    Color="#171717"/>
+					<SolidColorBrush x:Key="Editor.Sunken"     Color="#1F1F1F"/>
+					<SolidColorBrush x:Key="Editor.SunkenAlt"  Color="#242424"/>
+					<BoxShadows x:Key="Editor.RaisedShadow">0 8 28 0 #78000000, 0 2 5 0 #60000000</BoxShadows>
 				</ResourceDictionary>
 			</ResourceDictionary.ThemeDictionaries>
 		</ResourceDictionary>

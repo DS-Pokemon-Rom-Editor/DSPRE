@@ -332,15 +332,9 @@
 
       <!-- Pre-ROM empty state: quick actions instead of a dead grey workspace
            (matters when the Welcome window is disabled). -->
-      <Border IsVisible="{Binding !IsRomLoaded}" Background="{DynamicResource Editor.PanelBg}">
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Width="440">
-          <TextBlock Text="No ROM loaded" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-          <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Open a game to start editing."
-                     TextWrapping="Wrap" TextAlignment="Center"/>
-          <shell:StartPanel DataContext="{Binding Recents}" Width="320" MaxHeight="420"/>
-          <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Ctrl+P jumps to any editor."
-                     FontSize="12" FontStyle="Italic" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
-        </StackPanel>
+      <Border IsVisible="{Binding !IsRomLoaded}" Background="{DynamicResource Editor.Canvas}"
+              BorderBrush="{DynamicResource Editor.Outline}" BorderThickness="0,1,0,0">
+        <shell:LandingPanel DataContext="{Binding Recents}"/>
       </Border>
 
       <Border IsVisible="{Binding IsBusy}"

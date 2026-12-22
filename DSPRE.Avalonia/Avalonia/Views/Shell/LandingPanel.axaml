@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:DSPRE.Avalonia.Controls"
+             xmlns:vm="using:DSPRE.Avalonia.ViewModels.Shell"
+             x:Class="DSPRE.Avalonia.Views.Shell.LandingPanel"
+             x:DataType="vm:RecentProjectsViewModel">
+
+  <Design.DataContext>
+    <vm:RecentProjectsViewModel/>
+  </Design.DataContext>
+
+  <UserControl.Styles>
+    <Style Selector="Button.open">
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="ListBox#RecentList">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <Style Selector="ListBox#RecentList ListBoxItem">
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ListBox#RecentList ListBoxItem:nth-child(2n)">
+      <Setter Property="Background" Value="{DynamicResource Editor.SunkenAlt}"/>
+    </Style>
+    <Style Selector="Grid.missing > StackPanel, Grid.missing > Image">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The outline, then the light line just inside it that Fusion gives everything raised. -->
+  <Border Width="600" MaxHeight="660" Margin="20" VerticalAlignment="Center"
+          Background="{DynamicResource Editor.Raised}" BorderBrush="{DynamicResource Editor.Outline}" BorderThickness="1"
+          CornerRadius="4" BoxShadow="{DynamicResource Editor.RaisedShadow}">
+    <Border BorderBrush="{DynamicResource Button.InnerContrast}" BorderThickness="1" CornerRadius="3">
+      <DockPanel>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource GroupBox.Header.Static.Background}" CornerRadius="2,2,0,0"
+                BorderBrush="{DynamicResource Editor.Outline}" BorderThickness="0,0,0,1" Padding="14,11">
+          <DockPanel>
+            <controls:IconImage Key="app" Width="32" Height="32" Margin="0,0,11,0"/>
+            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="{DynamicResource Editor.Subtle}" VerticalAlignment="Center"/>
+            <TextBlock Text="DSPRE Reloaded" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,*,8,*" Margin="14">
+          <Button Grid.Column="0" Classes="open" Content="Open ROM…" controls:Icon.Key="open_rom" Click="OpenRom_Click"/>
+          <Button Grid.Column="2" Classes="open" Content="Open extracted folder…" controls:Icon.Key="open_file" Click="OpenFolder_Click"/>
+          <Button Grid.Column="4" Classes="open" Content="Open hg-engine folder…" controls:Icon.Key="open_file" Click="OpenHgEngineFolder_Click"/>
+        </Grid>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="14">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14">
+            <Button Classes="link" Content="Tutorial" Click="Tutorial_Click"/>
+            <Button Classes="link" Content="Settings" Click="Settings_Click"/>
+          </StackPanel>
+          <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="Or drop a ROM or folder anywhere" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Text="Recent" FontWeight="Bold" Margin="14,0,14,6"/>
+        <Border Margin="14,0" MinHeight="120" Background="{DynamicResource Editor.Sunken}" ClipToBounds="True"
+                BorderBrush="{DynamicResource Editor.Outline}" BorderThickness="1" CornerRadius="3">
+          <Panel>
+            <ListBox x:Name="RecentList" ItemsSource="{Binding All}" SelectionMode="AlwaysSelected"
+                     DoubleTapped="Recent_DoubleTapped" ContainerPrepared="Recent_Prepared">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentProjectsViewModel+RecentEntry">
+                  <Grid ColumnDefinitions="32,10,*,10,Auto" Height="34" Background="Transparent"
+                        Classes.missing="{Binding Missing}" ToolTip.Tip="{Binding Path}">
+                    <Image RenderOptions.BitmapInterpolationMode="None" Source="{Binding Icon}" Width="32" Height="32"/>
+                    <controls:IconImage Key="folder" IsVisible="{Binding Missing}"/>
+                    <!-- The folder keeps its end, where similar paths differ. -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="{Binding Where}" FontSize="11" TextTrimming="PrefixCharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="4" Foreground="{DynamicResource Editor.Subtle}" Text="{Binding Game}" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Foreground="{DynamicResource Editor.Warn}" Text="Not found" FontSize="11" VerticalAlignment="Center"
+                               IsVisible="{Binding Missing}"/>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Foreground="{DynamicResource Editor.Subtle}" Text="No recent projects" IsVisible="{Binding !HasRecents}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Panel>
+        </Border>
+
+      </DockPanel>
+    </Border>
+  </Border>
+</UserControl>

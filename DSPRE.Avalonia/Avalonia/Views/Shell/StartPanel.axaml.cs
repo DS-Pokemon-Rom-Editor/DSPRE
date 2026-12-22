@@ -8,8 +8,7 @@ using DSPRE.Avalonia.ViewModels.Shell;
 namespace DSPRE.Avalonia.Views.Shell
 {
     /// <summary>
-    /// The open buttons and recent projects, shared by the Welcome window and the main window's empty state so the
-    /// two offer the same ways in.
+    /// The open buttons and recent projects of the Welcome window.
     /// </summary>
     public partial class StartPanel : UserControl
     {
