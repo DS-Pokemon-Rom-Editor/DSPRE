@@ -31,6 +31,7 @@
       <Setter Property="CornerRadius" Value="9"/>
       <Setter Property="Padding" Value="7,1"/>
       <Setter Property="Margin" Value="0,0,4,2"/>
+      <Setter Property="Background" Value="{DynamicResource Editor.PanelBg}"/>
     </Style>
     <Style Selector="Border.chip > TextBlock">
       <Setter Property="FontSize" Value="11"/>

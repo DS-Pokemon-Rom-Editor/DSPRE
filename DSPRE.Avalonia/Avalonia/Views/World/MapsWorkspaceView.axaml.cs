@@ -498,17 +498,12 @@ namespace DSPRE.Avalonia.Views.World
             return true;
         }
 
-        /// <summary>Selects a tab by name. The header's Open buttons and the file chips land here.</summary>
+        /// <summary>Selects a tab by name. The header's Open buttons land here.</summary>
         private bool ShowTab(string name)
         {
             if (TabNamed(name) is not TabItem tab) return false;
             MapTabs.SelectedItem = tab;
             return true;
-        }
-
-        private void Chip_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Control c && c.Tag is string name) ShowTab(name);
         }
 
         /// <summary>Builds a playable .nds, the same flow as the File menu's "Save ROM…", reachable

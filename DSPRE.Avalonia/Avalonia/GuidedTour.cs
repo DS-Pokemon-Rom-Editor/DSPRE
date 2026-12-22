@@ -114,7 +114,7 @@ namespace DSPRE.Avalonia
                 {
                     Target = () => maps?.FindControl<Control>("ContextStrip"),
                     Title = "The selected header",
-                    Body = "The picked header and the files it points to: matrix, events, scripts, text and the rest. " +
+                    Body = "The picked header's name and number. " +
                            "Save header writes the header's fields; Save ROM builds a playable .nds from everything saved."
                 },
 
