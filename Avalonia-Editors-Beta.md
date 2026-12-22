@@ -33,9 +33,9 @@ Use `--beta` in Release builds to access beta editors.
 | Items | Underground mining | Editor | DPPt | No |  | - | [i0brendan0 - #253](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/253 "Mining Chance Editor") |  |
 | Text | Font editor | Editor | DPPt & HGSS | No |  | - |  |  |
 | World | Walking the map | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
-| World | Animated preview | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
+| World | Animated preview | Utility | DPPt & HGSS | No | [DevHam88 - #355](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/355 "Map Editor - usability, permissions editing & rendering") | Partial |  | Map and Event editors. |
 | World | Tile boundary overlay | Utility | DPPt & HGSS | No |  | - |  | Map and Event editors. |
-| World | Map painting | Utility | DPPt & HGSS | No |  | - |  | Map editor: Terrain, All maps tile library, neighbouring headers. |
+| World | Map painting | Utility | DPPt & HGSS | No | [DevHam88 - #355](https://github.com/DS-Pokemon-Rom-Editor/DSPRE/issues/355 "Map Editor - usability, permissions editing & rendering") | Partial |  | Map editor: Terrain, All maps tile library, neighbouring headers. |
 | World | Distortion World | Editor | Pt | No |  | - |  |  |
 | Graphics / Screens | Battle screen | Editor | Pt & HGSS | No |  | - |  |  |
 | Graphics / Screens | HP bar layout | Editor | Pt & HGSS | No |  | - |  |  |
