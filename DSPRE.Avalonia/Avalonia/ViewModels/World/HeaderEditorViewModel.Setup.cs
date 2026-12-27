@@ -38,7 +38,7 @@ namespace DSPRE.Avalonia.ViewModels.World
             StatusText = "Loading headers…";
             try
             {
-                DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.SynthOverlay, DirNames.TextArchives, DirNames.DynamicHeaders });
+                DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.SynthOverlay, DirNames.TextArchives, DirNames.DynamicHeaders, DirNames.Matrices });
 
                 _dynamicHeaders = MapHeader.UsesDynamicHeaders;
                 CanAddRemove = _dynamicHeaders;

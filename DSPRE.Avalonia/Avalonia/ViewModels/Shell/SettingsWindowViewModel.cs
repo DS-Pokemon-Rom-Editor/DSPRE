@@ -114,6 +114,15 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             set => Set(ref _uiScale, value);
         }
 
+        public string[] LinkedFileIdPlaces { get; } = ["In a list", "On the tabs"];
+
+        private int _linkedFileIdPlace;
+        public int LinkedFileIdPlace
+        {
+            get => _linkedFileIdPlace;
+            set => Set(ref _linkedFileIdPlace, value);
+        }
+
         public string[] ThemeNames { get; } = { "Dark", "Light" };
 
         // ── Who stands beside notices and dialogs, saved with the project ──
@@ -354,6 +363,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             ShowGuidedTourNextLoad = !SettingsManager.Settings.GuidedTourShown;
             ShowEditorTours = SettingsManager.Settings.ShowEditorTours;
             UiScale           = (decimal)SettingsManager.Settings.UiScale;
+            LinkedFileIdPlace = SettingsManager.Settings.LinkedFileIdsOnTabs ? 1 : 0;
             // Saved only if the same project is still open, as with the test save.
             _noticeProject = HasProject ? RomInfo.WorkDir : null;
             ShowNoticeFollower = _noticeProject != null && Data.NoticeArt.ShowsFollower;
@@ -428,6 +438,7 @@ namespace DSPRE.Avalonia.ViewModels.Shell
             if (ShowGuidedTourNextLoad) SettingsManager.Settings.EditorToursShown?.Clear();
             SettingsManager.Settings.ShowEditorTours        = ShowEditorTours;
             SettingsManager.Settings.UiScale                = (double)UiScale;
+            SettingsManager.Settings.LinkedFileIdsOnTabs    = LinkedFileIdPlace == 1;
             if (_noticeProject != null && _noticeProject == RomInfo.WorkDir)
             {
                 if (ShowNoticeFollower)

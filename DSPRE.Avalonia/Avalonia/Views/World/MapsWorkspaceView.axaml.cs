@@ -142,6 +142,7 @@ namespace DSPRE.Avalonia.Views.World
             if (vm == null || !AvaloniaEditorLauncher.IsRomLoaded) return;
             Window owner = TopLevel.GetTopLevel(this) as Window;
             if (owner == null) return;
+            PlaceFileIds();
             // Tabs unpack this ROM's archives first, so header changes during setup are ignored.
             _settingUp = true;
             try { await SetUpTabsAsync(vm, owner); }
@@ -150,6 +151,14 @@ namespace DSPRE.Avalonia.Views.World
 
         private bool _settingUp;
 
+        /// <summary>Shows the linked file IDs beside the header name or on the tabs, as picked in Settings.</summary>
+        private void PlaceFileIds()
+        {
+            bool onTabs = SettingsManager.Settings.LinkedFileIdsOnTabs;
+            FileIdList.IsVisible = !onTabs;
+            MapTabs.Classes.Set("fileIds", onTabs);
+        }
+
         private async System.Threading.Tasks.Task SetUpTabsAsync(HeaderEditorViewModel vm, Window owner)
         {
             await vm.SetupAsync(owner);
@@ -157,7 +166,7 @@ namespace DSPRE.Avalonia.Views.World
             if (!_wiringDone)
             {
                 _wiringDone = true;
-                owner.Activated += (_, _) => vm.ReloadLocationNames();
+                owner.Activated += (_, _) => { vm.ReloadLocationNames(); PlaceFileIds(); };
                 vm.OpenInTab = ShowTab;
                 EventVM.OpenScriptHere = OpenScriptInTab;
                 ScriptsVM.OpenResultElsewhere = (file, line, column, length) =>

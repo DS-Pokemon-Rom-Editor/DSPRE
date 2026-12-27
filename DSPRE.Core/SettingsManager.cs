@@ -67,6 +67,9 @@ namespace DSPRE
         /// <summary>Avalonia scale override (0 = use the platform scale).</summary>
         public double UiScale { get; set; } = 0;
 
+        /// <summary>Maps: each linked file's ID sits on its tab instead of in a list beside the header name.</summary>
+        public bool LinkedFileIdsOnTabs { get; set; }
+
         // 3D-view camera behaviour (mouse). Speeds are multipliers (1.0 = default); invert flags flip an axis.
         public float CamPanSpeed { get; set; } = 1.0f;
         public float CamOrbitSpeed { get; set; } = 1.0f;

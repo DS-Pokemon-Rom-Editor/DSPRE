@@ -142,6 +142,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public HeaderEditorViewModel(bool _)
         {
             AppEvents.HeaderSaved += OnSavedElsewhere;
+            AppEvents.MatrixSaved += OnMatrixSaved;
             AppEvents.RomPatchStateChanged += OnPatchStateChanged;
             MusicPreview.Changed += OnMusicChanged;
             DSPRE.GameCameraTable.Saved += OnPreviewSourceSaved;
@@ -154,6 +155,7 @@ namespace DSPRE.Avalonia.ViewModels.World
 
         private void OnPreviewSourceSaved(object sender, EventArgs e) => Dispatcher.UIThread.Post(() => PreviewSourcesChanged?.Invoke(false));
         private void OnMapSaved(object sender, int map) => Dispatcher.UIThread.Post(() => PreviewSourcesChanged?.Invoke(true));
+        private void OnMatrixSaved(object sender, int id) => Dispatcher.UIThread.Post(() => { if (_header?.MatrixID == id) ReadMapIds(); });
 
         // Add and Remove only turn on once the patch is applied, even with this window open.
         private void OnPatchStateChanged(object sender, EventArgs e)
@@ -177,6 +179,7 @@ namespace DSPRE.Avalonia.ViewModels.World
         public void Detach()
         {
             AppEvents.HeaderSaved -= OnSavedElsewhere;
+            AppEvents.MatrixSaved -= OnMatrixSaved;
             AppEvents.RomPatchStateChanged -= OnPatchStateChanged;
             AppEvents.LabelsChanged -= OnLabelsChanged;
             MusicPreview.Changed -= OnMusicChanged;

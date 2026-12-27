@@ -39,7 +39,8 @@ namespace DSPRE.Avalonia.ViewModels.World
         private string _internalNameLen = "[ 0 ]";
         public string InternalNameLen { get => _internalNameLen; set => Set(ref _internalNameLen, value); }
 
-        private decimal _matrixId; public decimal MatrixId { get => _matrixId; set { if (Set(ref _matrixId, value)) Apply(h => h.MatrixID = (ushort)value); } }
+        private decimal _matrixId; public decimal MatrixId { get => _matrixId; set { if (Set(ref _matrixId, value)) { Apply(h => h.MatrixID = (ushort)value); if (!_suppress) ReadMapIds(); } } }
+        private string _mapIds = ""; public string MapIds { get => _mapIds; private set => Set(ref _mapIds, value); }
         private decimal _areaDataId; public decimal AreaDataId { get => _areaDataId; set { if (Set(ref _areaDataId, value)) { Apply(h => h.AreaDataID = (byte)value); UpdateWeatherRoom(); } } }
         private decimal _scriptFileId; public decimal ScriptFileId { get => _scriptFileId; set { if (Set(ref _scriptFileId, value)) Apply(h => h.ScriptFileID = (ushort)value); } }
         private decimal _levelScriptId; public decimal LevelScriptId { get => _levelScriptId; set { if (Set(ref _levelScriptId, value)) Apply(h => h.LevelScriptID = (ushort)value); } }

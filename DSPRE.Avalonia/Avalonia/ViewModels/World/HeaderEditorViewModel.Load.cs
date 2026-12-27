@@ -107,9 +107,32 @@ namespace DSPRE.Avalonia.ViewModels.World
                 UpdateAreaIconImage();
             }
             finally { _suppress = false; }
+            ReadMapIds();
             OnPropertyChanged(nameof(CanOpenEncounters));
             OnPropertyChanged(nameof(SelectedHeaderTitle));
             OnPropertyChanged(nameof(SelectedHeaderSubtitle));
+        }
+
+        // A header names no maps itself: its squares in the matrix do.
+        private void ReadMapIds()
+        {
+            string ids = "";
+            if (_header.ID != MapHeader.Everywhere)
+            {
+                try
+                {
+                    GameMatrix matrix = new(_header.MatrixID);
+                    IEnumerable<ushort> maps = matrix.HasHeadersSection
+                        ? (matrix.CellsOfHeader(_header.ID) ?? []).Select(c => matrix.Maps[c.y, c.x])
+                        : matrix.Maps.Cast<ushort>();
+                    // Consecutive IDs keep the same distance to their place in the list, so each group is one range.
+                    ids = string.Join(", ", maps.Where(m => m != GameMatrix.EMPTY).Distinct().Order()
+                        .Select((id, place) => (id, distance: id - place)).GroupBy(m => m.distance, m => m.id)
+                        .Select(range => range.Count() == 1 ? $"{range.First()}" : $"{range.First()}-{range.Last()}"));
+                }
+                catch (IOException ex) when (AppLogger.Noted("HeaderEditorViewModel.ReadMapIds", ex)) { }   // no such matrix
+            }
+            MapIds = ids.Length > 0 ? ids : "none";
         }
 
         private int FindAreaSettingsBySpecifier(int specifier)
