@@ -96,107 +96,117 @@
       </StackPanel>
     </Border>
 
-    <Border DockPanel.Dock="Right" Width="320" Background="{DynamicResource Editor.PanelBg}"
-            BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1,0,0,0" Padding="8">
-      <TabControl SelectedIndex="{Binding SelectedSidebarTabIndex}">
-        <TabItem Header="Search">
-          <DockPanel>
-            <StackPanel x:Name="SearchControls" DockPanel.Dock="Top" Spacing="5">
-              <TextBox Text="{Binding SearchText}" PlaceholderText="Search all scripts"/>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Content="Search" controls:Icon.Key="lens" Click="ProjectSearch_Click" MinWidth="90" IsEnabled="{Binding CanSearchProject}"/>
-                <CheckBox Content="Fuzzy" IsChecked="{Binding SearchFuzzy}" VerticalAlignment="Center"/>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="200"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="320" MinWidth="240" MaxWidth="1600"/>
+      </Grid.ColumnDefinitions>
+
+      <viewcontrols:CodeEditor x:Name="RotomEditor"
+                               Grid.Column="0"
+                               Margin="4"
+                               ShowLineNumbers="True"
+                               FontFamily="{StaticResource CodeFont}"
+                               FontSize="13"
+                               HorizontalScrollBarVisibility="Auto"
+                               VerticalScrollBarVisibility="Auto"/>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
+
+      <Border Grid.Column="2" Background="{DynamicResource Editor.PanelBg}"
+              BorderBrush="{DynamicResource Editor.Border}" BorderThickness="1,0,0,0" Padding="8">
+        <TabControl SelectedIndex="{Binding SelectedSidebarTabIndex}">
+          <TabItem Header="Search">
+            <DockPanel>
+              <StackPanel x:Name="SearchControls" DockPanel.Dock="Top" Spacing="5">
+                <TextBox Text="{Binding SearchText}" PlaceholderText="Search all scripts"/>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Content="Search" controls:Icon.Key="lens" Click="ProjectSearch_Click" MinWidth="90" IsEnabled="{Binding CanSearchProject}"/>
+                  <CheckBox Content="Fuzzy" IsChecked="{Binding SearchFuzzy}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <CheckBox Content="Whole word" IsChecked="{Binding SearchWholeWord}" IsEnabled="{Binding !SearchFuzzy}"/>
+                  <CheckBox Content="This file only" IsChecked="{Binding SearchThisFile}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding SearchStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <CheckBox Content="Whole word" IsChecked="{Binding SearchWholeWord}" IsEnabled="{Binding !SearchFuzzy}"/>
-                <CheckBox Content="This file only" IsChecked="{Binding SearchThisFile}"/>
+
+              <ListBox x:Name="ProjectSearchResultsList"
+                       ItemsSource="{Binding SearchResults}"
+                       SelectedItem="{Binding SelectedSearchResult}"
+                       DoubleTapped="ProjectSearchResult_DoubleTapped"
+                       KeyDown="ProjectSearchResult_KeyDown"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       Margin="0,6,0,0">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScriptSearchResult">
+                    <Panel Margin="0,1">
+                      <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12" IsVisible="{Binding IsFileRow}" Margin="0,4,0,0"/>
+                      <Grid ColumnDefinitions="40,*" IsVisible="{Binding IsHit}">
+                        <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"
+                                   HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}" FontSize="12"
+                                   TextTrimming="CharacterEllipsis"/>
+                      </Grid>
+                    </Panel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+
+          <TabItem Header="{Binding DiagnosticsHeader}" AutomationProperties.Name="Diagnostics">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Spacing="5">
+                <TextBlock Text="{Binding DiagnosticsStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
+                <controls:HelpTip Text="Lists unknown commands and wrong arguments." HorizontalAlignment="Left"/>
+                <Button Content="Clear" controls:Icon.Key="Cross" Click="ClearDiagnostics_Click" MinWidth="90" IsEnabled="{Binding HasDiagnostics}"/>
               </StackPanel>
-              <TextBlock Text="{Binding SearchStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
-            </StackPanel>
 
-            <ListBox x:Name="ProjectSearchResultsList"
-                     ItemsSource="{Binding SearchResults}"
-                     SelectedItem="{Binding SelectedSearchResult}"
-                     DoubleTapped="ProjectSearchResult_DoubleTapped"
-                     KeyDown="ProjectSearchResult_KeyDown"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     Margin="0,6,0,0">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:ScriptSearchResult">
-                  <Panel Margin="0,1">
-                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12" IsVisible="{Binding IsFileRow}" Margin="0,4,0,0"/>
-                    <Grid ColumnDefinitions="40,*" IsVisible="{Binding IsHit}">
-                      <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"
-                                 HorizontalAlignment="Right" Margin="0,0,8,0"/>
-                      <TextBlock Grid.Column="1" Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}" FontSize="12"
-                                 TextTrimming="CharacterEllipsis"/>
-                    </Grid>
-                  </Panel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-        </TabItem>
-
-        <TabItem Header="{Binding DiagnosticsHeader}" AutomationProperties.Name="Diagnostics">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="5">
-              <TextBlock Text="{Binding DiagnosticsStatusText}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextWrapping="Wrap"/>
-              <controls:HelpTip Text="Lists unknown commands and wrong arguments." HorizontalAlignment="Left"/>
-              <Button Content="Clear" controls:Icon.Key="Cross" Click="ClearDiagnostics_Click" MinWidth="90" IsEnabled="{Binding HasDiagnostics}"/>
-            </StackPanel>
-
-            <ListBox x:Name="DiagnosticsList"
-                     ItemsSource="{Binding Diagnostics}"
-                     SelectedItem="{Binding SelectedDiagnostic}"
-                     DoubleTapped="Diagnostic_DoubleTapped"
-                     KeyDown="Diagnostic_KeyDown"
-                     Margin="0,6,0,0">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:ScriptDiagnostic">
-                  <StackPanel Margin="0,3">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <TextBlock Text="{Binding Severity}" FontWeight="Bold" FontSize="12"/>
-                      <TextBlock Text="{Binding Source}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
-                      <TextBlock Text="{Binding Kind}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+              <ListBox x:Name="DiagnosticsList"
+                       ItemsSource="{Binding Diagnostics}"
+                       SelectedItem="{Binding SelectedDiagnostic}"
+                       DoubleTapped="Diagnostic_DoubleTapped"
+                       KeyDown="Diagnostic_KeyDown"
+                       Margin="0,6,0,0">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScriptDiagnostic">
+                    <StackPanel Margin="0,3">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Severity}" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="{Binding Source}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+                        <TextBlock Text="{Binding Kind}" FontSize="12" Foreground="{DynamicResource Editor.Subtle}"/>
+                      </StackPanel>
+                      <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12"/>
+                      <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}"
+                                 FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" FontSize="12"/>
-                    <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding Preview}" FontFamily="{StaticResource CodeFont}"
-                               FontSize="12" Foreground="{DynamicResource Editor.Subtle}" TextTrimming="CharacterEllipsis"/>
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-        </TabItem>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
 
-        <TabItem Header="Outline">
-          <DockPanel>
-          <TextBox x:Name="ScriptNumberBox" DockPanel.Dock="Top" Margin="0,0,0,5" PlaceholderText="Script #"
-                   KeyDown="ScriptNumber_KeyDown" ToolTip.Tip="Script number, then Enter"/>
-          <ListBox x:Name="OutlineList"
-                   ItemsSource="{Binding Outline}"
-                   Tapped="Outline_Tapped"
-                   KeyDown="Outline_KeyDown">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:OutlineEntry">
-                <TextBlock Text="{Binding Display}" FontFamily="{StaticResource CodeFont}" FontSize="12"/>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          </DockPanel>
-        </TabItem>
-      </TabControl>
-    </Border>
-
-    <viewcontrols:CodeEditor x:Name="RotomEditor"
-                  
-                   Margin="4"
-                   ShowLineNumbers="True"
-                   FontFamily="{StaticResource CodeFont}"
-                   FontSize="13"
-                   HorizontalScrollBarVisibility="Auto"
-                   VerticalScrollBarVisibility="Auto"/>
+          <TabItem Header="Outline">
+            <DockPanel>
+              <TextBox x:Name="ScriptNumberBox" DockPanel.Dock="Top" Margin="0,0,0,5" PlaceholderText="Script #"
+                       KeyDown="ScriptNumber_KeyDown" ToolTip.Tip="Script number, then Enter"/>
+              <ListBox x:Name="OutlineList"
+                       ItemsSource="{Binding Outline}"
+                       Tapped="Outline_Tapped"
+                       KeyDown="Outline_KeyDown">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OutlineEntry">
+                    <TextBlock Text="{Binding Display}" FontFamily="{StaticResource CodeFont}" FontSize="12"/>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </Border>
+    </Grid>
   </DockPanel>
 </UserControl>
