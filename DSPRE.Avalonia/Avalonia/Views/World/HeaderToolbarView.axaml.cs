@@ -25,7 +25,6 @@ namespace DSPRE.Avalonia.Views.World
         }
         private void Copy_Click(object sender, RoutedEventArgs e) => VM?.Copy();
         private void Paste_Click(object sender, RoutedEventArgs e) => VM?.Paste();
-        private void Search_Click(object sender, RoutedEventArgs e) => AvaloniaEditorLauncher.OpenHeaderSearch();
         private async void Import_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.ImportAsync() ?? Task.CompletedTask, "The header wasn't imported.", ErrorTitle);
         private async void Export_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.ExportAsync() ?? Task.CompletedTask, "The header wasn't exported.", ErrorTitle);
         private async void AddHeader_Click(object sender, RoutedEventArgs e) => await DialogHelper.GuardAsync(() => VM?.AddHeaderAsync() ?? Task.CompletedTask, "The header wasn't added.", ErrorTitle);
